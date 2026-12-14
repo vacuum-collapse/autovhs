@@ -1,0 +1,11 @@
+# Decorator’s samples
+
+**The original wheat print.** Open [the empty offices](https://vacuum-collapse.github.io/autovhs/?start=switchback&seed=16&classic=1&drift=.76&at=4.35&paused&clean), then look along the right jamb at 1.5 s. Another close view is the wall behind [the visitor book](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&at=27.5&clean&paused). The unmodified 1254-pixel source remains in map0.webp.
+
+The roll image contains real joins near columns 186 and 625. Its edges also end in different parts of the pattern. Autocorrelation of the green channel finds the strongest short repeats at about 157 pixels across and 94 vertically. Comparing strips clear of the joins gave two usable starts at 252 and 725. In each, a 316-pixel span carries two stalk repeats. One such pair covers a 53 cm drop. The shader chooses the starting master per drop and registers all the tops to the wall. It makes a second sample only during a 72-pixel overlap once every 754 pixels. Texture gradients come from the continuous print before it is cut into drops. Each physical joint has a narrow raised edge and a gap that widens with age and wear.
+
+The **mean absolute difference** between adjacent source rows at the old top/bottom join was 13.60 green levels out of 255. The registered join measures 6.19, the splice 5.17 and a control patch away from the join 5.73. Run `node check-paper.mjs` with ImageMagick available to reproduce the measurements. The script also checks the roll bounds and the continuity of the floor sampling weights.
+
+**Broadloom.** The original warp runs in one direction. Each triangle in a grid of 51 cm squares borrows pieces of the same weave selected at its three corners. Neighbours agree at each edge. Normalizing the weights after subtracting the mean colour keeps the local variation steady across the patch. A coarser nap crosses these at right angles. The larger rolls are still 2.4 m wide, with their own sheen as the camera passes over a joint.
+
+**Upkeep.** Wall wear, damp, age, floor stains, colour and maintenance remain independent of the printed motif. The plain office, lacquer, tile and parquet settings still select their own finish.

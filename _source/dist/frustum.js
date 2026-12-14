@@ -1,0 +1,71 @@
+// Fixed runs in the *original* index stream. Never reorder coplanar faces
+// or alpha geometry. The worker bounds each run once, including full travel
+// of vertex shader animation. The independent CCTV feed draws uncropped.
+const stride=8
+export function boundRuns({v,i,opaque}){
+  const step=2304
+  const runs=new Float64Array(Math.ceil(opaque/step)*stride)
+  // Adjacent triangles usually revisit three to six vertices. A tiny
+  // direct-mapped set may miss an old entry, but never a new index.
+  const seen=new Uint32Array(2048)
+  let last=NaN,travel=0,dx=0,dz=0
+  for(let first=0,k=0;first<opaque;first+=step,k+=stride){
+    seen.fill(0xffffffff)
+    const end=Math.min(opaque,first+step)
+    let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity,n=Infinity,f=-Infinity
+    for(let j=first;j<end;j++){
+      const index=i[j],slot=index&2047
+      if(seen[slot]===index)continue
+      seen[slot]=index
+      const p=12*index,m=v[p+6],x=v[p],y=v[p+1],z=v[p+2]
+      if(m!==last){
+        last=m
+        travel=m>=855&&m<=859?.823:m>=796&&m<=799?.334:m>=800&&m<=804?.631:m===805?.013:m===806?.122:m===809?.179:m===829?.564:m===826?.028:m===810||m===811?1.026:m===812?.422:m===695?3.:m===685?.797:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===652?.486:m===654?.081:m===655?.042:m===752||m===753?1.98:m===725?.007:m>=670&&m<=673?1.39:m===562?.71:m===550||m===551||m>=556&&m<=561?.49:m===470?5.4:m===462||m===464||m===477?.481:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.247:m===336?.043:m===348?1.26:m>=350&&m<=359?.22:m>=390&&m<=394?.107:m===289?.67:m===293||m===294?1.06:m===295?.728:m>=248&&m<=253?.465:m>=220&&m<=229?2.1:m>=202&&m<=204?.48:m===53?.065:m>=160&&m<=177?1.28:0
+        dx=m===868||m===869||m===871?.59:m>=855&&m<=860?.89:m===289?3.46:m===290||m===291?4.95:m===66?5.1:m>=89&&m<=92?1.34:m===61||m===62?.23:m===54||m===55?2:travel
+        dz=m>=855&&m<=860?.89:m>=796&&m<=799?3.29:m===806?.071:m===829?.289:m===826?.009:m>=161&&m<=176&&(m-161)%3===0?.064:m>=813&&m<=817?3.16:m===812?.412:m===811?.081:m===686||m===690?.39:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===653?.515:m===652||m===655?.034:m>=670&&m<=673?.491:m===562?.71:m===550||m===551||m>=556&&m<=561?1.87:m===462||m===464||m===477?.481:m===470?.077:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.187:m===336?.013:m>=348&&m<=359?.19:m>=390&&m<=394?.042:m===295?.684:m===290||m===291?.081:m>=248&&m<=253?.29:m===257?.03:m>=220&&m<=229?.07:m===202?.30:m===74?5.41:m>=53&&m<=55?1:m===66?.25:m===114||m===115?.025:0
+        // A silver fob can share a material run with the rigid bowl.
+        if(m===136){travel=dx=.187;dz=.077}
+        if(m>=848&&m<=850){travel=.056;dx=0;dz=.017}
+      }
+      l=Math.min(l,x-dx);r=Math.max(r,x+dx)
+      b=Math.min(b,y-travel);t=Math.max(t,y+travel)
+      n=Math.min(n,z-dz);f=Math.max(f,z+dz)
+    }
+    runs[k]=first;runs[k+1]=end
+    runs[k+2]=(l+r)*.5;runs[k+3]=(b+t)*.5;runs[k+4]=(n+f)*.5
+    runs[k+5]=(r-l)*.5;runs[k+6]=(t-b)*.5;runs[k+7]=(f-n)*.5
+  }
+  return runs
+}
+
+// Same homogeneous half-spaces as the lens in view.js. No distance
+// cutoff. A small margin retains all triangles straddling a plane.
+export function lensPlanes(forward,right,up,lx,ly){
+  const planes=[]
+  for(const [axis,s] of [[right,lx],[right,-lx],[up,ly],[up,-ly]]){
+    const a=forward[0]+s*axis[0],b=forward[1]+s*axis[1],c=forward[2]+s*axis[2]
+    planes.push(a,b,c,Math.abs(a),Math.abs(b),Math.abs(c))
+  }
+  return planes
+}
+
+export function visibleRuns(runs,planes,x,y,z,mirror,draw,mirrorZ=.084,screen){
+  let start=-1,end=0
+  for(let k=0;k<runs.length;k+=stride){
+    const dx=runs[k+2]-x,dy=runs[k+3]-y,dz=(mirror?mirrorZ-runs[k+4]:runs[k+4])-z
+    let visible=true
+    for(let j=0;j<planes.length;j+=6){
+      if(planes[j]*dx+planes[j+1]*dy+planes[j+2]*dz+
+        planes[j+3]*runs[k+5]+planes[j+4]*runs[k+6]+planes[j+5]*runs[k+7]<-.012){
+        visible=false
+        break
+      }
+    }
+    if(visible&&screen?.(runs[k+2],runs[k+3],runs[k+5],runs[k+6]))visible=false
+    if(visible){
+      if(start<0)start=runs[k]
+      end=runs[k+1]
+    }else if(start>=0){draw(start,end-start);start=-1}
+  }
+  if(start>=0)draw(start,end-start)
+}

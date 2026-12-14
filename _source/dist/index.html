@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110f08">
+  <title>autovhs</title>
+  <meta name="description" content="A camcorder left running somewhere in the Backrooms. A continuous procedural walk with original sound.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23181811'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ff3028'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./tape.css">
+  <link rel="modulepreload" href="./view.js">
+  <link rel="modulepreload" href="./walker.js">
+  <link rel="modulepreload" href="./plan.js">
+  <script type="module" src="./prime.js" async></script>
+  <script type="module" src="./main.js"></script>
+  <link rel="preload" href="./map0.webp" as="image" type="image/webp" fetchpriority="low">
+</head>
+<body>
+  <main aria-label="No Through Way">
+    <canvas id="view" aria-label="Continuous first-person video of a walk through the Backrooms. Drag to look around."></canvas>
+    <div id="split-view" hidden aria-hidden="true"><span>Original</span><span id="split-stock"></span></div>
+    <output id="film-name" hidden aria-live="polite"></output>
+    <div id="finder" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+      <div id="rec"><b></b><span id="status">REC</span></div>
+      <div id="topRight">
+        <svg id="cassette" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M8 16h18"/><circle cx="8" cy="10" r="6"/><circle cx="26" cy="10" r="6"/><path d="M6 10h4m14 0h4"/></svg>
+        <span id="clock">00:00:00</span>
+        <svg id="battery" viewBox="0 0 36 18" fill="currentColor"><path fill-rule="evenodd" d="M0 0H32V5H35V13H32V18H0ZM2.6 2.6V15.4H29.4V2.6Z"/><path d="M5 5h6v8H5zm8 0h6v8h-6zm8 0h6v8h-6z"/></svg>
+      </div>
+      <div id="date"><span id="hour">11:47 PM</span><span>OCT. 17 1996</span></div>
+    </div>
+    <nav aria-label="Tape controls">
+      <button id="sound" aria-label="Enable sound" title="Enable sound (M)">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg><span>Enable sound</span>
+      </button>
+      <button id="pause" aria-label="Pause" title="Pause (space)"><svg viewBox="0 0 24 24"><path class="off" stroke-width="3.3" stroke-linecap="square" d="M8.5 6v12m7-12v12"/><path class="on" fill="currentColor" d="M7 5v14l12-7Z"/></svg></button>
+      <button id="open-settings" aria-label="Tape settings" title="Tape settings (S)" aria-haspopup="dialog" aria-controls="settings" aria-keyshortcuts="S" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5m5 0H21M3 12h10.5m5 0H21M3 18h4.5m5 0H21"/><circle cx="8" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="10" cy="18" r="2.5"/></svg>
+      </button>
+      <button id="full" aria-label="Enter fullscreen" title="Enter fullscreen (F)"><svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg></button>
+    </nav>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form method="dialog" autocomplete="off" id="settings-form">
+        <header>
+          <h1 id="settings-title">Tape settings</h1>
+          <button type="button" id="reset-settings" title="Use automatic room settings">Reset</button>
+          <button type="button" id="close-settings" aria-label="Close settings" title="Close settings (Esc)" autofocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </header>
+        <div class="setting-scroll">
+          <div class="tape-fields">
+            <label>First room<select id="first-room"></select></label>
+            <div>
+              <label for="seed-number">Seed or tape link</label>
+              <div class="tape-seed">
+                <input id="seed-number" type="text" inputmode="numeric" pattern="[0-9]{1,10}" title="Enter a whole number or paste a tape link" required spellcheck="false">
+                <button type="button" id="roll-seed" title="Random seed" aria-label="Random seed">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-14 12 12)"><rect x="4" y="4" width="16" height="16" rx="3"/><path stroke-width="2.6" d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1"/></g></svg>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="cue-seconds">Start at (seconds)</label>
+              <div class="tape-seed">
+                <input id="cue-seconds" type="text" inputmode="decimal" placeholder="0" spellcheck="false" title="From 0 to 600 seconds. Later starts can take longer to load.">
+                <button type="button" id="cue-now" title="Start at the current time" aria-label="Use current time and viewing angle">Now</button>
+              </div>
+            </div>
+            <label>Preset<select id="room-preset"></select></label>
+            <label>Office finish<select id="room-material" title="Wall and floor materials in office passages"></select></label>
+            <label>Office plan<select id="room-layout" title="Floor plans in office passages after the opening">
+              <option value="auto">Mixed</option>
+              <option value="linked">Linked rooms</option>
+              <option value="original">Original</option>
+            </select></label>
+            <label>Colour scheme<select id="room-hue" title="Paint and furnishing colours in office passages and connecting rooms"></select></label>
+            <label class="cue-pause"><input type="checkbox" id="cue-paused"> Start paused</label>
+            <button type="button" id="cue-aim" hidden></button>
+          </div>
+          <div class="tape-fields film-fields">
+            <label id="recorder-type">Recording<select id="tape-transfer" title="Press T to compare recordings">
+              <option value="potato">Potato · LP</option>
+              <option value="copy">Second copy</option>
+              <option value="camera">Camcorder</option>
+              <option value="direct">Direct</option>
+            </select></label>
+            <label>Tape Lab<select id="film-stock" title="Press N during playback to change the look">
+              <option value="fluorescent">Fluorescent</option>
+              <option value="tungsten">Tungsten</option>
+              <option value="original">Original</option>
+            </select></label>
+            <label id="film-level">Strength <output for="film-strength" id="film-value">100%</output>
+              <input id="film-strength" type="range" min="0" max="100" step="1" value="100">
+            </label>
+            <label id="track-level" title="Change the sound of the dubbed tape. Set to zero for the original microphone.">Tape sound <output for="track-amount" id="track-value">100%</output>
+              <input id="track-amount" type="range" min="0" max="100" step="1" value="100">
+            </label>
+            <label title="Auto follows the light on tape and keeps the clean view sharp. Choose a speed to expose both views alike.">Motion blur<select id="shutter">
+              <option value="auto">Auto</option>
+              <option value="120">Fast · 1/120 s</option>
+              <option value="60">Normal · 1/60 s</option>
+              <option value="30">Slow · 1/30 s</option>
+              <option value="off">Off</option>
+            </select></label>
+            <label class="cue-pause" title="Original on the left. Press B during playback to compare."><input type="checkbox" id="film-split"> Split view</label>
+          </div>
+          <p id="film-warning" role="status" hidden>Tape Lab is unavailable on this device. The original picture will keep playing.</p>
+          <p id="classic-note" hidden>This route stays in the offices.</p>
+          <div id="room-levels"></div>
+          <p class="level-help">Auto shows the first room’s settings. Select a percentage to restore Auto.</p>
+          <div class="picture-options">
+            <label><input id="recorded" type="checkbox"> VHS filter</label>
+            <label><input id="fill-screen" type="checkbox"> Fill screen</label>
+            <label title="Combine consecutive frames for smoother edges. Turn off to save video memory on the next tape."><input id="smoothing" type="checkbox"> Smooth edges</label>
+            <label title="Play the original background score on the next tape. Turning it off keeps all events and room sounds."><input id="score" type="checkbox"> Music</label>
+          </div>
+        </div>
+        <footer>
+          <div id="manual-link" hidden>
+            <label for="link-text">Select and copy the tape link</label>
+            <input id="link-text" type="text" readonly>
+          </div>
+          <button type="button" id="copy-tape">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-5.5-.5 3.25-3.25a4.25 4.25 0 0 1 6 6L15.5 14.5m-1 1-3.25 3.25a4.25 4.25 0 0 1-6-6L8.5 9.5"/></svg>
+            <span id="copy-label" role="status">Copy link</span>
+          </button>
+          <button type="submit" id="start-tape" title="Restart the walk with these settings">Start tape</button>
+        </footer>
+      </form>
+    </dialog>
+    <div id="loading" role="status">Loading…</div>
+    <div id="message" hidden></div>
+  </main>
+</body>
+</html>

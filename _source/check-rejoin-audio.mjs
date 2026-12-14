@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import {bench} from './art/audio/bench.mjs'
+import {routeFoley} from './dist/incidents.js'
+
+// Start the microphone after the route event. Compare ensuing contact
+// times to the actual uninterrupted sequence at the stop in that room.
+const params='panic=0&drift=1&zoom=1'
+const approx=(a,b)=>Math.abs(a-b)<1e-8
+let joins=0,contacts=0,holds=0
+function join(start,seed,tests){
+  const b=bench(start,seed,params),a=b.audio,c=b.clock
+  let f,last
+  for(const [kind,gap,base=0] of tests){
+    if(last?.kind!==kind){
+      const size=b.routes.length
+      do{
+        f=b.step(false)
+        assert.equal(f.id,b.room.id,kind+' not visited')
+      }while(b.routes.length===size||b.routes.at(-1).kind!==kind)
+      last=b.routes.at(-1)
+    }
+    const age=()=>kind==='release'?f.screenTime:f.encounter-base
+    while(age()<gap)f=b.step(false)
+    c.trace=[]
+    f=b.step()
+    const elapsed=age()
+    const onset=c.currentTime+.012-elapsed
+    const actual=c.trace.filter(d=>d.source.ended&&!d.source.buffer)
+    const expected=[]
+    routeFoley(kind,0,null,{uni:(l,h)=>(l+h)/2,rush(){},
+      ring(at){if(at>=elapsed)expected.push(at)}},last.variant??0)
+    // The flywheels are slightly loose. Join after their variable
+    // taps have ceased and verify the PA, release and contactors.
+    assert.equal(actual.length,expected.length,kind+' contacts at '+elapsed)
+    for(const [j,at] of expected.entries()){
+      assert(approx(actual[j].t-onset,at),kind+' timing '+at)
+      contacts++
+    }
+    assert(actual.every(q=>q.t>=c.currentTime),kind+' backfilled a missed contact')
+    joins++
+    // A genuine pause freezes the tape and keeps scheduled contacts.
+    a.active(false);a.active(true)
+    c.trace=[]
+    a.modulate(f,b.rooms)
+    assert(!c.trace.some(d=>d.source.ended&&!d.source.buffer))
+    holds++
+  }
+}
+join('sorting',2592,[['dispatch',.41],['delivery',.43],['delivery',2.57],['delivery',3.65]])
+join('sorting',2578,[['dispatch',2.5],['delivery',1.8]])
+join('gates',2592,[['board',2.38],['release',1.4]])
+join('extension',2592,[['extension',.83]])
+join('bathroom',2592,[['drain',1.24],['mirror',.36]])
+join('security',2592,[['surveillance',1.77]])
+join('hotel',2592,[['inside',1.8]])
+join('stairs',2592,[['booth',1.6]])
+join('stairs',1,[['lift',1.9],['counterweight',.97,3.44]])
+join('school',2592,[['gym',.11],['bleachers',.45,3.98]])
+join('atrium',2592,[['atrium',1.77]])
+join('ramp',2592,[['ramp',2.16]])
+
+// Arriving exactly on the contact tick can submit a fresh event
+// before the listener has been set up. Never schedule it twice.
+function offsets(mode){
+  const b=bench('sorting',2592,params),a=b.audio,c=b.clock
+  let f
+  do{f=b.step(false)}while(!b.routes.length)
+  c.trace=[]
+  a.active(true)
+  if(mode==='fresh')a.event('route',b.routes[0])
+  a.modulate(mode==='quiet'?{...f,action:null}:f,b.rooms)
+  const bursts=c.trace.filter(d=>d.source.ended&&!d.source.buffer)
+  const reeds=bursts.filter(d=>approx(d.t,.012+.046))
+  assert.equal(reeds.length,mode==='quiet'?0:1)
+  c.trace=[]
+  a.event('relay')
+  const draws=c.trace.filter(d=>d.source.buffer).map(d=>d.offset)
+  assert.equal(draws.length,2)
+  return draws
+}
+offsets('fresh')
+assert.deepEqual(offsets('late'),offsets('quiet'))
+console.log({joins,contacts,holds})

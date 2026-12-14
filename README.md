@@ -1,4 +1,4 @@
-# No Through Way
+# autovhs
 
 **[Play No Through Way](https://vacuum-collapse.github.io/autovhs/)**
 
@@ -17,8 +17,20 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 This experience contains flickering lights and handheld motion. Use a current browser with WebGL 2. Sound is generated locally. The player does not request access to a camera or microphone.
 
-## Disclaimer and rights
+## Run and modify AutoVHS
 
-AutoVHS is an experimental demo. Use it at your own risk. To the fullest extent permitted by applicable law, the authors and contributors provide it “as is” without any express or implied warranties and disclaim liability for any loss or damage arising from its use or inability to use it.
+The [editable source](_source/) includes the room generators, camera and tape effects, sound, artwork, tests and packaging scripts. The project was developed under the name *No Through Way*.
 
-© 2026 vacuum-collapse. All rights reserved where applicable. The Liberation Fonts lettering remains subject to the [SIL Open Font License](lettering-license.txt).
+From the repository root, run this command with Python 3 and open [the local player](http://127.0.0.1:8362/).
+
+```sh
+python3 -m http.server 8362 --bind 127.0.0.1 --directory _source/dist
+```
+
+Edit the files in [`_source/dist`](_source/dist/) and refresh the browser to try your changes. See the [build instructions](_source/PUBLISHING.md) to generate a standalone HTML file or a GitHub Pages release.
+
+## License
+
+AutoVHS is an independent, Backrooms-inspired project. Its original code, documentation and artwork are available under the [MIT License](LICENSE), to the extent the contributors hold rights in them. You can use, modify and share the project, including commercially, with the copyright and license notice. The software is provided as is, without warranty.
+
+The Liberation Fonts lettering retains its [SIL Open Font License](lettering-license.txt). No rights are granted in third-party Backrooms stories, images, films or other works.
