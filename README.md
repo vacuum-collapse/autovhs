@@ -17,4 +17,8 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 This experience contains flickering lights and handheld motion. Use a current browser with WebGL 2. Sound is generated locally. The player does not request access to a camera or microphone.
 
-[Lettering licence](lettering-license.txt)
+## Disclaimer and rights
+
+AutoVHS is an experimental demo. Use it at your own risk. To the fullest extent permitted by applicable law, the authors and contributors provide it “as is” without any express or implied warranties and disclaim liability for any loss or damage arising from its use or inability to use it.
+
+© 2026 vacuum-collapse. All rights reserved where applicable. The Liberation Fonts lettering remains subject to the [SIL Open Font License](lettering-license.txt).
