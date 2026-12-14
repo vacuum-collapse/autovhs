@@ -1,5 +1,6 @@
 // The ground, lamp suspension points and operator's height all follow the
 // same two half-helices. The cross-dock runs a full storey below the street.
+const subdivisions=64
 const pi=Math.PI, inside=4.86, outside=9.62, axis=7.24, level=3.12
 const cap=t=>Math.max(0,Math.min(1,t))
 const relief=t=>t<.08?t*t/.16:t>.92?.92-(1-t)*(1-t)/.16:t-.04
@@ -39,9 +40,11 @@ export function planRamp({entry,sign,r,wall,node,depth,W}){
     part(portal-1.2,edge,portal+1.2,edge+dy*.19,2.29,3.8)
     part(l,edge,l-dx*.29,y+dy*2.39,0,3.8)
     part(l,y+dy*2.38,cx,y+dy*2.59,0,3.8)
-    part(l,y-dy*2.38,portal-dx*1.6,y-dy*2.54,0,3.8)
-    part(portal+dx*1.6,y-dy*2.38,cx,y-dy*2.54,0,3.8)
-    for(const s of [-1,1])part(portal+s*1.6,edge,portal+s*1.82,y-dy*2.36,0,3.8)
+    // Butt the returns against the outside of the jambs. The inner
+    // reveal belongs only to the corridor, even when the plan flips.
+    part(l,y-dy*2.38,portal-dx*1.82,y-dy*2.54,0,3.8)
+    part(portal+dx*1.82,y-dy*2.38,cx,y-dy*2.54,0,3.8)
+    for(const s of [-1,1])part(portal+s*1.6,edge,portal+s*1.82,y-dy*2.38,0,3.8)
     fixture(portal,edge+dy*1.86,2.63,0,ivory,.82)
     // The loading floor abuts the half-helix only on its low side.
     const dock=cy+inside*dy
@@ -146,7 +149,7 @@ export function buildRamp(room,api){
   }
   function bend(p){
     const {dx,dy,cx,cy}=p
-    const subdivisions=64,N=pi/subdivisions
+    const N=pi/subdivisions
     const road=(a,r,z)=>arc(p,a,r,z)
     const inner=inside+.089
     for(let i=0;i<subdivisions;i++){
@@ -179,7 +182,6 @@ export function buildRamp(room,api){
       horizontal(inside,inside+.194,.184,up,20,lip1,lip2)
       for(const z of [.63,1.043])tube(road(a,inner,z),road(b,inner,z),.033,40,gain(lip1,.87),9)
       if(i%4===0)railPost(...road(a,inner,.184),gain(lip1,.73))
-      bandFace(inside,3.716,4.05,normal,77,gain(q,.33),gain(t,.33))
       // White outer running lines and interrupted amber centre stripe.
       for(const k of [inside+.48,outside-.43,axis]){
         if(k===axis&&(i%8>=4))continue
@@ -224,7 +226,7 @@ export function buildRamp(room,api){
     plane(edge,y-dy*2.38,cx,y+dy*2.38,3.75,down,77)
     plane(portal-1.6,gate,portal+1.6,y-dy*2.38,0,up,78)
     plane(portal-1.6,gate,portal+1.6,y-dy*2.38,2.76,down,77)
-    block(portal-1.61,y-dy*2.38,2.72,portal+1.61,y-dy*2.54,3.78,77)
+    block(portal-1.6,y-dy*2.38,2.72,portal+1.6,y-dy*2.54,3.78,77)
     plane(-dx*w,low,cx,26,g,up,78)
     plane(cx,high,dx*w,26,g,up,78)
     plane(-dx*w,low,cx,26,.764,down,77)
@@ -238,7 +240,9 @@ export function buildRamp(room,api){
   function well(p){
     const {cx,cy,dx,dy}=p
     const at=(a,r,z)=>[cx+dx*Math.sin(a)*r,cy-dy*Math.cos(a)*r,z]
-    const N=80,turn=2*pi/N
+    // Give the shaft and road identical chords, so the two linings meet
+    // edge to edge along the slope instead of cutting through each other.
+    const N=2*subdivisions,turn=2*pi/N
     for(let i=0;i<N;i++){
       const a=i*turn,b=(i+1)*turn,m=(a+b)*.5
       const n=[-dx*Math.sin(m),dy*Math.cos(m),0]
@@ -258,26 +262,32 @@ export function buildRamp(room,api){
       ring(inside-.12,inside+.154,7.36,up,77,gain(shaft,.57))
       ring(inside,inside+.154,8.35,down,77,shaft)
       fascia(inside,3.72,7.36,77,gain(shaft,.91))
-      if(i%4===0)tube(at(a,inside,7.36),at(a,inside,8.35),.059,40,steel,6)
+      if(i%6===0)tube(at(a,inside,7.36),at(a,inside,8.35),.059,40,steel,6)
       if(i<N/2){
-        const z=fall(a/pi),Z=fall(b/pi)
-        panel(at(a,inside,3.73+z),at(b,inside,3.73+Z),at(a,inside,3.76),at(b,inside,3.76),n,77,gain(shaft,.79))
-        panel(at(a,inside,-3.69),at(b,inside,-3.69),at(a,inside,z-.332),at(b,inside,Z-.332),n,77,shaft)
+        panel(arc(p,a,inside,3.716),arc(p,b,inside,3.716),at(a,inside,3.72),at(b,inside,3.72),n,77,gain(shaft,.79))
+        panel(at(a,inside,-3.69),at(b,inside,-3.69),arc(p,a,inside,-.336),arc(p,b,inside,-.336),n,77,shaft)
       }else{
         // A crescent of slab closes the gap between the straight dock
         // parapet and the circular rim. End it against the abutment.
-        const outer=(angle,z)=>[cx+dx*Math.sin(angle)*inside,cy+(i<60?dy:-dy)*inside,z]
-        const base=i<60?g:0
+        const dockSide=i<3*N/4
+        const outer=(angle,z)=>[cx+dx*Math.sin(angle)*inside,cy+(dockSide?dy:-dy)*inside,z]
+        const base=dockSide?g:0
         for(const [z,n] of [[base,up],[base-.35,down]]){
           panel(at(a,inside,z),at(b,inside,z),outer(a,z),outer(b,z),n,77,gain(shaft,.56))
         }
-        fascia(inside,.03,3.77,77,gain(shaft,.88))
+        fascia(inside,.03,3.72,77,gain(shaft,.88))
         fascia(inside,-.49,.03,77,gain(shaft,.83))
-        fascia(inside+.76,-3.12,-.49,77,gain(shaft,.4))
-        ring(inside,inside+.76,-.49,down,77,gain(shaft,.58))
-        ring(inside,inside+.76,-3.12,up,77,gain(shaft,.58))
+        // Taper the recess into the dock. A full-radius return here would
+        // project through the straight handrail and out onto the road.
+        const recess=angle=>inside+(dockSide?Math.min(.76,inside*(1+Math.cos(angle))):.76)
+        const r=recess(a),R=recess(b)
+        panel(at(a,r,g),at(b,R,g),at(a,r,-.49),at(b,R,-.49),n,77,gain(shaft,.4))
+        panel(at(a,inside,-.49),at(b,inside,-.49),at(a,r,-.49),at(b,R,-.49),down,77,gain(shaft,.58))
+        // The lower crescent and loading floor already cover this ledge
+        // on the dock side. Keep the exposed half under the high landing.
+        if(!dockSide)ring(inside,inside+.76,g,up,77,gain(shaft,.58))
         fascia(inside,-3.69,-3.12,77,shaft)
-        if(i%4===0&&i!==40)tube(at(a,inside+.03,-3.12),at(a,inside+.03,-.49),.124,77,shaft,6)
+        if((i-N/2)%6===0&&i!==N/2)tube(at(a,inside+.03,-3.12),at(a,inside+.03,-.49),.124,77,shaft,6)
       }
       // The stop faces across the dark well. A pair of independently
       // occluded beams from the gallery moves over the blank opposite bay.
@@ -287,13 +297,13 @@ export function buildRamp(room,api){
         const beam=[base*.89,base*1.04,base*.96]
         if(j===0&&Math.cos(m)>.054){
           fascia(inside,z,-3.69,dy===1?79:77,gain(beam,.69))
-          if(i%4===1)tube(at(a,q,z),at(a,q,-3.69),.04,40,gain(beam,.61),6)
+          if(i%6===1)tube(at(a,q,z),at(a,q,-3.69),.04,40,gain(beam,.61),6)
         }else{
           fascia(inside+1.57,z,z+2.56,77,gain(beam,.35))
           ring(inside,inside+1.57,z,up,78,gain(beam,.77))
           ring(inside,inside+1.57,z+2.56,down,77,gain(beam,.32))
-          if(i%5===1)tube(at(a,inside+.11,z),at(a,inside+.11,z+2.56),.168,77,beam,5)
-          if((i+2*j)%10===0){
+          if(i%8===1)tube(at(a,inside+.11,z),at(a,inside+.11,z+2.56),.168,77,beam,5)
+          if((i+3*j)%16===0){
             const glow=j%2?[.32,.42,.49]:[.63,.37,.11]
             fascia(inside+1.54,z+1.95,z+2.05,21,gain(glow,.85**j))
           }
@@ -305,7 +315,7 @@ export function buildRamp(room,api){
     }
     // Carry the loading hall wall up to the ramp soffit.
     const rearmost=cx-dx*inside
-    block(rearmost-.07,cy-dy*inside,g-.6,rearmost+.07,cy+dy*inside,3.83,77,[.055,.061,.061])
+    block(rearmost+dx*.012,cy-dy*(inside+.1),g-.6,rearmost-dx*.14,cy+dy*(inside-.1),3.83,77,[.055,.061,.061])
     // Caged drain risers attached to the shaft wall. Keep the centre of
     // the car headlights clear, with the pipe silhouettes at the edges.
     for(const angle of [1.01,2.1,4.52,5.25]){

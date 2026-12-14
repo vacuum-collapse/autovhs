@@ -240,7 +240,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       const ranges=j===0?[[-length,doorway-half],[doorway+half,length]]:[[-length,length]]
       for(const [x,X] of ranges){
         side(x,y,z,X,y,z+storey,73,mul(cream,.51+j*.025+.155*rand()),s)
-        flat(x,y,z,X,front,70,mul(c,.59))
+        if(j!==-8)flat(x,y,z,X,front,70,mul(c,.59))
         flat(x,y,z+.004+storey-.32,X,front,70,mul(c,.318),-1)
         side(x,front,z-.32,X,front,z+.75,70,c,s)
         side(x,front+s*.009,z+.62,X,front+s*.009,z+.718,76,mul(accent,1+j*.035),s)
@@ -256,8 +256,8 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       }
       if(!j){
         // Extend across the gallery void above the revolving bridge doors.
-        side(doorway-half,y,2.79,doorway+half,y,storey,70,c,s)
-        side(doorway-half,front,2.97,doorway+half,front,storey,70,c,s)
+        side(doorway-half,y,2.76,doorway+half,y,storey,70,c,s)
+        side(doorway-half,front,2.97,doorway+half,front,storey-.32,70,c,s)
       }
     }
     for(let x=-126;x<=126;x+=6){
@@ -275,8 +275,9 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     for(let j=-7;j<8;j++){
       if((j+2*i)%3||j===0||rand()<.11)continue
       const z=j*storey,c=mul(concrete,.41+(j+7)*.043)
-      block(x-w,north+2.7,z-.485,x+w,south-2.7,z,70,c)
-      block(x-w,north+2.7,z+2.99,x+w,south-2.7,z+3.18,70,c)
+      // Seat the slab ends inside the galleries, behind the fascia.
+      block(x-w,north+2.58,z-.485,x+w,south-2.58,z,70,c)
+      block(x-w,north+2.58,z+2.99,x+w,south-2.58,z+3.18,70,c)
       for(const dir of [-1,1]){
         const a=x+dir*w
         side(a,north+2.7,z,a,south-2.7,z+.76,70,c,dir)
@@ -284,7 +285,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
         if(i<2){
           for(let k=0;k<11;k++){
             const t=north+2.7+k*2.85
-            side(a,t,z+.76,a,t+.135,z+3.06,76,mul(steel,1.32),dir)
+            side(a,t,z+1.02,a,t+.135,z+2.99,76,mul(steel,1.32),dir)
             if(rand()>.46)side(a-dir*.22,t+.87,z+2.83,a-dir*.22,t+2.04,z+2.968,76,mul(light,.84),dir)
           }
         }
@@ -372,7 +373,10 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     side(X,y-1.5,z,X,y+1.5,z+.568,m,mul(accent,1.53),sign)
     side(X,y-1.5,z+.861,X,y+1.5,z+.958,m,steel,sign)
     side(X,y-1.5,z+2.23,X,y+1.5,z+2.533,m,i?coal:[3.02,1.83,.87],sign)
-    for(const u of [-.694,.694])side(X,y+u,z+.568,X,y+u+.067,z+2.57,m,steel,sign)
+    for(const u of [-.694,.694]){
+      for(const [lo,hi] of [[.568,.861],[.958,2.23],[2.533,2.57]])
+        side(X,y+u,z+lo,X,y+u+.067,z+hi,m,steel,sign)
+    }
     for(const u of [-.71,.71])block(X-.13*sign,y+u-.034,z+2.84,X-.184*sign,y+u+.034,top+6,m,coal)
   }
 
@@ -421,6 +425,9 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       else flat(x+v*(X-x),y,2.746,x+v*(X-x)+.022,Y,76,steel,-1)
     }
   }
+  // A single continuous steel post owns each corner, including where
+  // a picture window and a regular bay meet with different sill heights.
+  const posts=new Set()
   for(const [x,y,X,Y,count] of sides){
     const vertical=x===X,picture=count===1
     const length=vertical?Math.abs(Y-y):Math.abs(X-x)
@@ -429,24 +436,37 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       if(vertical)block(x+offset-halfWidth,y+r*a,z,x+offset+halfWidth,y+r*b,Z,m,c)
       else block(x+r*a,y+offset-halfWidth,z,x+r*b,y+offset+halfWidth,Z,m,c)
     }
+    for(const [u,v] of [[x,y],[X,Y]]){
+      const key=u+','+v
+      if(posts.has(key))continue
+      posts.add(key)
+      block(u-.096,v-.096,0,u+.096,v+.096,2.76,40,steel)
+      block(u-.156,v-.156,2.57,u+.156,v+.156,2.758,76,steel)
+      block(u-.156,v-.156,0,u+.156,v+.156,.17,76,steel)
+    }
     const sill=picture?.373:.687
-    cuboid(0,length,0,sill,.081,70,concrete)
-    cuboid(0,length,0,.148,.104,76,steel)
-    cuboid(0,length,.143,.163,.104,76,bronze)
-    cuboid(0,length,sill-.022,sill+.016,.118,76,coal)
-    cuboid(0,length,sill+.016,sill+.048,.141,40,steel)
-    cuboid(0,length,2.581,2.755,.133,76,steel)
+    const rail=(z,Z,width,m,c)=>{
+      const inset=width>.096?.102:.046
+      cuboid(inset,length-inset,z,Z,width,m,c)
+    }
+    rail(0,sill,.081,70,concrete)
+    rail(0,.143,.104,76,steel)
+    rail(.143,.163,.104,76,bronze)
+    rail(sill-.022,sill+.016,.118,76,coal)
+    rail(sill+.016,sill+.048,.141,40,steel)
+    rail(2.581,2.755,.133,76,steel)
     if(!picture){
-      cuboid(0,length,2.332,2.41,.054,40,steel)
-      cuboid(0,length,2.413,2.45,.055,76,coal)
+      rail(2.332,2.41,.054,40,steel)
+      rail(2.413,2.45,.055,76,coal)
     }
     // Extruded window frames with rebates, gasket and lower drain slots.
-    for(let i=0;i<=count;i++){
+    for(let i=0;i<count;i++){
       const p=length*i/count
-      cuboid(p-.061,p+.061,sill,2.739,.043,76,coal)
-      cuboid(p-.046,p+.046,sill+.038,2.718,.077,40,steel)
-      cuboid(p-.017,p+.017,sill+.042,2.718,.082,76,mul(steel,1.52))
-      if(i===count)break
+      if(i>0){
+        cuboid(p-.061,p+.061,sill,2.739,.043,76,coal)
+        cuboid(p-.046,p+.046,sill+.038,2.718,.077,40,steel)
+        cuboid(p-.017,p+.017,sill+.042,2.718,.082,76,mul(steel,1.52))
+      }
       const a=p+.051,b=length*(i+1)/count-.051
       for(const [z,Z] of (picture?[[sill+.041,2.6]]:[[sill+.041,2.341],[2.43,2.6]])){
         side(vertical?x:x+a*r,vertical?y+a*r:y,z,vertical?X:x+b*r,vertical?y+b*r:Y,Z,71,cream)
@@ -470,7 +490,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       }
     }
     for(const z of [.008,2.728]){
-      cuboid(0,length,z,z+.016,.151,76,coal)
+      rail(z,z+.016,.151,76,coal)
     }
   }
   for(const {x,y,lit,across} of lamps){
@@ -514,6 +534,8 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
   }
   for(const [x,y,z,X,Y,Z] of partitions){
     for(const [p,n] of [[x,-1],[X,1]]){
+      // A partition terminating against a parallel face has no exposed cap.
+      if(partitions.some(([l,b,h,r,t,H])=>(n<0?r:l)===p&&b<=y&&Y<=t&&h<=z&&Z<=H))continue
       face([p,y,z],[0,Y-y,0],[0,0,Z-z],[n,0,0],101,.216)
       if(z===0){
         side(p+n*.006,y,.04,p+n*.006,Y,.146,76,steel,n)
@@ -522,11 +544,17 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       }
     }
     for(const [p,n] of [[y,-1],[Y,1]]){
-      face([x,p,z],[X-x,0,0],[0,0,Z-z],[0,n,0],101,.216)
+      // The gallery window wall fills this plane outside the bridge
+      // opening. Clip the outward lobby finish and its rails to the reveal.
+      const centre=p===north?A:p===south?B:null
+      const left=centre===null?x:Math.max(x,centre-half)
+      const right=centre===null?X:Math.min(X,centre+half)
+      if(right<=left)continue
+      face([left,p,z],[right-left,0,0],[0,0,Z-z],[0,n,0],101,.216)
       if(z===0){
-        side(x,p+n*.006,.04,X,p+n*.006,.146,76,steel,n)
-        side(x,p+n*.007,1.124,X,p+n*.007,1.211,76,accent,n)
-        side(x,p+n*.007,1.225,X,p+n*.007,1.245,76,accent,n)
+        side(left,p+n*.006,.04,right,p+n*.006,.146,76,steel,n)
+        side(left,p+n*.007,1.124,right,p+n*.007,1.211,76,accent,n)
+        side(left,p+n*.007,1.225,right,p+n*.007,1.245,76,accent,n)
       }
     }
     if(z>0)flat(x,y,z,X,Y,40,steel,-1)
@@ -551,7 +579,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     const edge=y+k*(north-.29)
     for(const a of [-1,1]){
       block(p+1.452*a,edge,0,p+1.378*a,edge-.128*k,2.386,40,steel)
-      block(p+1.389*a,edge,0,p+1.336*a,edge-.111*k,2.361,76,coal)
+      block(p+1.389*a,edge-.012*k,0,p+1.336*a,edge-.111*k,2.361,76,coal)
       // Open swing door leaves parallel to the travel direction.
       const u=p+1.31*a
       // Vision panel cut through the leaf, with mechanically retained
@@ -584,7 +612,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       for(const z of [.16,.914,2.01])
         tube([u+.065*a,edge-.046*k,z],[u+.065*a,edge-.046*k,z+.149],.022,43,steel)
     }
-    block(p-1.45,edge,2.297,p+1.45,edge-.127*k,2.396,40,steel)
+    block(p-1.45,edge+.01*k,2.297,p+1.45,edge-.14*k,2.396,40,steel)
     block(p-.38,edge+.028*k,2.41,p+.38,edge-.178*k,2.598,40,coal)
     // Inset backlit EXIT stencil, legible from the push side.
     side(p-.346,edge-.18*k,2.427,p+.346,edge-.18*k,2.581,21,[.025,.233,.123],-k)
