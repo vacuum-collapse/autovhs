@@ -464,7 +464,7 @@ License: SIL-OFL-1.1
         </footer>
       </form>
     </dialog>
-    <div id="loading" role="status">PLAY <span>▶</span></div>
+    <div id="loading" role="status">Loading…</div>
     <div id="message" hidden></div>
   </main>
 <script>
@@ -77687,13 +77687,13 @@ function boot(){
     try{
       const result=locate()
       if(!result.done){
-        status.textContent='CUE '+Math.floor(result.t/bookmark*100)+'%'
+        status.textContent='Loading '+Math.floor(result.t/bookmark*100)+'%'
         setTimeout(advance,0)
         return
       }
       frame=result.frame
       setStartAngle()
-      status.textContent='PLAY ▶'
+      status.textContent='Loading…'
       stream.start(result.window,frame,canvas.clientWidth,canvas.clientHeight)
       warm()
     }catch(error){stream.abort(error)}
