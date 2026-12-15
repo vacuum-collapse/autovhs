@@ -6,7 +6,7 @@ import {routeFoley} from './dist/incidents.js'
 // times to the actual uninterrupted sequence at the stop in that room.
 const params='panic=0&drift=1&zoom=1'
 const approx=(a,b)=>Math.abs(a-b)<1e-8
-let joins=0,contacts=0,holds=0
+let joins=0,contacts=0,holds=0,passing=0
 function join(start,seed,tests,sequence='full'){
   const b=bench(start,seed,params+'&sequence='+sequence),a=b.audio,c=b.clock
   let f,last
@@ -24,11 +24,23 @@ function join(start,seed,tests,sequence='full'){
     c.trace=[]
     f=b.step()
     const elapsed=age()
+    if(f.aside?.unseen===kind){
+      assert(!f.action)
+      passing++
+    }
     const onset=c.currentTime+.012-elapsed
     const actual=c.trace.filter(d=>d.source.ended&&!d.source.buffer)
     const expected=[],bursts=[]
-    routeFoley(kind,0,null,{uni:(l,h)=>(l+h)/2,rush(at){if(at>=elapsed)bursts.push(at)},
-      ring(at){if(at>=elapsed)expected.push(at)}},last.variant??0)
+    function remaining(cue,age){
+      const shift=elapsed-age
+      routeFoley(cue.kind,0,null,{uni:(l,h)=>(l+h)/2,rush(at){if(at>=age)bursts.push(shift+at)},
+        ring(at){if(at>=age)expected.push(shift+at)}},cue.variant??0)
+    }
+    // The gym's moving blind and the score can be in flight together.
+    // Their starts are independent even when joined on the same tick.
+    const bg=b.room.background
+    if(!last.background&&bg?.t!=null&&f.t-bg.t<bg.span)remaining(bg,f.t-bg.t)
+    remaining(last,elapsed)
     // The flywheels are slightly loose. Join after their variable
     // taps have ceased and verify the PA, release and contactors.
     assert.equal(actual.length,expected.length,kind+' contacts at '+elapsed)
@@ -71,6 +83,7 @@ join('bowling',1,[['houseBall',1.31],['pinsetter',2.3],['lastFrame',1.78]],'')
 join('glasshouse',2,[['irrigation',1.26],['moonFlower',1.71],['ventilator',2.63]],'')
 join('pool',6,[['palmGlass',2.28]],'')
 join('school',1,[['scoreFault',1.82]],'')
+join('school',3,[['shortWhistle',1.18]],'&layout=original')
 join('school',0,[['emptyNet',1.53]],'')
 join('narrow',2,[['wetSteps',1.27]],'')
 // The background has its own timestamp, even when the frame has a
@@ -105,4 +118,5 @@ function offsets(mode){
 }
 offsets('fresh')
 assert.deepEqual(offsets('late'),offsets('quiet'))
-console.log({joins,contacts,holds})
+assert(passing>0,'a recording needs to start during an unattended event')
+console.log({joins,contacts,holds,passing})

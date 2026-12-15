@@ -137,11 +137,11 @@ export const tileShader=`
 `
 
 export function bathPassages(room,api){
-  const {gates,width,floorRuns}=room.custom
+  const {gates,floorRuns}=room.custom
   for(const [x,X,y,Y] of floorRuns){
     api.face([x,y,2.76],[X-x,0,0],[0,Y-y,0],down,28,.297)
   }
-  for(const {x,y} of gates){
+  for(const {x,y,width=room.custom.width} of gates){
     const o=fitting(api,x,y+.078)
     for(const s of [-1,1]){
       o.box(s*(width*.5-.014),0,.003,.073,.226,2.139,ivory,260)
@@ -176,21 +176,29 @@ function tile(api,x,y,z,w,h,axis,n,col,m,pattern=0,base=null){
 }
 
 export function bathEnvelope(api,room,bay,index,glaze){
-  const {c,half,gates,width,band,course,paint}=room.custom
+  const {c,half,gates,band,course,paint,suites}=room.custom
   const {start:a,end:b,hand:s,vanity:basin,recess:cut}=bay
   const p=room.profile,blue=glaze[bay.color],ivoryTile=tint(enamel,.958)
   const center=(a+b)*.5
   const floorStyle=course<.422&&p.ornament>.291?1:0
-  const tileSize=course<.422?.219:.241+.061*course
+  const tileSize=suites&&bay.half>3.19?.321:course<.422?.219:.241+.061*course
   const nx=Math.round(half*2/tileSize),ny=Math.round((b-a)/tileSize)
   const W=2*half/nx,D=(b-a)/ny
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const x=c-half+i*W,y=a+j*D
     const border=i===1||j===1||i===nx-2||j===ny-2
-    const col=border?blue:(i+j)%2?ivory:ivoryTile
+    const inlay=suites&&((bay.role==='turn'||bay.role==='shower')&&i%4===1&&j%4===1||
+      bay.role==='airing'&&Math.min(i,nx-i-1)===3||bay.pair&&(i+j)%2===0)
+    const col=border||inlay?blue:(i+j)%2?ivory:ivoryTile
     const xx=(x+W*.5-c)*s,yy=y+D*.5
-    const tub=Math.hypot(Math.max(0,.24-xx),Math.max(0,b-yy-.811))
-    const wash=Math.hypot(xx+half-.325,yy-basin)
+    let tub=Math.hypot(Math.max(0,.24-xx),Math.max(0,b-yy-.811))
+    let wash=Math.hypot(xx+half-.325,yy-basin)
+    if(suites){
+      tub=wash=Infinity
+      for(const unit of bay.ends)tub=Math.min(tub,Math.hypot(
+        Math.max(0,.24-unit.hand*(x+W*.5-unit.x)),Math.max(0,b-yy-.811)))
+      for(const unit of bay.basins)wash=Math.min(wash,Math.hypot(xx+half-.325,yy-unit.vanity))
+    }
     const ao=(1-.602*Math.exp(-6.07*tub))*(1-.531*Math.exp(-wash*6.513))
     tile(api,x,y,.005,W,D,2,up,tint(col,ao),270,border?0:floorStyle)
   }
@@ -198,17 +206,26 @@ export function bathEnvelope(api,room,bay,index,glaze){
   // cut tile in a run meets a contrasting edge strip on the next wall.
   function wall(x,y,n,len,rows=11){
     const axis=n[0]===0?0:1
-    const count=Math.ceil(len/(.184+.045*band)),w=len/count
+    const metro=bay.surface==='metro',upright=bay.surface==='fluted'
+    const frieze=bay.surface==='frieze'
+    const count=Math.ceil(len/(metro?.377:upright?.132:.184+.045*band)),w=len/count
     const pos=(u,z)=>[x+(axis?0:u),y+(axis?u:0),z]
-    for(let i=0;i<count;i++)for(let j=0;j<rows;j++){
+    for(let i=0;i<count+(metro?1:0);i++)for(let j=0;j<rows;j++){
+      const offset=metro&&j%2?.5:0,a=Math.max(0,i-offset)
+      const span=metro?Math.min(i+1-offset,count)-a:1
+      if(!span)continue
       const course=j===0||j===6||j===10
       const insert=band<.293&&p.ornament>.301&&j===8&&(i+1)%5===0
-      const col=insert?tint(blue,.431):course?tint(blue,.668):j<6?blue:enamel
+      let col=insert?tint(blue,.431):course?tint(blue,.668):j<6?blue:enamel
+      if(metro)col=j===0||j===9?blue:j===1||j===5?tint(blue,.597):ivoryTile
+      if(upright)col=course?tint(blue,.558):j>6?ivory:(i%3===1?blue:tint(enamel,.876))
+      if(frieze)col=j===0||j===8?blue:j===7||j===9?tint(blue,.47):
+        j<4&&(i+j)%2?blue:ivoryTile
       const z=.005+j*.189
-      const lum=api.light(...pos((i+.5)*w,z+.094),n)
+      const lum=api.light(...pos((a+.5*span)*w,z+.094),n)
       const tone=.971+.032*Math.cos(i*17+j*419)
-      const ceramic=j===6&&p.ornament>.278?272:271
-      tile(api,...pos(i*w,z),w,.189,axis,n,tint(col,tone),ceramic,0,lum)
+      const ceramic=j===(frieze?8:metro?9:6)&&p.ornament>.278?272:271
+      tile(api,...pos(a*w,z),w*span,.189,axis,n,tint(col,tone),ceramic,0,lum)
     }
     const cx=x+(axis?0:len/2),cy=y+(axis?len/2:0)
     const o=fitting(api,cx,cy,n[0],n[1])
@@ -233,6 +250,7 @@ export function bathEnvelope(api,room,bay,index,glaze){
       o.box(0,.021,2.585,cut.width,.057,.072,ivory,260)
     }else wall(x,a,n,b-a)
     const g=gates[index+(k===1?1:0)],Y=k===1?b-.032:a+.032
+    const width=g.width??room.custom.width
     for(const side of [-1,1]){
       const begin=side===1?g.x+width*.5+.031:c-half+.032
       const end=side===1?c+half-.032:g.x-width*.5-.031
@@ -244,7 +262,7 @@ export function bathEnvelope(api,room,bay,index,glaze){
   }
   api.face([c-half,a,2.685],[half*2,0,0],[0,b-a,0],down,28,.287)
   const o=fitting(api,c,center)
-  for(const [x,d,r] of [[0,0,.228],[s*.952,center-b+.56,.129]]){
+  for(const [x,d,r] of bay.lamps||[[0,0,.228],[s*.952,center-b+.56,.129]]){
     o.box(x,d,2.631,r*2.14,r*2.14,.064,ivory,260,.027)
     o.box(x,d,2.555,r*2,r*2,.09,[1.22,1.27,1.12],21,.038)
     for(const k of [-1,1]){

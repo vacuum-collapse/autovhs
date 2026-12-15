@@ -44,9 +44,7 @@ import {seatingShader} from './chair.js'
 import {contentsFS} from './contents.js'
 import {bathroomShader} from './bathroom.js'
 import {houseShader} from './house.js'
-import {schoolLens,locationLens} from './gym-lens.js'
-import {learnerLens} from './learner-lens.js'
-import {visibleRuns,lensPlanes} from './frustum.js'
+import {visibleRuns} from './frustum.js'
 import {flapsShader} from './flaps.js'
 import {stationFS,terminalFS} from './station.js'
 import {stationVS} from './gate.js'
@@ -1532,15 +1530,15 @@ export function createView(canvas,film=readFilm()){
   const lampPositions=new Float32Array(24),lampColors=new Float32Array(18),bulbSize=new Float32Array(18)
   function render(frame,rooms,refresh=false){
     frame=officeAttention(frame,rooms)
-    const {x,y,z,yaw,pitch,roll,t,power,exposure,blackout,zoom}=frame
+    const {x,y,z,t,power,exposure,blackout,zoom}=frame
     // A faster display can present the same tape field twice. There is
     // no new exposure to develop, but the default framebuffer still needs filling.
     const clean=document.body.classList.contains('clean')
     if(!clean&&!refresh&&tape.repeated(t,w,h))return
     tables?.beforeFrame()
     const previous=prior
-    const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch),e=Math.sin(roll),f=Math.cos(roll)
-    const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
+    const shutter=exposureWindow(frame,w,h,rooms)
+    const {forward,right,up,fl,study,planes}=shutter
     gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(.032,.026,.008,1)
     main=null
@@ -1596,7 +1594,6 @@ export function createView(canvas,film=readFilm()){
     }
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,phosphor)
     main=null
-    const forward=[a*d,b*d,c],right=[b*f-a*c*e,-a*f-b*c*e,d*e],up=[-a*c*f-b*e,-b*c*f+a*e,d*f]
     const shot={id:frame.id,t,eye:[x,y,z],right,up,forward,lx:fl*h/w,ly:fl,clean,exposure,blackout}
     // Reduce history across origin changes, paused time, skipped
     // exposures, fast pans and abrupt changes of gain. No ghost frames
@@ -1607,8 +1604,6 @@ export function createView(canvas,film=readFilm()){
       -Math.max(0,dt-.026)*13-3*Math.abs(fl/prior.ly-1)):0
     const offset=temporal&&confidence>.05?offsets[sample++%offsets.length]:[0,0]
     const shift=[offset[0]*.63/w,offset[1]*.63/h]
-    const planes=lensPlanes(forward,right,up,shot.lx/(1+2/w),fl/(1+2/h))
-    const shutter=exposureWindow(frame,w,h,rooms)
     const active=rooms.filter(shutter.near)
     const lamps=[]
     for(const r of active)for(const l of r.emitters){
@@ -1630,10 +1625,7 @@ export function createView(canvas,film=readFilm()){
     // Reject complete room bounds behind the lens, including the
     // inverted view. Keep light selection independent of this test.
     const surfaces=active.filter(shutter.facing)
-    const study=frame.kind==='pool'?learnerLens(frame,rooms,planes):
-      frame.kind==='school'?schoolLens(frame,rooms,planes):
-      frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
-    const visible=surfaces.filter(r=>shutter.inShot(r)&&(!study||study.eligible(r)))
+    const visible=surfaces.filter(shutter.inShot)
     // If the driver has stayed busy, gather the remaining visible
     // tables together before submitting the first room's geometry.
     for(const {mesh} of visible){

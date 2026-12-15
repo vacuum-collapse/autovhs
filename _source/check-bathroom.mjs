@@ -15,7 +15,9 @@ const seeds=[0,7,2591,2592,2594,16133,84549,4294967295]
 const roles=new Set()
 let walks=0,probes=0,mirrors=0,peak=0,corners=0
 for(const [i,seed] of seeds.entries()){
-  const controls=[min,max,{},max,min,{...max,lighting:1},min,{}][i]
+  // Check the original Jack-and-Jill geometry at its fixed local
+  // coordinates. check-bath-suites follows the moving wall lines.
+  const controls={...[min,max,{},max,min,{...max,lighting:1},min,{}][i],layout:'original'}
   const {first,choose}=opening(new URLSearchParams({seed,start:'bathroom'}),{})
   const route=itinerary(seed,first,choose,controls),rooms=[]
   for(let id=first-1;id<=first+1;id++){

@@ -152,6 +152,33 @@ assert.deepEqual(reads,['hall','court'])
 tables.afterFrame()
 assert.equal(fences,deleted)
 
+// Consistently one or two frames behind. Only the fence that has
+// actually passed can authorize a read, and no program gets stranded.
+const attemptsAtStart=fences
+timeout=5
+tables.add('lounge')
+tables.afterFrame()
+for(let i=0;i<5;i++){
+  tables.beforeFrame()
+  if(i===2)tables.add('stage')
+  tables.afterFrame()
+  assert.equal(fences,attemptsAtStart+1)
+  assert.deepEqual(reads,['hall','court'])
+}
+tables.beforeFrame()
+assert.deepEqual(reads,['hall','court','lounge'])
+tables.afterFrame()
+tables.beforeFrame()
+assert.deepEqual(reads,['hall','court','lounge','stage'])
+assert.equal(fences,deleted)
+tables.add('retired')
+tables.afterFrame()
+tables.drop('retired')
+timeout=3
+tables.beforeFrame()
+assert.equal(fences,deleted)
+assert(!reads.includes('retired'))
+
 // Dropping a sheet cancels only its request. Deliver a late response
 // and reverse two live responses on the same worker.
 let decoders=0,stopped=0,decoded=0,codec

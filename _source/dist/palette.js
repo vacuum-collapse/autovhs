@@ -13,7 +13,7 @@ const sets=[
   ['LAMPS',[301,307],true],
   ['PLANTS',[380,388],true],
   ['AV',[116,117,260,261,262,263,...Array.from({length:10},(_,i)=>390+i),...Array.from({length:12},(_,i)=>308+i)]],
-  ['DOMESTIC',[116,117,118,...Array.from({length:20},(_,i)=>260+i),...Array.from({length:12},(_,i)=>308+i),...Array.from({length:20},(_,i)=>360+i),...Array.from({length:20},(_,i)=>440+i),...Array.from({length:20},(_,i)=>570+i)]],
+  ['DOMESTIC',[1002,1003,116,117,118,...Array.from({length:20},(_,i)=>260+i),...Array.from({length:12},(_,i)=>308+i),...Array.from({length:20},(_,i)=>360+i),...Array.from({length:20},(_,i)=>440+i),...Array.from({length:20},(_,i)=>570+i)]],
   // 157 is a dial in both the library and the civic hall. Each room
   // already requests its own clock movement with its structural materials.
   ['REGISTRY',[150,151,152,153,154,155,156,158,159,...Array.from({length:20},(_,i)=>700+i),...Array.from({length:6},(_,i)=>880+i)]],

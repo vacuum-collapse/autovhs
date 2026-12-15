@@ -272,6 +272,34 @@ for(let n=0;n<1500;n++){
 }
 assert(clipped>100)
 
+// A long-awaited rear room behind an opaque wall used to stop a live
+// walk in the very first turn. Keep its lighting throughout. A manual
+// look back through the open entrance still has to wait for its walls.
+{
+  const start='school',seed=69
+  const {first,choose}=opening(new URLSearchParams({seed,start}),{})
+  const controls={panic:0},next=itinerary(seed,first,choose,controls)
+  const paper=defer(),back=first-1
+  const t=lab({first,requestRoom:prev=>sectionSpec(prev,first,next,seed,controls),
+    plan:s=>lightPlan(s).room,ink:{[back]:paper}})
+  t.drain()
+  const passage=t.rooms[0]
+  assert.equal(passage.kind,'concourse')
+  const w=walker(seed,()=>{},first)
+  let clipped=0
+  for(let i=0;i<360;i++){
+    const f=w.advance(1/72,t.rooms)
+    const {study,near,facing,inShot}=exposureWindow(f,640,480,t.rooms)
+    if(near(passage)&&facing(passage)&&!study?.eligible(passage)&&!inShot(passage))clipped++
+    assert(ready(t.stream,f),'false loading stop on the school entrance at '+f.t)
+  }
+  assert(clipped>10)
+  const reverse={...camera(first,1.35,Math.PI),kind:'school',x:passage.exit}
+  assert(!ready(t.stream,reverse))
+  await paper.resolve()
+  assert(ready(t.stream,reverse))
+}
+
 // Count opening meshes on the real itinerary. The old serial gate held
 // every direct opening for the preceding, current and following meshes.
 let direct=0,old=0,ordered=0,early=0,duals=0,cold=0

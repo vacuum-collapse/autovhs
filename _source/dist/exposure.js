@@ -1,5 +1,8 @@
 import {screened} from './occlusion.js'
 import {at} from './plan.js'
+import {schoolLens,locationLens} from './gym-lens.js'
+import {learnerLens} from './learner-lens.js'
+import {lensPlanes} from './frustum.js'
 // Both the mesh queue and the renderer use this exact shutter, including
 // the two-pixel temporal overscan. The floor reflection reverses Z only.
 // Keep lamps and wax on either side of the door even when all four rays
@@ -12,11 +15,19 @@ export function exposureWindow(frame,w,h,rooms){
   // exposure while their buffers are being filled. The scene dock
   // also hides the next room behind two offset doorways.
   const offshore=frame.kind==='ferry'&&y>20.98&&y<68.13
-  const covered=offshore||frame.kind==='studio'&&y<55.11||
-    screened(rooms?.find(r=>r.id===frame.id),frame)
   const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch)
   const e=Math.sin(roll),f=Math.cos(roll)
   const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
+  const forward=[a*d,b*d,c],right=[b*f-a*c*e,-a*f-b*c*e,d*e],up=[-a*c*f-b*e,-b*c*f+a*e,d*f]
+  const planes=lensPlanes(forward,right,up,fl*h/w/(1+2/w),fl/(1+2/h))
+  // Use the draw pass's actual doorway tests in the loading queue as
+  // well. A turn behind a locker or a bank of cubicles can expose the
+  // bounding box of another hall while none of it is visible.
+  const study=!rooms?null:frame.kind==='pool'?learnerLens(frame,rooms,planes):
+    frame.kind==='school'?schoolLens(frame,rooms,planes):
+    frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
+  const covered=offshore||frame.kind==='studio'&&y<55.11||study&&!study.eligible({id:frame.id+1})||
+    screened(rooms?.find(r=>r.id===frame.id),frame)
   const span=(Math.abs(-a*f-b*c*e)*(w+2)+Math.abs(-b*c*f+a*e)*(h+2))/(h*fl)+.005
   const near=r=>r.offset<=y+stageDepth&&r.offset+r.depth>=y-stageDepth
   function facing(r){
@@ -30,9 +41,9 @@ export function exposureWindow(frame,w,h,rooms){
     if(covered&&r.id>frame.id||offshore&&r.id<frame.id)return false
     if(r.offset+r.depth<y-.44&&b*d>span)return false
     if(r.offset>y+.7&&b*d<-span)return false
-    return true
+    return !study||study.eligible(r)
   }
-  return {near,facing,inShot,covered}
+  return {near,facing,inShot,covered,study,planes,forward,right,up,fl}
 }
 
 const step=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))

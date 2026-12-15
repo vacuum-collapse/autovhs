@@ -1,6 +1,6 @@
 // Distance to ground joints and line paint is integrated over a pixel.
-// The wax catches light at the reflection of each actual pendant, even
-// when the sightline runs beyond the normal six-source camera window.
+// The dusty slab receives diffuse pools at the feet of the high bays.
+// Keep this grid in shed coordinates, independent of camera pose.
 export const overflowFS=`
   if(kind>=620&&kind<=625){
     vec2 q=P.xy-rampEvent.xy;
@@ -60,12 +60,8 @@ export const overflowFS=`
       float surface=(1.-smoothstep(.003,.018,footprint))*(hash(floor(q*536.))-.5);
       vec3 aggregate=tex(wear,q*1.491);
       c*=.948+.162*(aggregate.b-.494)+.125*surface+.066*chips.g;
-      vec3 bounce=vec3(.463,.499,.486)+spot*vec3(.415,.513,.441)+
-                  sidelight*vec3(.383,.474,.53);
       if(kind==620){
-        vec3 ray=reflect(-v,up);
-        vec2 image=q+vec2(ray.x*rampEvent.z,ray.y)*story.x/max(.051,ray.z);
-        vec2 source=round(image/6.);
+        vec2 source=round(cell);
         // Same 32-bit lattice as bayLight, including failed ballasts.
         highp uint lattice=(uint(int(source.x)+1203)*1779033703u)^(uint(int(source.y)+126)*1720413743u);
         lattice^=uint(gameBall.x)|(uint(gameBall.y)<<16u);
@@ -73,16 +69,14 @@ export const overflowFS=`
         float d=source.x*6.;
         bool live=(source.y==.0||source.y==4.)&&(d==.0||d==6.||d==18.||d==gameBall.w);
         vec3 bulb=live||chance>=.076+gameBall.z?vec3(.847,1.052,.953):vec3(1.337,.874,.43);
-        vec2 delta=image-6.*source;
-        vec2 projected=q-vec2(eye.x-rampEvent.x,eye.y-rampEvent.y)*vec2(rampEvent.z,1.);
-        vec2 tangent=projected/max(.002,length(projected));
-        vec2 scatter=delta-tangent*dot(tangent,delta)*(1.-max(.219,ray.z));
-        float glint=exp(-dot(scatter,scatter)/(.165+1.23*dull*dull));
-        glint*=1.-smoothstep(2.22,3.,max(abs(delta.x),abs(delta.y)));
-        if(source.y>=0.&&source.y<=5.&&(chance>.076||live))
-          spec+=bulb*glint*(.174-.113*dull)*irradiance*occlusion*(1.-smoothstep(19.,59.,dist));
+        // Taper before the next bay, so a failed or amber lamp cannot
+        // leave a square edge. The columns and stacks shade the same slab.
+        vec2 penumbra=1.-smoothstep(vec2(1.36),vec2(3.),a);
+        float pool=spot*penumbra.x*penumbra.y;
+        vec3 bounce=vec3(.544,.576,.558)+sidelight*vec3(.383,.474,.53);
+        if(source.y>=0.&&source.y<=5.&&(chance>=.076||live))
+          bounce+=pool*.404*mix(vec3(.912,.954,.91),bulb,.73);
         irradiance*=bounce*occlusion;
-        highlight(reflect(-v,n),.106+.115*dull,.075+.091*pow(1.-facing,3.));
       }else{
         irradiance*=occlusion;
         highlight(reflect(-v,n),.134+.144*dull,.14);

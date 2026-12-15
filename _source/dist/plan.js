@@ -325,9 +325,18 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
     for(let k=walls.length-1;k>=0;k--)if(walls[k].z<1.5&&rectDist(x,y,walls[k])<.56)walls.splice(k,1)
   }
   if(!hall){
-  wall(-W,depth-.22,exit-door/2,depth);wall(exit+door/2,depth-.22,W,depth)
-  if(r()<.51)wall(exit-door/2,depth-.22,exit+door/2,depth,2.14+r()*.36,H)
-  if(kind!=='hotel'){wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)}
+    wall(-W,depth-.22,exit-door/2,depth);wall(exit+door/2,depth-.22,W,depth)
+    if(r()<.51)wall(exit-door/2,depth-.22,exit+door/2,depth,2.14+r()*.36,H)
+    if(kind!=='hotel'){
+      wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)
+      // Paris ends at the width of its own landing. Finish the receiving
+      // room across its full width, retaining the exact through opening.
+      if(last==='salon'||last==='enfilade'){
+        const [half,h]=last==='salon'?[1.2,2.25]:[.9935,2.185]
+        wall(-W,0,entry-half,.154);wall(entry+half,0,W,.154)
+        wall(entry-half,0,entry+half,.154,h,H)
+      }
+    }
   }
   // Position a real lead across a straight stretch of walkable carpet.
   // Clip its endpoints to the surrounding architecture.

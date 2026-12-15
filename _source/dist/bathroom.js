@@ -1,9 +1,13 @@
 import {bathVanity,vanityShader} from './vanity.js'
 import {plumbingShader,bathPlumbing} from './plumbing.js'
 import {bathroomLayout,tileShader,bathPassages,bathEnvelope,bathNiche} from './washroom.js'
+import {planBaths} from './bath-plan.js'
+import {fittedBath,showerShader} from './bath-service.js'
 // Jack-and-Jill bathrooms. Every door on the far side is the same door
 // from the other side. The floor and bath panels share a local tile datum.
-export function planBathroom({entry,node,wall,depth,r,ri,profile,H}){
+export function planBathroom(ctx){
+  const {entry,node,wall,depth,r,ri,profile,H}=ctx
+  if(profile&&!profile.original)return planBaths(ctx)
   const density=profile?.density??.51,odd=profile?.weirdness??.44
   const side=Math.abs(entry)>2?Math.sign(entry):r()<.5?-1:1
   const c=Math.max(-3.33,Math.min(3.33,entry-.82*side+(r()-.5)*5.8))
@@ -137,12 +141,26 @@ export const bathroomShader=`
   ${tileShader}
   ${plumbingShader}
   ${vanityShader}
+  ${showerShader}
 `
 
 export function buildBathroom(room,api){
   const {bays}=room.custom
   bathPassages(room,api)
   for(const [index,bay] of bays.entries()){
+    if(room.custom.suites){
+      const local={...room,custom:{...room.custom,c:bay.c,half:bay.half}}
+      bathEnvelope(api,local,bay,index,glaze)
+      bathNiche(api,local,bay,glaze)
+      for(const unit of bay.basins)
+        bathVanity(api,local,{...bay,...unit},glaze,index===bays.length-1&&unit===bay.basins.at(-1))
+      for(const {x,hand} of bay.ends){
+        const end={...room,custom:{...room.custom,c:x,half:bay.base}}
+        bathPlumbing(api,end,{...bay,hand,variant:bay.variant&&hand===bay.hand},glaze)
+      }
+      fittedBath(api,local,bay,glaze)
+      continue
+    }
     bathEnvelope(api,room,bay,index,glaze)
     bathNiche(api,room,bay,glaze)
     bathPlumbing(api,room,bay,glaze)

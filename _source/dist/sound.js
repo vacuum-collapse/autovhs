@@ -920,13 +920,17 @@ export function makeAudio(seed){
   // a stop. A bookmark or a long mute can enter between contacts. The
   // encounter clock survives both, even when no AudioContext existed.
   function joinStop(f,now){
-    const type=f.action
+    // A machine can already be running when the microphone comes on.
+    // If the operator has continued walking, its clock lives on the
+    // event, with no associated camera action.
+    const type=f.aside?.unseen??f.action
     const room=scene.find(r=>r.id===f.id),bg=room?.background
     // A turn or an unrelated foreground sound doesn't own this clock.
     if(room?.custom?.show)for(const d of room.custom.show.events){
       if(d.t!=null&&f.t-d.t<d.span)joinRoute(d,f.t-d.t,now)
     }
     if(bg?.t!=null&&f.t-bg.t<bg.span)joinRoute(bg,f.t-bg.t,now)
+    if(!type)return
     if(!f.aside&&!['dispatch','delivery','board','release','extension','inside','drain',
       'surveillance','ascent','gym','ramp','atrium'].includes(type))return
     const c=room?.custom

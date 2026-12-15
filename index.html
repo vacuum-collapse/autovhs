@@ -14510,7 +14510,7 @@ function familyPhoto(api,room,o,wood){
 
 
 return {provisions,familyPhoto,cover,mailPlan,tableMail,cartonShader}})();
-const {nozzle,bathBottle,plumbingShader,bathPlumbing}=(()=>{
+const {nozzle,bathBottle,enamelBath,tapSet,plumbingShader,bathPlumbing}=(()=>{
 
 const ivory=[.753,.697,.546],porcelain=[.816,.81,.738],steel=[.794,.853,.916]
 const ink=[.026,.028,.027],red=[.417,.043,.018],pale=[.389,.563,.611]
@@ -14871,7 +14871,7 @@ function caddy(o,u,blue,accent,bay,r){
   }
 }
 
-return {nozzle,bathBottle,plumbingShader,bathPlumbing}})();
+return {nozzle,bathBottle,enamelBath,tapSet,plumbingShader,bathPlumbing}})();
 const {kitchenTube,runMoulding,cabinetShader,kitchenPlan,kitchenCabinetry,serviceCounter}=(()=>{
 
 // Cabinet coordinates run from the exit side of the kitchen to the end
@@ -42666,7 +42666,7 @@ function buildForks(room,api){
 }
 
 return {planForks,buildForks}})();
-const {bathVanity,vanityShader}=(()=>{
+const {radiator,bathVanity,vanityShader}=(()=>{
 
 const ivory=[.745,.695,.545],enamel=[.83,.789,.693],oak=[.437,.211,.085]
 const steel=[.794,.853,.916],ink=[.035,.034,.027],chrome=[.611,.676,.731]
@@ -43041,11 +43041,12 @@ function bathVanity(api,room,bay,glaze,last){
   shelf(o,bay,accent,blue,r,p,last)
   linen(rail,bay,accent,p,r)
   if(p.density>.178)bathMat(o,blue,bay,p)
-  if(bay.end-bay.start>4.5&&bay.recess?.side!==-s)radiator(o,s*(bay.end-y-1.2))
+  if((!bay.basins||bay.basins.length===1&&y<bay.end-2.69&&!bay.pair)&&
+    bay.end-bay.start>4.5&&bay.recess?.side!==-s)radiator(o,s*(bay.end-y-1.2))
 }
 
 
-return {bathVanity,vanityShader}})();
+return {radiator,bathVanity,vanityShader}})();
 const {bathroomLayout,tileShader,bathPassages,bathEnvelope,bathNiche}=(()=>{
 
 const ivory=[.745,.695,.545],enamel=[.83,.789,.693],wood=[.243,.117,.053]
@@ -43185,11 +43186,11 @@ const tileShader=`
 `
 
 function bathPassages(room,api){
-  const {gates,width,floorRuns}=room.custom
+  const {gates,floorRuns}=room.custom
   for(const [x,X,y,Y] of floorRuns){
     api.face([x,y,2.76],[X-x,0,0],[0,Y-y,0],down,28,.297)
   }
-  for(const {x,y} of gates){
+  for(const {x,y,width=room.custom.width} of gates){
     const o=fitting(api,x,y+.078)
     for(const s of [-1,1]){
       o.box(s*(width*.5-.014),0,.003,.073,.226,2.139,ivory,260)
@@ -43224,21 +43225,29 @@ function tile(api,x,y,z,w,h,axis,n,col,m,pattern=0,base=null){
 }
 
 function bathEnvelope(api,room,bay,index,glaze){
-  const {c,half,gates,width,band,course,paint}=room.custom
+  const {c,half,gates,band,course,paint,suites}=room.custom
   const {start:a,end:b,hand:s,vanity:basin,recess:cut}=bay
   const p=room.profile,blue=glaze[bay.color],ivoryTile=tint(enamel,.958)
   const center=(a+b)*.5
   const floorStyle=course<.422&&p.ornament>.291?1:0
-  const tileSize=course<.422?.219:.241+.061*course
+  const tileSize=suites&&bay.half>3.19?.321:course<.422?.219:.241+.061*course
   const nx=Math.round(half*2/tileSize),ny=Math.round((b-a)/tileSize)
   const W=2*half/nx,D=(b-a)/ny
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const x=c-half+i*W,y=a+j*D
     const border=i===1||j===1||i===nx-2||j===ny-2
-    const col=border?blue:(i+j)%2?ivory:ivoryTile
+    const inlay=suites&&((bay.role==='turn'||bay.role==='shower')&&i%4===1&&j%4===1||
+      bay.role==='airing'&&Math.min(i,nx-i-1)===3||bay.pair&&(i+j)%2===0)
+    const col=border||inlay?blue:(i+j)%2?ivory:ivoryTile
     const xx=(x+W*.5-c)*s,yy=y+D*.5
-    const tub=Math.hypot(Math.max(0,.24-xx),Math.max(0,b-yy-.811))
-    const wash=Math.hypot(xx+half-.325,yy-basin)
+    let tub=Math.hypot(Math.max(0,.24-xx),Math.max(0,b-yy-.811))
+    let wash=Math.hypot(xx+half-.325,yy-basin)
+    if(suites){
+      tub=wash=Infinity
+      for(const unit of bay.ends)tub=Math.min(tub,Math.hypot(
+        Math.max(0,.24-unit.hand*(x+W*.5-unit.x)),Math.max(0,b-yy-.811)))
+      for(const unit of bay.basins)wash=Math.min(wash,Math.hypot(xx+half-.325,yy-unit.vanity))
+    }
     const ao=(1-.602*Math.exp(-6.07*tub))*(1-.531*Math.exp(-wash*6.513))
     tile(api,x,y,.005,W,D,2,up,tint(col,ao),270,border?0:floorStyle)
   }
@@ -43246,17 +43255,26 @@ function bathEnvelope(api,room,bay,index,glaze){
   // cut tile in a run meets a contrasting edge strip on the next wall.
   function wall(x,y,n,len,rows=11){
     const axis=n[0]===0?0:1
-    const count=Math.ceil(len/(.184+.045*band)),w=len/count
+    const metro=bay.surface==='metro',upright=bay.surface==='fluted'
+    const frieze=bay.surface==='frieze'
+    const count=Math.ceil(len/(metro?.377:upright?.132:.184+.045*band)),w=len/count
     const pos=(u,z)=>[x+(axis?0:u),y+(axis?u:0),z]
-    for(let i=0;i<count;i++)for(let j=0;j<rows;j++){
+    for(let i=0;i<count+(metro?1:0);i++)for(let j=0;j<rows;j++){
+      const offset=metro&&j%2?.5:0,a=Math.max(0,i-offset)
+      const span=metro?Math.min(i+1-offset,count)-a:1
+      if(!span)continue
       const course=j===0||j===6||j===10
       const insert=band<.293&&p.ornament>.301&&j===8&&(i+1)%5===0
-      const col=insert?tint(blue,.431):course?tint(blue,.668):j<6?blue:enamel
+      let col=insert?tint(blue,.431):course?tint(blue,.668):j<6?blue:enamel
+      if(metro)col=j===0||j===9?blue:j===1||j===5?tint(blue,.597):ivoryTile
+      if(upright)col=course?tint(blue,.558):j>6?ivory:(i%3===1?blue:tint(enamel,.876))
+      if(frieze)col=j===0||j===8?blue:j===7||j===9?tint(blue,.47):
+        j<4&&(i+j)%2?blue:ivoryTile
       const z=.005+j*.189
-      const lum=api.light(...pos((i+.5)*w,z+.094),n)
+      const lum=api.light(...pos((a+.5*span)*w,z+.094),n)
       const tone=.971+.032*Math.cos(i*17+j*419)
-      const ceramic=j===6&&p.ornament>.278?272:271
-      tile(api,...pos(i*w,z),w,.189,axis,n,tint(col,tone),ceramic,0,lum)
+      const ceramic=j===(frieze?8:metro?9:6)&&p.ornament>.278?272:271
+      tile(api,...pos(a*w,z),w*span,.189,axis,n,tint(col,tone),ceramic,0,lum)
     }
     const cx=x+(axis?0:len/2),cy=y+(axis?len/2:0)
     const o=fitting(api,cx,cy,n[0],n[1])
@@ -43281,6 +43299,7 @@ function bathEnvelope(api,room,bay,index,glaze){
       o.box(0,.021,2.585,cut.width,.057,.072,ivory,260)
     }else wall(x,a,n,b-a)
     const g=gates[index+(k===1?1:0)],Y=k===1?b-.032:a+.032
+    const width=g.width??room.custom.width
     for(const side of [-1,1]){
       const begin=side===1?g.x+width*.5+.031:c-half+.032
       const end=side===1?c+half-.032:g.x-width*.5-.031
@@ -43292,7 +43311,7 @@ function bathEnvelope(api,room,bay,index,glaze){
   }
   api.face([c-half,a,2.685],[half*2,0,0],[0,b-a,0],down,28,.287)
   const o=fitting(api,c,center)
-  for(const [x,d,r] of [[0,0,.228],[s*.952,center-b+.56,.129]]){
+  for(const [x,d,r] of bay.lamps||[[0,0,.228],[s*.952,center-b+.56,.129]]){
     o.box(x,d,2.631,r*2.14,r*2.14,.064,ivory,260,.027)
     o.box(x,d,2.555,r*2,r*2,.09,[1.22,1.27,1.12],21,.038)
     for(const k of [-1,1]){
@@ -43457,10 +43476,661 @@ function bathNiche(api,room,bay,glaze){
 
 
 return {bathroomLayout,tileShader,bathPassages,bathEnvelope,bathNiche}})();
+const {planBaths}=(()=>{
+
+// The door between two rooms belongs to both. Draw its centre first and
+// use it as the datum for the next room. There is no common centre line.
+const {abs,min,max,hypot,floor}=Math
+const take=(r,items)=>items[floor(items.length*r())]
+const thickness=.156
+
+// Each room gets its minimum depth before the available extra space
+// is divided. A return around two screens needs more than a powder room.
+const minimum={bath:4.385,basin:3.119,shower:3.89,turn:5.638,airing:3.113,
+  plant:3.904,passage:2.89}
+function order(p,r){
+  const quiet=r()<.262-.149*p.complexity
+  if(quiet)return {quiet,roles:['bath','basin']}
+  const roles=['bath','basin']
+  const n=1+floor((1.271+1.49*p.complexity)*r())
+  const stock=['passage','shower','airing','plant','turn',...[
+    ['shower','shower'],['turn','airing'],['bath','bath'],['plant','passage']
+  ][p.edition%4]]
+  for(let i=0;i<n;i++){
+    const role=take(r,stock)
+    roles.splice(floor(roles.length*r()),0,role)
+    if(role==='turn'||r()>.4*p.weirdness){
+      for(let j=stock.length-1;j>=0;j--)if(stock[j]===role)stock.splice(j,1)
+    }
+  }
+  return {quiet,roles}
+}
+
+function gateLayout(plan,a,b,r){
+  const {roles}=plan
+  while(roles.reduce((sum,role)=>sum+minimum[role]+thickness,0)>b-a){
+    // Keep a bath and the last basin. Give the long return its full
+    // depth even when it means losing a secondary stall or storeroom.
+    const index=roles.findIndex((role,i)=>role!=='turn'&&role!=='basin'&&
+      (role!=='bath'||roles.lastIndexOf(role)!==i))
+    roles.splice(index,1)
+  }
+  const weights=roles.map(()=>.541+1.99*r())
+  const sum=weights.reduce((a,b)=>a+b)
+  const free=roles.reduce((total,role)=>total-thickness-minimum[role],b-a)
+  const gates=[]
+  let y=a
+  for(let i=0;i<=roles.length;i++){
+    const width=1.523+.184*r()
+    gates.push({y:i===roles.length?b:y,width})
+    if(i<roles.length)y+=minimum[roles[i]]+weights[i]*free/sum+thickness
+  }
+  return gates
+}
+
+// Assemble a cabinet on the wall facing the towel rail. Splitting the
+// wall lamp into twin opals also moves its two real lighting sources.
+function cabinet(c,bay,y,r,p){
+  const {hand:s,half,start,end}=bay
+  const x=bay.c-s*half
+  const lightOn=r()>.341
+  const unit={vanity:y,key:floor(r()*4294967296),opal:r(),air:r(),tint:r(),
+    bottles:1+floor(4*p.density+r()),towels:r()<.511?1:2,lightOn}
+  bay.basins.push(unit)
+  c.mirrors.push({point:[x+s*.151,y,1.5345],normal:[s,0,0],width:.97,height:.717,
+    region:[bay.c-half,start,bay.c+half,end]})
+  if(lightOn){
+    if(unit.opal<.414)for(const t of [-1,1])
+      c.practicals.push([x+s*.211,y+t*.618,1.675,.137,1.274,.992,.678,.061,.092])
+    else c.practicals.push([x+s*.302,y,2.022,.31,1.44,.992,.63,.084,.56])
+  }
+  c.block(x+s*.327,y,.327,1.054)
+  c.block(bay.c+s*(half-.106),y,.106,.731)
+}
+
+// A run of cabins occupies one end. A tray is in front of the rose,
+// never under the threshold. The pipe chase can serve the same row.
+function row(bay,r,p){
+  const {hand:s,half,c,end,role}=bay
+  const n=max(1,floor((half-.27)/(role==='plant'?1.41:1.133)))
+  const w=(half-.27)/n
+  const items=[]
+  const open=floor(n*r())
+  for(let i=0;i<n;i++)items.push({w,x:c+s*(.157+w*(i+.5)),y:end,
+    glass:role==='shower'&&i!==open&&r()<.217+.72*p.density,
+    key:floor(r()*4294967296)})
+  return {items,open}
+}
+
+function planBaths({profile:p,entry,depth,wall,node,H}){
+  const route=domesticSeed(p.seed^0x116aecf),space=domesticSeed(p.seed^0xb81d094)
+  const use=domesticSeed(p.seed^0x94bb412),fittings=domesticSeed(p.seed^0x838671)
+  const lining=domesticSeed(p.seed^0x262ec20)
+  const landing=domesticSeed(p.seed^0x6724fbed)
+  const windows=domesticSeed(p.seed^0x2192a4b)
+  const family=domesticSeed(p.family^0x18a3cd8)
+  const strange=min(1,.814*p.weirdness**2+.749*p.decoherence)
+  const plan=order(p,use),{roles,quiet}=plan
+  let a=3.27+1.063*space(),b=depth-2.913-.731*space()
+  // In a smaller suite, give the floor back to the approach and the
+  // return corridor. They can turn in different directions.
+  const slack=roles.reduce((v,k)=>v-thickness-minimum[k],b-a)
+  if(slack>3.24&&(quiet||landing()<.524)){
+    const extra=min(8.33,slack*(.5+landing()*.338))
+    const share=landing()*.726+.112
+    a+=share*extra
+    b-=(1-share)*extra
+  }
+  const gates=gateLayout(plan,a,b,space)
+  const mirrors=[],practicals=[],lights=[],stops=[],floorRuns=[],walkBlocks=[],bays=[]
+  const tiles=['square','metro','fluted','frieze']
+  const block=(x,y,w,d)=>walkBlocks.push({x:x-w,X:x+w,y:y-d,Y:y+d,z:0,Z:2.071})
+  const hardware={mirrors,practicals,block}
+  const c={type:'bathroom',suites:true,quiet,noAuto:true,plaster:true,mirrors,bays,
+    gates,stops,floorRuns,practicals,lights,walkBlocks,walkMargin:.368,landings:[],
+    band:family(),course:family(),paint:family()}
+  const side=abs(entry)>2?Math.sign(entry):route()>.5?1:-1
+  const first=gates[0].x=min(4.47,max(-4.47,entry+side*(route()-.36)*6.59))
+  const lo=min(entry,first)-1.439,hi=max(entry,first)+1.439
+  let left=lo,right=hi,distance=0,lastX=entry,lastY=0
+  function move(x,y,r=.933){
+    distance+=hypot(x-lastX,y-lastY)
+    lastX=x;lastY=y
+    node(x,y,r)
+  }
+  function divide(g,l,h){
+    const {x,y,width:w}=g
+    wall(l,y,x-w/2,y+thickness)
+    wall(x+w/2,y,h,y+thickness)
+    wall(x-w/2,y,x+w/2,y+thickness,2.139,H)
+    for(const hand of [-1,1])block(x+hand*w/2,y+.078,.109,.173)
+  }
+  wall(lo-.133,.015,lo,a)
+  wall(hi,.015,hi+.133,a)
+  const turn=a*(.419+.15*route())
+  if(abs(first-entry)>.42)move(entry,turn,.817)
+  move(first,turn,.884)
+  function hallBank(x,y,ny){
+    const w=1.776+landing()*.462
+    c.landings.push({x,y,ny,w,style:landing()<.437?'linen':'bench',key:floor(4294967296*landing())})
+    block(x,y+ny*.326,w/2+.034,.326)
+  }
+  if(abs(first-entry)>2.616){
+    if(landing()<.791)hallBank(entry,a,-1)
+    if(a>4.365){
+      const x=(entry+first)/2
+      wall(x-.077,.011,x+.077,turn-1.331)
+    }
+  }
+  lights.push([entry,turn,.52])
+  if(abs(first-entry)>2.17)lights.push([first,turn,.44])
+  floorRuns.push([lo-.031,hi+.031,0,a+thickness,.157])
+  const active=take(use,roles.map((role,i)=>role==='bath'?i:-1).filter(i=>i>=0))
+  const tone=p.family%4
+  // A local event can go off behind a doorway. The camera never owes
+  // the shower a stop, even when the complete inspection reel is on.
+  const live=quiet||use()<.219?-1:take(use,roles.map((role,i)=>role==='shower'||role==='plant'?i:-1).filter(i=>i>=0))
+  for(const [i,role] of roles.entries()){
+    const g=gates[i],out=gates[i+1],x=g.x,start=g.y+thickness,end=out.y
+    const length=end-start,mid=(start+end)*.5
+    const delta=role==='turn'?4.566+route()*.263:role==='passage'?0:
+      role==='basin'&&route()<.338?0:role==='airing'?1.42+route()*.647:
+      1.942+.189*route()
+    const s=abs(x)>4.88-delta?Math.sign(x):route()<.5?1:-1
+    const X=out.x=x-delta*s
+    const lane=delta/2,origin=x-s*lane
+    const wet=role==='bath',dressing=role==='basin',aisle=role==='turn'
+    const shower=role==='shower',plant=role==='plant'
+    const pair=wet&&!quiet&&space()<.172+.572*strange
+    const extension=pair?2.49+.468*space():0
+    const narrow=role==='passage'
+    const base=aisle?4.294+.89*space():narrow?1.189+.671*space():
+      shower||plant?2.73+2.364*space():role==='airing'?2.482+.635*space():
+      2.239+.31*space()
+    const half=base+extension*.5,center=origin-s*extension*.5
+    const L=center-half,R=center+half
+    const color=fittings()<p.mixedness*.683?floor(fittings()*4):tone
+    const surface=lining()<p.mixedness*.81?take(lining,tiles):tiles[p.edition%4]
+    const bay={role,c:center,half,origin,base,start,end,hand:s,pair,color,variant:i===active,
+      surface,
+      key:floor(fittings()*4294967296),opal:fittings(),grille:fittings(),air:fittings(),
+      fold:i===active?.367+.184*fittings():.163+.798*fittings(),print:floor(3*fittings()),
+      shelf:fittings()<p.density,tint:fittings(),basins:[],screens:[],ends:[],lamps:[]}
+    bays.push(bay)
+    // Occasionally the old party wall has been opened right back to
+    // its two returns. Never move a jamb through a tub or a shower tray.
+    const jamb=min(x-left,right-x,x-L,R-x)-.189
+    if(i&&jamb>1.116&&!aisle&&!['turn','bath','shower','plant'].includes(roles[i-1])&&lining()<.646)
+      g.width=2*min(jamb,1.237+.642*lining())
+    if(i)floorRuns.push([g.x-g.width/2,g.x+g.width/2,g.y,g.y+thickness,.21])
+    divide(g,min(left,L)-.12,max(right,R)+.12)
+    left=L;right=R
+    const warm=color===1||color===2
+    function lamp(x,y,e,r=.245){
+      practicals.push([x,y,2.572,e,warm?1.287:.883,1.056,warm?.78:1.112,r,r])
+      bay.lamps.push([x-center,mid-y,r*.923])
+    }
+    lamp(center,mid,.412+.222*fittings())
+    if(aisle){
+      // Cross behind screen one and come all the way back on its far
+      // side. The near ends of the two screens face opposite gates.
+      const clear=2.134+.151*route()
+      for(const hand of [-1,1]){
+        const u=origin+hand*s*lane/2
+        const y=hand>0?start:start+clear,Y=hand>0?end-clear:end
+        const head=fittings()<.411?2.685:1.921+.226*fittings()
+        const screen={x:u,y,Y,head,glass:fittings()<.52,side:hand}
+        bay.screens.push(screen)
+        wall(u-.072,y,u+.072,Y,0,screen.glass?.94:head)
+        block(u,(y+Y)*.5,.161,(Y-y)/2+.072)
+        lamp(origin+hand*s*lane,hand>0?end-.994:start+.994,.456,.125)
+      }
+      move(x,end-clear*.502,.856)
+      move(origin,end-clear*.502,.913)
+      move(origin,start+clear*.502,.917)
+      move(X,start+clear*.502,.867)
+      // The transom is behind the inside lining. Leave the lower
+      // courses for the valve body and the two radiator brackets.
+      if(windows()<.387+.472*p.density){
+        bay.transom={x,w:1.219+.229*windows(),y:end}
+        block(x,end-.128,.757,.128)
+        practicals.push([x,end-.231,1.65,.277,.557,.813,1.113,.638,.191])
+      }
+    }else if(narrow){
+      move(x,mid,1.177)
+    }else if(wet||dressing){
+      const amount=dressing&&length>5.016&&(!quiet||length>8.41)&&fittings()<.421+.526*strange?
+        min(4,floor((length-.411)/2.197)):1
+      const y=dressing?(amount===1?start+1.247+(length-2.409)*fittings()*.68:mid-(amount-1)*1.146):
+        start+1.198+.266*fittings()
+      for(let j=0;j<amount;j++)cabinet(hardware,bay,y+j*2.292,fittings,p)
+      bay.vanity=y
+      if(dressing){
+        const near=bay.basins.at(-1).vanity
+        stops.push({type:'drain',device:'mirror',x,y:near-.236,
+          atX:center-s*(half-.13),atY:near,z:1.524,sign:-s})
+        if(delta){
+          const cross=min(end-1.198,max(near+.564,end-1.71))
+          move(x,cross,.697)
+          move(X,cross,.727)
+        }else move(x,mid,1.047)
+      }else{
+        const cross=end-1.983-.304*route()
+        move(x,cross,.812)
+        if(i===active)stops.push({type:'drain',x:origin+s*.659,y:cross-.506,
+          atX:origin+s*.659,atY:end-.217,z:.739,sign:-s})
+        move(X,cross,.749)
+        for(const hand of pair?[s,-s]:[s]){
+          const anchor=hand===s?origin:origin-s*extension
+          const u=anchor+hand*(base+.241)*.5
+          bay.ends.push({x:anchor,hand})
+          lamp(u,end-.561,i===active&&hand===s?.369:.204,.141)
+          block(u,end-.475,(base-.202)*.5,.49)
+        }
+        bay.crown=!!(!quiet&&use()<strange*.674)
+      }
+    }else{
+      const cross=end-(role==='airing'?1.337:2.152)-.244*route()
+      if(shower||plant){
+        const {items,open}=row(bay,fittings,p)
+        bay.row=items
+        const h=items[open]
+        bay.inverted=!!(shower&&use()<.731*strange)
+        if(i===live){
+          h.live=true
+          const around=distance+hypot(x-lastX,start-lastY)
+          const y=end-(plant?.542+min(.359,h.w*.243):.366),z=plant?1.156:bay.inverted?.844:1.846
+          c.background={kind:plant?'pipeKnock':'wetSlap',x:h.x,y,z,
+            trigger:max(.51,around+length-5.493),span:2.48,level:1.01,sign:s}
+        }
+        for(const h of items)block(h.x,h.y-.594,h.w/2+.029,.594)
+        lamp(h.x,end-.927,.51,.148)
+      }
+      move(x,cross,.922)
+      move(X,cross,.787)
+    }
+    if(!bay.vanity)bay.vanity=mid
+    const type=role==='airing'?'linen':narrow?'well':take(fittings,['linen','well','wc'])
+    const hand=wet?(fittings()<.5?s:-s):fittings()<.5?1:-1
+    const begin=bay.basins.length?bay.basins.at(-1).vanity+1.176:start+.457
+    const limit=end-(wet?(hand===s||pair?1.357:.582):shower||plant?1.452:.47)
+    const span=min(limit-begin,1.32+1.01*p.complexity+.47*fittings())
+    if(span>=1.25&&(role==='airing'||fittings()<.41+.544*p.complexity)){
+      const y=begin+span*.5+(limit-begin-span)*(.123+.745*fittings())
+      const depth=type==='wc'?1.179+.414*fittings():type==='well'?.441+.292*fittings():.647+.061*fittings()
+      bay.recess={side:hand,mid:y,start:y-span*.5,end:y+span*.5,width:span,role:type,depth,
+        head:2.153+.227*fittings(),sill:type==='well'?.853:0}
+      const u=center+hand*half
+      if(type==='well')practicals.push([u-hand*.087,y,1.68,.39,.316,.614,1.081,.19,.551])
+      if(type==='wc')practicals.push([u+hand*depth*.571,y,2.348,.186,.942,1.088,1.239,.117,.118])
+    }
+    // Keep a clear wall for the bench. Doorways, glass returns and
+    // recessed cupboards on the other side retain their full width.
+    if(aisle||role==='airing'||(shower||plant)&&use()<p.density*.861){
+      const side=bay.recess?-bay.recess.side:shower||plant?-s:s
+      const w=min(4.914,length-.941-(plant||shower?1.18:0))
+      const x=center+side*half,y=start+.471+w/2
+      bay.bank={x,y,side,w,style:role==='airing'?'linen':plant?'rail':use()<.5?'bench':'hooks'}
+      block(x-side*.323,y,.323,w/2+.039)
+    }
+    for(const hand of [-1,1]){
+      const edge=center+hand*half,cut=bay.recess
+      if(!cut||cut.side!==hand)wall(edge,start,edge+hand*.12,end)
+      else{
+        const {depth,head,sill,start:y,end:Y}=cut,back=edge+hand*depth
+        wall(edge,start,edge+hand*.12,y)
+        wall(edge,Y,edge+hand*.12,end)
+        wall(edge,y-.12,back,y)
+        wall(back,y-.12,back+hand*.12,Y+.12)
+        wall(edge,Y,back,Y+.12)
+        wall(edge,y,edge+hand*.12,Y,head,H)
+        if(sill)wall(edge,y,edge+hand*.12,Y,0,sill)
+      }
+    }
+  }
+  const out=gates.at(-1)
+  const back=depth-b>4.437&&landing()<.846
+  const shift=back?(abs(out.x)>1.1?Math.sign(out.x):side)*(2.694+.917*landing()):0
+  const exit=out.x-shift,middle=(depth+b)*.5
+  const l=min(exit,out.x)-1.14,h=max(exit,out.x)+1.14
+  divide(out,min(left,l)-.16,max(right,h)+.16)
+  wall(l-.17,b+thickness,l,depth-.22)
+  wall(h,b+thickness,h+.17,depth-.22)
+  if(back){
+    move(out.x,middle,.991)
+    move(exit,middle,.944)
+    lights.push([out.x,middle,.389])
+    if(landing()<.744)hallBank(exit,b+thickness,1)
+  }
+  move(exit,depth-1.047)
+  floorRuns.push([l-.014,h+.014,b,depth,.164])
+  lights.push([exit,middle,.56])
+  c.sign=side
+  return {exit,door:1.83,custom:c}
+}
+
+return {planBaths}})();
+const {fittedBath,showerShader}=(()=>{
+// The pipework, trays and screens share the bath tile datum. A reversed
+// installation turns the entire fitting, including the water trajectories.
+
+const stone=[.733,.712,.634],black=[.036,.032,.027],ivory=[.814,.779,.669]
+const chrome=[.713,.746,.752],brass=[.581,.358,.113],red=[.456,.054,.023]
+const copper=[.513,.223,.118],slate=[.051,.083,.103],oak=[.358,.217,.124]
+const {PI,cos,sin,abs,min,floor}=Math
+const tint=(col,a)=>col.map(x=>x*a)
+const rim=[[0,0],[.007,.009],[.013,.008],[.021,.016],[.031,.004,.76],[.038,0]]
+
+const showerShader=`
+  }else if(kind==1002){
+    // Water reaches the drain after the first valve click. A second
+    // charge arrives with the last sound. U carries flight time along
+    // each parabolic strand. The same pulses expand over the glazed tray.
+    float t=background.w;
+    if(t<0.)discard;
+    if(uv.y>1.9){
+      vec2 q=vec2(uv.x,uv.y-3.);
+      float age=t-.511;
+      if(age>.931)age-=1.257;
+      float R=length(q);
+      float w=age-R/.632;
+      if(w<0.||w>.42)discard;
+      float wave=cos(w*61.);
+      c=mix(vec3(.27,.312,.324),vec3(.673,.751,.839),.5+.5*wave);
+      spec+=vec3(.142,.193,.237)*exp(-5.*R)*abs(wave);
+    }else{
+      float burst=t-uv.x-.039;
+      if(burst>1.)burst-=1.257;
+      float phase=burst+.038*sin(43.*uv.y);
+      if(phase<0.||phase>.239||fract(phase*19.+uv.y*2.35)<.239)discard;
+      c=vec3(.616,.691,.773);
+      spec+=vec3(.311,.368,.414)*(.5+.5*sin(phase*103.+uv.y*8.41));
+    }
+  }else if(kind==1003){
+    // The small pressure gauge sees the water hammer in its own pipe.
+    vec2 q=uv*2.-1.;
+    float r=length(q);
+    if(r>1.)discard;
+    float a=atan(q.x,q.y);
+    float ticks=sin(a*14.5);
+    float scale=(1.-smoothstep(.096,.311,abs(ticks)))*step(.71,r)*step(abs(a),2.31);
+    float t=background.w;
+    float sweep=0.;
+    if(t>=0.&&abs(P.x-background.x)<.29){
+      float u=t-.04;
+      if(t>=.511)u=t-.511;
+      if(t>=1.768)u=t-1.768;
+      if(u>0.)sweep=sin(21.*u)*exp(-5.7*u);
+    }
+    float angle=.229+.62*sin(P.x*13.)+.944*sweep;
+    vec2 arm=vec2(sin(angle),cos(angle));
+    float needle=(1.-smoothstep(.012,.053,abs(dot(q,vec2(arm.y,-arm.x)))))*
+      step(-.174,dot(q,arm))*step(r,.699);
+    c=mix(vec3(.925,.914,.8),vec3(.089,.073,.061),scale);
+    if(a>1.63&&a<2.31&&r>.875)c=vec3(.67,.097,.047);
+    c=mix(c,vec3(.573,.054,.029),max(needle,1.-step(.096,r)));
+    highlight(reflect(-v,n),.088,.17);
+`
+
+// Use the position and slope of every real hole in the old shower rose.
+// Local +d faces the room. The tray catches the drops 106 mm above the tile.
+function spray(o){
+  for(let i=0;i<16;i++){
+    const radius=i===15?0:i<10?.049:.027,a=i<10?i*PI*.2:i*PI*.4+.33
+    const x=radius*cos(a),s=radius*sin(a),co=cos(-.943),si=sin(-.943)
+    const d=.227-s*si+.126*co,z=1.941+s*co+.126*si
+    const down=1.104+.187*sin(7*i),away=.602+s*3.12
+    const fall=(Math.sqrt(down*down+19.62*(z-.106))-down)/9.81
+    for(let j=0;j<=9;j++){
+      const t=j/9*fall
+      for(let k=0;k<=3;k++){
+        const u=cos(k*2*PI/3),v=sin(k*2*PI/3)
+        const w=.0031+.0021*j/9
+        const p=[x*(1+6.97*t)+u*w,d+t*away+v*w,z-t*(down+4.905*t)]
+        const h=o.put(p,[u,v,0],ivory,1002,t,i/16)
+        if(j&&k)o.quad(h-5,h-4,h-1,h)
+      }
+    }
+  }
+  for(const v of [-1,1])for(const u of [-1,1]){
+    const k=o.put([u*.349,.614+v*.349,.108],[0,0,1],stone,1002,u*.349,3+v*.349)
+    if(v>0&&u>0)o.quad(k-3,k-2,k-1,k)
+  }
+}
+
+function shower(api,h,bay,room,blue){
+  const {inverted}=bay,r=domesticSeed(h.key)
+  const o=fitting(api,h.x,h.y,0,-1,inverted?2.685:.005,inverted?PI:0)
+  const w=h.w-.034,a=w/2
+  o.box(0,.578,0,w,1.072,.103,tint(blue,.543),273)
+  o.box(0,.578,.074,w-.032,1.041,.032,ivory,273,.009)
+  o.box(0,1.056,.065,w-.012,.104,.109,stone,273,.022)
+  o.box(0,.093,.094,w-.012,.103,.133,ivory,273,.011)
+  o.turn(0,.453,.106,[[0,0],[.072,0],[.071,.004],[.06,.009],[0,.01]],chrome,43,14)
+  for(let j=-2;j<=2;j++)o.shelf(j*.018,.454,.117,.009,.081-.012*abs(j),black)
+  tapSet(o,0)
+  if(h.live)spray(o)
+  // The wall upstands run inside the frame. A handful of stalls still
+  // have their opaque ribbed front panel and the original offset pull.
+  for(const s of [-1,1]){
+    const x=s*(a-.027)
+    o.box(x,.581,.095,.052,1.048,2.14,stone,273)
+    o.box(x,1.071,.164,.054,.091,2.101,chrome,43)
+    o.box(x,.579,2.228,.061,1.076,.04,tint(blue,.684),273)
+    o.panel(x,1.12,.185,.017,2.011,ivory,273)
+  }
+  o.box(0,1.073,2.191,w,.082,.08,chrome,43)
+  if(h.glass){
+    o.panel(0,1.092,.199,w-.087,1.984,stone,278)
+    o.box(0,1.089,.201,.053,.061,2.029,chrome,43)
+    for(const z of [.566,1.486])o.box(0,1.106,z,w,.06,.033,ivory,273)
+    o.bar([.116,1.153,.862],[.116,1.153,1.157],.018,chrome,43)
+    for(const z of [.879,1.142])o.bar([.116,1.089,z],[.116,1.159,z],.016,chrome,43)
+  }else{
+    o.box(-a+.187,.131,1.067,.247,.182,.045,ivory,273,.013)
+    if(room.profile.clutter>.129)
+      bathBottle(o,-a+.184,.147,1.112,.161+.1*r(),blue,1)
+    const x=a-.088
+    o.bar([x,.341,.831],[x,.341,1.464],.016,chrome,43)
+    for(const z of [.842,1.447])o.bar([x,.341,z],[a-.024,.341,z],.019,chrome,43)
+  }
+}
+
+function vessel(o,x,d,z,r,h,c,m,n=20){
+  const e=r*.17
+  o.turn(x,d,z,[[0,0],[r*.721,0],[r*.934,.47*e],[r,e],[r,h-e],
+    [r*.959,h-.4*e],[r*.83,h-.063*e],[0,h]],c,m,n)
+}
+
+// Parallel hot-water cylinders. The copper feed rises from the floor,
+// turns under the gauge and disappears into the top of the tank.
+function calorifier(api,h,blue,index){
+  const o=fitting(api,h.x,h.y,0,-1,.005)
+  const r=domesticSeed(h.key),d=.473,w=min(.359,h.w*.243)
+  const z=.177,H=1.266+.414*r(),cap=H+z,body=r()>.521?stone:tint(blue,1.15)
+  for(const s of [-1,1]){
+    o.box(s*w*.628,d,0,.112,w*1.26,.208,slate,260)
+    o.box(s*w*.628,d,.014,.171,w*1.46,.045,slate,260)
+  }
+  vessel(o,0,d,z,w,H,body,273,28)
+  for(const y of [z+.151,cap-.153])o.turn(0,d,y,[[w,0],[w+.009,.006],
+    [w+.009,.041],[w,.046]],tint(chrome,.71),43,26)
+  const u=w+.111
+  for(const s of [-1,1]){
+    const x=s*u,t=s>0?cap+.194:cap+.335
+    o.bar([x,d,0],[x,d,t],.026,copper,43,12)
+    o.bar([x,d,t],[s*.124,d,t],.027,copper,43,12)
+    o.bar([s*.124,d,t],[s*.124,d,cap-.071],.026,copper,43,12)
+    for(const height of [.18,t-.061,t-.429])vessel(o,x,d,height,.039,.078,brass,31,12)
+    nozzle(o,x,d,.746,[[.081,0],[.084,.129],[.036,.143],[.024,.241]],brass,31,12)
+    const z=.746,D=d+.242
+    nozzle(o,x,D,z,[[.064,0],[.086,.006],[.089,.019],[.081,.034],[.067,.032],[.064,0]],red,260,12)
+    for(let i=0;i<3;i++){
+      const y=cos(i*PI/3)*.071,v=sin(i*PI/3)*.071
+      o.bar([x-y,D+.01,z-v],[x+y,D+.01,z+v],.008,red,260)
+    }
+    o.disc(x,D+.022,z,.019,brass,31,9)
+  }
+  // Gauge needle and both red limit arcs are behind the same rim.
+  nozzle(o,0,d+w-.026,1.151,[[.099,0],[.126,.031],[.127,.088],[.114,.11],
+    [.098,.11],[.098,.092],[0,.092]],black,260,24)
+  o.panel(0,d+w+.069,1.053,.196,.196,ivory,1003)
+  o.panel(0,d+w+.001,.544,.214,.107,ivory)
+  o.text('HW '+(10+index),0,d+w+.002,.578,.042,black,.179,{font:'bold'})
+}
+
+function partition(api,{x,y,Y,head,glass,side:s},blue){
+  const len=Y-y,cap=glass?.94:head
+  for(const hand of [-1,1]){
+    const o=fitting(api,x,(y+Y)/2,hand,0)
+    const cols=Math.ceil(len/.213),rows=Math.round(cap/.209)
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)
+      o.panel(((i+.5)/cols-.5)*len,.078,j*cap/rows,len/cols,cap/rows,j===2?blue:ivory,j===2?272:271)
+    if(glass){
+      o.panel(0,.046,cap,len,head-cap,stone,278)
+      const count=Math.ceil(len/.244)
+      for(let i=1;i<count;i++)
+        o.box((i/count-.5)*len,.048,cap,.026,.029,head-cap,ivory,273)
+      for(let z=cap+.238;z<head-.067;z+=.238)o.box(0,.048,z,len,.03,.019,ivory,273)
+    }
+  }
+  const o=fitting(api,x,(y+Y)/2)
+  o.box(0,0,head-.029,.186,len,.048,blue,273)
+  if(glass)o.box(0,0,cap-.018,.186,len,.046,blue,273)
+  o.box(0,s*(y-Y)/2,0,.184,.079,head,ivory,273)
+}
+
+function folded(o,u,d,z,w,depth,color,n){
+  for(let j=0;j<n;j++){
+    const f=j%2?.981:1
+    o.box(u,d,z+j*.062,w*f,depth,.062,color,279)
+    o.panel(u,d+depth*.5+.001,z+j*.062+.027,w*f,.004,tint(color,.533))
+  }
+}
+
+// A narrow hanging loop takes the weight. The two lower corners hang
+// at different heights and the ridges flatten out towards the hem.
+function hanging(o,u,color,r){
+  const height=.53+.21*r(),offset=.117*(r()-.5),phase=PI*r()
+  for(let i=0;i<=10;i++)for(let j=0;j<=18;j++){
+    const t=i/10,v=j/18,w=v-.5,fold=17.1*v+phase+.6*t
+    const x=u+offset*t+w*(.029+.233*Math.sqrt(t))
+    const z=1.606-t*(height+.104*w+.024*cos(7*v+phase))
+    const depth=.193+.021*sin(fold)+.014*cos(9*v-t)+.031*t*t
+    const k=o.put([x,depth,z],[-.66*cos(fold),.831,.111],color,279,v,1-t,
+      .867+.142*sin(fold))
+    if(i&&j)o.quad(k-20,k-19,k-1,k)
+  }
+  for(const s of [-1,1])o.bar([u+s*.011,.192,1.585],[u,.199,1.641],.006,color,279)
+}
+
+function shelfBank(api,bank,room,blue,r){
+  const {x,y,side=0,w,style,ny=0}=bank
+  const o=fitting(api,x,y,-side,ny,ny?0:.005)
+  if(style==='linen'){
+    const finish=r()>.54?oak:ivory,M=finish===oak?263:273
+    const n=floor(w/.583),width=w/n
+    for(let i=0;i<=n;i++)o.box((i-n/2)*width,.31,0,.031,.511,2.248,finish,M)
+    for(let i=0;i<n;i++){
+      const u=(i-(n-1)*.5)*width
+      o.box(u,.079,.047,width,.029,2.167,tint(finish,.432),M)
+      const door=r()<.357
+      for(let j=0;j<=5;j++){
+        const z=.112+j*.417
+        o.box(u,.307,z,width,.517,.039,finish,M)
+        if(!door&&j<5&&r()<.085+.91*room.profile.density){
+          const col=[ivory,blue,stone][floor(r()*3)]
+          folded(o,u,.352,z+.039,width-.144,.332,col,1+floor(4*r()))
+        }
+      }
+      if(door){
+        o.box(u,.581,.071,width-.016,.039,2.148,finish,M)
+        o.frame(u,.604,.116,width-.072,2.063,rim,finish,M)
+        o.bar([u+.151,.633,.973],[u+.151,.633,1.217],.011,chrome,43)
+        for(const z of [.975,1.217])o.bar([u+.151,.59,z],[u+.151,.644,z],.012,chrome,43)
+      }
+    }
+    return
+  }
+  if(style==='bench'){
+    const D=.287
+    for(const s of [-1,1]){
+      const u=s*(w/2-.234)
+      o.box(u,D,0,.088,.383,.401,ivory,273)
+      o.box(u,D,.037,.137,.42,.041,black,260)
+    }
+    for(let j=0;j<5;j++)o.box(0,.121+j*.086,.393,w,.076,.054,oak,263)
+    if(room.profile.density>.301)folded(o,w/2-.513,.279,.447,.431,.293,ivory,3)
+  }
+  if(style==='rail'){
+    const n=floor(w/.077)
+    for(let i=0;i<n;i++){
+      const u=(i-(n-1)*.5)*.077
+      o.box(u,.133,.207,.059,.157,.668,stone,273)
+    }
+    for(const z of [.248,.821])o.bar([-w/2,.129,z],[w/2,.129,z],.034,ivory,273)
+    for(const s of [-1,1])o.bar([s*w/2,.129,0],[s*w/2,.129,.843],.034,ivory,273)
+  }
+  o.box(0,.067,1.577,w,.075,.142,oak,263)
+  const n=floor(w/.366)
+  for(let j=0;j<n;j++){
+    const u=(j-(n-1)*.5)*.366
+    o.bar([u,.079,1.626],[u,.183,1.581],.016,chrome,43)
+    o.bar([u,.183,1.581],[u,.217,1.672],.014,chrome,43)
+    if(r()<room.profile.clutter*.603)hanging(o,u,j%2?ivory:blue,r)
+  }
+}
+
+function ceilingBath(api,bay,blue){
+  // A second waste trap comes out of the ceiling. Follow it around
+  // the fitting to find the same rolled rim facing down into the room.
+  const o=fitting(api,bay.origin+bay.hand*.788,bay.start+1.314,0,-1,2.683,PI)
+  o.box(0,0,0,1.736,.712,.176,tint(blue,.61),273)
+  enamelBath(o,0,0,1.861,ivory)
+  o.turn(.628,0,.226,[[.047,0],[.047,.016],[.036,.02],[0,.02]],chrome,43,14)
+  for(const s of [-1,1]){
+    o.bar([s*.457,.237,.081],[s*.457,.237,.189],.043,copper,43)
+    o.bar([s*.457,.237,.079],[s*.457,.637,.079],.043,copper,43)
+    o.bar([s*.457,.637,.079],[s*.457,.637,0],.043,copper,43)
+  }
+}
+
+function transom(api,{x,y,w}){
+  const o=fitting(api,x,y-.032)
+  radiator(o,0)
+  o.box(0,.051,.997,w,.109,1.061,tint(black,.774),260)
+  o.panel(0,.109,1,w-.052,1.014,ivory,278)
+  o.frame(0,.115,.99,w+.019,1.078,rim,stone,273)
+  for(const u of [-1,1])o.box(u*w/6,.134,1.019,.034,.07,.992,ivory,273)
+  o.box(0,.136,1.728,w-.051,.069,.04,ivory,273)
+  o.box(0,.124,.968,w+.142,.243,.054,ivory,273)
+  for(let j=-1;j<=1;j++){
+    o.box(j*w/3,.191,1.743,.077,.058,.03,chrome,43)
+    o.bar([j*w/3,.214,1.762],[j*w/3+.03,.237,1.843],.009,brass,31)
+  }
+}
+
+function fittedBath(api,room,bay,glaze){
+  const blue=glaze[bay.color],r=domesticSeed(bay.key^0x53118d2)
+  if(bay===room.custom.bays[0])for(const bank of room.custom.landings)
+    shelfBank(api,bank,room,blue,domesticSeed(bank.key))
+  for(const p of bay.screens)partition(api,p,blue)
+  if(bay.transom)transom(api,bay.transom)
+  if(bay.bank)shelfBank(api,bay.bank,room,blue,r)
+  if(bay.crown)ceilingBath(api,bay,blue)
+  if(bay.row)for(const [j,h] of bay.row.entries()){
+    if(bay.role==='shower')shower(api,h,bay,room,blue)
+    else calorifier(api,h,blue,j)
+  }
+}
+
+return {fittedBath,showerShader}})();
 const {planBathroom,bathroomShader,buildBathroom}=(()=>{
 // Jack-and-Jill bathrooms. Every door on the far side is the same door
 // from the other side. The floor and bath panels share a local tile datum.
-function planBathroom({entry,node,wall,depth,r,ri,profile,H}){
+function planBathroom(ctx){
+  const {entry,node,wall,depth,r,ri,profile,H}=ctx
+  if(profile&&!profile.original)return planBaths(ctx)
   const density=profile?.density??.51,odd=profile?.weirdness??.44
   const side=Math.abs(entry)>2?Math.sign(entry):r()<.5?-1:1
   const c=Math.max(-3.33,Math.min(3.33,entry-.82*side+(r()-.5)*5.8))
@@ -43594,12 +44264,26 @@ const bathroomShader=`
   ${tileShader}
   ${plumbingShader}
   ${vanityShader}
+  ${showerShader}
 `
 
 function buildBathroom(room,api){
   const {bays}=room.custom
   bathPassages(room,api)
   for(const [index,bay] of bays.entries()){
+    if(room.custom.suites){
+      const local={...room,custom:{...room.custom,c:bay.c,half:bay.half}}
+      bathEnvelope(api,local,bay,index,glaze)
+      bathNiche(api,local,bay,glaze)
+      for(const unit of bay.basins)
+        bathVanity(api,local,{...bay,...unit},glaze,index===bays.length-1&&unit===bay.basins.at(-1))
+      for(const {x,hand} of bay.ends){
+        const end={...room,custom:{...room.custom,c:x,half:bay.base}}
+        bathPlumbing(api,end,{...bay,hand,variant:bay.variant&&hand===bay.hand},glaze)
+      }
+      fittedBath(api,local,bay,glaze)
+      continue
+    }
     bathEnvelope(api,room,bay,index,glaze)
     bathNiche(api,room,bay,glaze)
     bathPlumbing(api,room,bay,glaze)
@@ -68699,9 +69383,18 @@ function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}){
     for(let k=walls.length-1;k>=0;k--)if(walls[k].z<1.5&&rectDist(x,y,walls[k])<.56)walls.splice(k,1)
   }
   if(!hall){
-  wall(-W,depth-.22,exit-door/2,depth);wall(exit+door/2,depth-.22,W,depth)
-  if(r()<.51)wall(exit-door/2,depth-.22,exit+door/2,depth,2.14+r()*.36,H)
-  if(kind!=='hotel'){wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)}
+    wall(-W,depth-.22,exit-door/2,depth);wall(exit+door/2,depth-.22,W,depth)
+    if(r()<.51)wall(exit-door/2,depth-.22,exit+door/2,depth,2.14+r()*.36,H)
+    if(kind!=='hotel'){
+      wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)
+      // Paris ends at the width of its own landing. Finish the receiving
+      // room across its full width, retaining the exact through opening.
+      if(last==='salon'||last==='enfilade'){
+        const [half,h]=last==='salon'?[1.2,2.25]:[.9935,2.185]
+        wall(-W,0,entry-half,.154);wall(entry+half,0,W,.154)
+        wall(entry-half,0,entry+half,.154,h,H)
+      }
+    }
   }
   // Position a real lead across a straight stretch of walkable carpet.
   // Clip its endpoints to the surrounding architecture.
@@ -68795,6 +69488,112 @@ function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}){
 }
 
 return {random,at,roundPath,classicRooms,clamp,W,H,plan,openingRooms}})();
+const {lensPlanes,visibleRuns,boundRuns}=(()=>{
+// Fixed runs in the *original* index stream. Never reorder coplanar faces
+// or alpha geometry. The worker bounds each run once, including full travel
+// of vertex shader animation. The independent CCTV feed draws uncropped.
+const stride=8
+function boundRuns({v,i,opaque}){
+  const step=2304
+  const runs=new Float64Array(Math.ceil(opaque/step)*stride)
+  // Adjacent triangles usually revisit three to six vertices. A tiny
+  // direct-mapped set may miss an old entry, but never a new index.
+  const seen=new Uint32Array(2048)
+  let last=NaN,travel=0,dx=0,dz=0
+  for(let first=0,k=0;first<opaque;first+=step,k+=stride){
+    seen.fill(0xffffffff)
+    const end=Math.min(opaque,first+step)
+    let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity,n=Infinity,f=-Infinity
+    for(let j=first;j<end;j++){
+      const index=i[j],slot=index&2047
+      if(seen[slot]===index)continue
+      seen[slot]=index
+      const p=12*index,m=v[p+6],x=v[p],y=v[p+1],z=v[p+2]
+      if(m!==last){
+        last=m
+        travel=m===903?1.56:m===905?.81:m===920?.24:m>=855&&m<=859?.823:m>=796&&m<=799?1.69:m>=800&&m<=804?.631:m===805?.013:m===806?.122:m===809?.179:m===829?.564:m===826?.028:m===810||m===811?1.026:m===812?.422:m===695?3.:m===685?.797:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===652?.486:m===654?.081:m===655?.042:m===752||m===753?1.98:m===725?.007:m>=670&&m<=673?1.39:m===562?.71:m===550||m===551||m>=556&&m<=561?.49:m===470?5.4:m===462||m===464||m===477?.481:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.247:m===336?.043:m===348?1.26:m>=350&&m<=359?.22:m>=390&&m<=394?.107:m===289?.67:m===293||m===294?1.06:m===295?.728:m>=248&&m<=253?.465:m>=220&&m<=229?2.1:m>=202&&m<=204?.48:m===53?.065:m>=160&&m<=177?1.28:0
+        dx=m===868||m===869||m===871?.59:m>=855&&m<=860?.89:m===289?3.46:m===290||m===291?4.95:m===66?5.1:m>=89&&m<=92?1.34:m===61||m===62?.23:m===54||m===55?2:travel
+        dz=m>=901&&m<=903?.74:m===920?.12:m>=855&&m<=860?.89:m>=796&&m<=799?3.29:m===806?.071:m===829?.289:m===826?.009:m>=161&&m<=176&&(m-161)%3===0?.064:m>=813&&m<=817?3.16:m===812?.412:m===811?.081:m===686||m===690?.39:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===653?.515:m===652||m===655?.034:m>=670&&m<=673?.491:m===562?.71:m===550||m===551||m>=556&&m<=561?1.87:m===462||m===464||m===477?.481:m===470?.077:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.187:m===336?.013:m>=348&&m<=359?.19:m>=390&&m<=394?.042:m===295?.684:m===290||m===291?.081:m>=248&&m<=253?.29:m===257?.03:m>=220&&m<=229?.07:m===202?.30:m===74?5.41:m>=53&&m<=55?1:m===66?.25:m===114||m===115?.025:0
+        // Draught through a secondary door and its casement.
+        if(m===989||m===990){dx=travel=1.27;dz=0}
+        if(m===991){dx=.027;dz=.007}
+        // A silver fob can share a material run with the rigid bowl.
+        if(m===1000||m===1001){travel=dx=0;dz=2.06}
+        if(m===992)dz=1.045
+        if(m===995){travel=.041;dz=.976}
+        if(m===996){travel=1.33;dx=1.18;dz=.541}
+        if(m===997||m===998){travel=.638;dx=.341;dz=2.01}
+        if(m===999){travel=1.149;dx=.136;dz=.47}
+        if(m===914){travel=dx=.33;dz=.35}
+        if(m===915){travel=dx=.94;dz=2.31}
+        if(m===916){travel=dz=2.48;dx=0}
+        if(m===917){travel=0;dx=dz=.25}
+        if(m===921||m===922){travel=0;dx=.24;dz=3.81}
+        if(m>=923&&m<=925){travel=0;dx=7.08;dz=1.2}
+        if(m===926){travel=dx=2.14;dz=.69}
+        if(m===984){travel=.084;dx=.037;dz=3.218}
+        if(m===985){travel=0;dx=4.77;dz=.016}
+        if(m===983){travel=1.89;dx=1.73;dz=1.64}
+        if(m===986){travel=.087;dx=.081;dz=1.054}
+        if(m===987){travel=.031;dx=.612;dz=.029}
+        if(m===980){travel=dz=0;dx=.744}
+        if(m===981){travel=dx=0;dz=1.176}
+        if(m===934){travel=dx=dz=.76}
+        if(m===936){travel=.12;dx=.73;dz=.05}
+        if(m>=940&&m<=945){travel=87;dx=10.6;dz=.82}
+        if(m===956||m===979){travel=dz=3.04;dx=0}
+        if(m===957||m===958){travel=dx=.72;dz=0}
+        if(m===959||m===967){travel=dx=.56;dz=m===959?4.4:0}
+        if(m===114||m===115)dz=.064
+        if(m===136){travel=dx=.187;dz=.077}
+        if(m>=848&&m<=850){travel=.056;dx=0;dz=.017}
+        // Moving freight. Full travel of the clock hand, conveyor and blind.
+        if(m===851||m===854){travel=1.49;dx=.946;dz=1.331}
+      }
+      l=Math.min(l,x-dx);r=Math.max(r,x+dx)
+      b=Math.min(b,y-travel);t=Math.max(t,y+travel)
+      n=Math.min(n,z-dz);f=Math.max(f,z+dz)
+    }
+    runs[k]=first;runs[k+1]=end
+    runs[k+2]=(l+r)*.5;runs[k+3]=(b+t)*.5;runs[k+4]=(n+f)*.5
+    runs[k+5]=(r-l)*.5;runs[k+6]=(t-b)*.5;runs[k+7]=(f-n)*.5
+  }
+  return runs
+}
+
+// Same homogeneous half-spaces as the lens in view.js. No distance
+// cutoff. A small margin retains all triangles straddling a plane.
+function lensPlanes(forward,right,up,lx,ly){
+  const planes=[]
+  for(const [axis,s] of [[right,lx],[right,-lx],[up,ly],[up,-ly]]){
+    const a=forward[0]+s*axis[0],b=forward[1]+s*axis[1],c=forward[2]+s*axis[2]
+    planes.push(a,b,c,Math.abs(a),Math.abs(b),Math.abs(c))
+  }
+  return planes
+}
+
+function visibleRuns(runs,planes,x,y,z,mirror,draw,mirrorZ=.084,screen){
+  let start=-1,end=0
+  for(let k=0;k<runs.length;k+=stride){
+    const dx=runs[k+2]-x,dy=runs[k+3]-y,dz=(mirror?mirrorZ-runs[k+4]:runs[k+4])-z
+    let visible=true
+    for(let j=0;j<planes.length;j+=6){
+      if(planes[j]*dx+planes[j+1]*dy+planes[j+2]*dz+
+        planes[j+3]*runs[k+5]+planes[j+4]*runs[k+6]+planes[j+5]*runs[k+7]<-.012){
+        visible=false
+        break
+      }
+    }
+    if(visible&&screen?.(runs[k+2],runs[k+3],runs[k+5],runs[k+6]))visible=false
+    if(visible){
+      if(start<0)start=runs[k]
+      end=runs[k+1]
+    }else if(start>=0){draw(start,end-start);start=-1}
+  }
+  if(start>=0)draw(start,end-start)
+}
+
+return {lensPlanes,visibleRuns,boundRuns}})();
 const {paperPrint,printStock,paperwork,trays,expandingFile,desktopTool,catchall,padFrame,taggedKey,keyContact}=(()=>{
 
 // UV space starts at the top left of each piece of artwork. Geometry is
@@ -71537,7 +72336,7 @@ const sets=[
   ['LAMPS',[301,307],true],
   ['PLANTS',[380,388],true],
   ['AV',[116,117,260,261,262,263,...Array.from({length:10},(_,i)=>390+i),...Array.from({length:12},(_,i)=>308+i)]],
-  ['DOMESTIC',[116,117,118,...Array.from({length:20},(_,i)=>260+i),...Array.from({length:12},(_,i)=>308+i),...Array.from({length:20},(_,i)=>360+i),...Array.from({length:20},(_,i)=>440+i),...Array.from({length:20},(_,i)=>570+i)]],
+  ['DOMESTIC',[1002,1003,116,117,118,...Array.from({length:20},(_,i)=>260+i),...Array.from({length:12},(_,i)=>308+i),...Array.from({length:20},(_,i)=>360+i),...Array.from({length:20},(_,i)=>440+i),...Array.from({length:20},(_,i)=>570+i)]],
   // 157 is a dial in both the library and the civic hall. Each room
   // already requests its own clock movement with its structural materials.
   ['REGISTRY',[150,151,152,153,154,155,156,158,159,...Array.from({length:20},(_,i)=>700+i),...Array.from({length:6},(_,i)=>880+i)]],
@@ -73151,112 +73950,6 @@ const seatingShader=`
 `
 
 return {seatingShader,vintageChair}})();
-const {visibleRuns,lensPlanes,boundRuns}=(()=>{
-// Fixed runs in the *original* index stream. Never reorder coplanar faces
-// or alpha geometry. The worker bounds each run once, including full travel
-// of vertex shader animation. The independent CCTV feed draws uncropped.
-const stride=8
-function boundRuns({v,i,opaque}){
-  const step=2304
-  const runs=new Float64Array(Math.ceil(opaque/step)*stride)
-  // Adjacent triangles usually revisit three to six vertices. A tiny
-  // direct-mapped set may miss an old entry, but never a new index.
-  const seen=new Uint32Array(2048)
-  let last=NaN,travel=0,dx=0,dz=0
-  for(let first=0,k=0;first<opaque;first+=step,k+=stride){
-    seen.fill(0xffffffff)
-    const end=Math.min(opaque,first+step)
-    let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity,n=Infinity,f=-Infinity
-    for(let j=first;j<end;j++){
-      const index=i[j],slot=index&2047
-      if(seen[slot]===index)continue
-      seen[slot]=index
-      const p=12*index,m=v[p+6],x=v[p],y=v[p+1],z=v[p+2]
-      if(m!==last){
-        last=m
-        travel=m===903?1.56:m===905?.81:m===920?.24:m>=855&&m<=859?.823:m>=796&&m<=799?1.69:m>=800&&m<=804?.631:m===805?.013:m===806?.122:m===809?.179:m===829?.564:m===826?.028:m===810||m===811?1.026:m===812?.422:m===695?3.:m===685?.797:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===652?.486:m===654?.081:m===655?.042:m===752||m===753?1.98:m===725?.007:m>=670&&m<=673?1.39:m===562?.71:m===550||m===551||m>=556&&m<=561?.49:m===470?5.4:m===462||m===464||m===477?.481:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.247:m===336?.043:m===348?1.26:m>=350&&m<=359?.22:m>=390&&m<=394?.107:m===289?.67:m===293||m===294?1.06:m===295?.728:m>=248&&m<=253?.465:m>=220&&m<=229?2.1:m>=202&&m<=204?.48:m===53?.065:m>=160&&m<=177?1.28:0
-        dx=m===868||m===869||m===871?.59:m>=855&&m<=860?.89:m===289?3.46:m===290||m===291?4.95:m===66?5.1:m>=89&&m<=92?1.34:m===61||m===62?.23:m===54||m===55?2:travel
-        dz=m>=901&&m<=903?.74:m===920?.12:m>=855&&m<=860?.89:m>=796&&m<=799?3.29:m===806?.071:m===829?.289:m===826?.009:m>=161&&m<=176&&(m-161)%3===0?.064:m>=813&&m<=817?3.16:m===812?.412:m===811?.081:m===686||m===690?.39:m===687?1.64:m===683||m===684||m===688||m===699?.069:m===653?.515:m===652||m===655?.034:m>=670&&m<=673?.491:m===562?.71:m===550||m===551||m>=556&&m<=561?1.87:m===462||m===464||m===477?.481:m===470?.077:m===475||m===476?.826:m===473?.02:m===332?.647:m===338?.187:m===336?.013:m>=348&&m<=359?.19:m>=390&&m<=394?.042:m===295?.684:m===290||m===291?.081:m>=248&&m<=253?.29:m===257?.03:m>=220&&m<=229?.07:m===202?.30:m===74?5.41:m>=53&&m<=55?1:m===66?.25:m===114||m===115?.025:0
-        // Draught through a secondary door and its casement.
-        if(m===989||m===990){dx=travel=1.27;dz=0}
-        if(m===991){dx=.027;dz=.007}
-        // A silver fob can share a material run with the rigid bowl.
-        if(m===1000||m===1001){travel=dx=0;dz=2.06}
-        if(m===992)dz=1.045
-        if(m===995){travel=.041;dz=.976}
-        if(m===996){travel=1.33;dx=1.18;dz=.541}
-        if(m===997||m===998){travel=.638;dx=.341;dz=2.01}
-        if(m===999){travel=1.149;dx=.136;dz=.47}
-        if(m===914){travel=dx=.33;dz=.35}
-        if(m===915){travel=dx=.94;dz=2.31}
-        if(m===916){travel=dz=2.48;dx=0}
-        if(m===917){travel=0;dx=dz=.25}
-        if(m===921||m===922){travel=0;dx=.24;dz=3.81}
-        if(m>=923&&m<=925){travel=0;dx=7.08;dz=1.2}
-        if(m===926){travel=dx=2.14;dz=.69}
-        if(m===984){travel=.084;dx=.037;dz=3.218}
-        if(m===985){travel=0;dx=4.77;dz=.016}
-        if(m===983){travel=1.89;dx=1.73;dz=1.64}
-        if(m===986){travel=.087;dx=.081;dz=1.054}
-        if(m===987){travel=.031;dx=.612;dz=.029}
-        if(m===980){travel=dz=0;dx=.744}
-        if(m===981){travel=dx=0;dz=1.176}
-        if(m===934){travel=dx=dz=.76}
-        if(m===936){travel=.12;dx=.73;dz=.05}
-        if(m>=940&&m<=945){travel=87;dx=10.6;dz=.82}
-        if(m===956||m===979){travel=dz=3.04;dx=0}
-        if(m===957||m===958){travel=dx=.72;dz=0}
-        if(m===959||m===967){travel=dx=.56;dz=m===959?4.4:0}
-        if(m===114||m===115)dz=.064
-        if(m===136){travel=dx=.187;dz=.077}
-        if(m>=848&&m<=850){travel=.056;dx=0;dz=.017}
-        // Moving freight. Full travel of the clock hand, conveyor and blind.
-        if(m===851||m===854){travel=1.49;dx=.946;dz=1.331}
-      }
-      l=Math.min(l,x-dx);r=Math.max(r,x+dx)
-      b=Math.min(b,y-travel);t=Math.max(t,y+travel)
-      n=Math.min(n,z-dz);f=Math.max(f,z+dz)
-    }
-    runs[k]=first;runs[k+1]=end
-    runs[k+2]=(l+r)*.5;runs[k+3]=(b+t)*.5;runs[k+4]=(n+f)*.5
-    runs[k+5]=(r-l)*.5;runs[k+6]=(t-b)*.5;runs[k+7]=(f-n)*.5
-  }
-  return runs
-}
-
-// Same homogeneous half-spaces as the lens in view.js. No distance
-// cutoff. A small margin retains all triangles straddling a plane.
-function lensPlanes(forward,right,up,lx,ly){
-  const planes=[]
-  for(const [axis,s] of [[right,lx],[right,-lx],[up,ly],[up,-ly]]){
-    const a=forward[0]+s*axis[0],b=forward[1]+s*axis[1],c=forward[2]+s*axis[2]
-    planes.push(a,b,c,Math.abs(a),Math.abs(b),Math.abs(c))
-  }
-  return planes
-}
-
-function visibleRuns(runs,planes,x,y,z,mirror,draw,mirrorZ=.084,screen){
-  let start=-1,end=0
-  for(let k=0;k<runs.length;k+=stride){
-    const dx=runs[k+2]-x,dy=runs[k+3]-y,dz=(mirror?mirrorZ-runs[k+4]:runs[k+4])-z
-    let visible=true
-    for(let j=0;j<planes.length;j+=6){
-      if(planes[j]*dx+planes[j+1]*dy+planes[j+2]*dz+
-        planes[j+3]*runs[k+5]+planes[j+4]*runs[k+6]+planes[j+5]*runs[k+7]<-.012){
-        visible=false
-        break
-      }
-    }
-    if(visible&&screen?.(runs[k+2],runs[k+3],runs[k+5],runs[k+6]))visible=false
-    if(visible){
-      if(start<0)start=runs[k]
-      end=runs[k+1]
-    }else if(start>=0){draw(start,end-start);start=-1}
-  }
-  if(start>=0)draw(start,end-start)
-}
-
-return {visibleRuns,lensPlanes,boundRuns}})();
 const {chalk,slateSize,schoolPart}=(()=>{
 // A chalk line is drawn in order, not a fade over an image of the sum.
 // The points carry the time at which the tip reached them. Reading a
@@ -97798,7 +98491,7 @@ const offlineURL=URL.createObjectURL(new Blob([offlineBuilder],{type:'text/javas
 const offlineArt=["./map0-d5d503bdcae0.webp", "./map1-6aa2b31c9517.webp", "./map2-6dd4cf1a39d4.webp", "./map3-378f1ce291c7.webp", "./map4-000c3ab34005.webp", "./map5-fd76fc021de9.webp", "./map6-4c0585947a32.webp", "./map7-a9f978616a82.webp", "./map8-6289505d2fce.webp", "./map9-4f7c99cc8a14.webp"];
 const offlinePages={"air": "./print-air-34093d651e24.webp", "cinema": "./print-cinema-8b334528918a.webp", "civic": "./print-civic-af55f10bd358.webp", "class": "./print-class-5064329c1d4d.webp", "home": "./print-home-6a483277bbd7.webp", "library": "./print-library-b73b8562a1a2.webp", "mall": "./print-mall-3829c7b8f770.webp", "office": "./print-office-9be1b46b74d0.webp", "overflow": "./print-overflow-3893eaa3ce22.webp", "pool": "./print-pool-7403d86aa85c.webp", "post": "./print-post-e9283e3621c9.webp", "registre": "./print-registre-0d5e3c2ca3da.webp", "school": "./print-school-0d0c069679c3.webp", "tube": "./print-tube-df895bf53c6e.webp", "wash": "./print-wash-f2186a948589.webp"};
 const {readFilm,filmStock,transport,resolutionGovernor,tapeAim,turnStill,claimBuilder,tapeStream,openingRooms,sectionSpec,cuePosition,installSettings,readControls,roomProfile,libraryWing,itinerary,opening,walker,createView,counter,makeAudio}=(()=>{
-const {W,H,classicRooms,at,openingRooms,random,hueNames,classicProfile,materialNames,profileKeys,readControls,roomProfile,promenadeHeight,cinemaHeight,apartmentHeight,sortingHeight,poolHeight,mallHeight,libraryHeight,rampHeight,climb,clamp,reach,grilleContacts,grilleImpact,belowFloor,locationDirector,backgroundScene,classTimes,schoolLook,flatDirection,flatTimes,attendLift,attendBoxes,overflowDirection,overflowTimes,promenadeDirection,promenadeTimes,cinemaTimes,cinemaCue,showroomCue,cloakLook,surveyCue,mallDirection,libraryDirection,banquetCue,serviceTimes,advanceBackground,flightLine,walkingLine,laundryRoute,checkTread,witness,targets,roundPath,looseDoorVS,printUV,officeKinds,stacksReflection,specification,takeupVS,takeupWater,sprayVS,sprayFS,promenadeVS,promenadeFS,showroomVS,showroomFS,mediaShader,mediaVS,pictureShader,receiverShader,plantShader,lampShader,cloakVS,cloakFS,surveyVS,surveyFS,hasPrinting,finishSource,glassShader,banquetVS,banquetFS,hearthFS,salonVS,salonFS,municipalShader,civicVS,officeDyes,dyeFS,trimFS,officeEquipmentShader,formsShader,caseworkShader,seatingShader,contentsFS,bathroomShader,houseShader,visibleRuns,lensPlanes,flapsShader,stationVS,apronFS,washerShader,terryFS,drumVS,drumFS,slingVS,shopFS,laundryShader,hotelFS,hotelVS,locationTime,ferryVS,ferryFS,studioVS,studioFS,venueTimes,backgroundState,sheetVS,sheetFS,sheetContact,glasshouseVS,glasshouseFS,bowlingVS,bowlingFS,schoolFS,schoolVS,atriumVS,atriumShader,rampShader,rampLights,busMotion,landingMotion,shuttersMotion,sideboardPlan,parlorPlan,tubeStyle,kitchenPlan,stacksHeight,stacksZone,stacksCeiling,poolCeiling,tipAngle,housePoint,cinemaCeiling,hatchSide,chalk,slateSize,swell,carMotion,gateMotion,mallCeiling,libraryCeiling,suitePanels,suiteVolume,folioArc,surveyDolly,railTravel,crossingAt,oilerPosition,sheetPosition,transport,resolutionGovernor,sectionSpec,cuePosition,libraryWing}=tapeBuildings();
+const {W,H,classicRooms,at,lensPlanes,openingRooms,random,hueNames,classicProfile,materialNames,profileKeys,readControls,roomProfile,promenadeHeight,cinemaHeight,apartmentHeight,sortingHeight,poolHeight,mallHeight,libraryHeight,rampHeight,climb,clamp,reach,grilleContacts,grilleImpact,belowFloor,locationDirector,backgroundScene,classTimes,schoolLook,flatDirection,flatTimes,attendLift,attendBoxes,overflowDirection,overflowTimes,promenadeDirection,promenadeTimes,cinemaTimes,cinemaCue,showroomCue,cloakLook,surveyCue,mallDirection,libraryDirection,banquetCue,serviceTimes,advanceBackground,flightLine,walkingLine,laundryRoute,checkTread,witness,targets,roundPath,looseDoorVS,printUV,officeKinds,stacksReflection,specification,takeupVS,takeupWater,sprayVS,sprayFS,promenadeVS,promenadeFS,showroomVS,showroomFS,mediaShader,mediaVS,pictureShader,receiverShader,plantShader,lampShader,cloakVS,cloakFS,surveyVS,surveyFS,hasPrinting,finishSource,glassShader,banquetVS,banquetFS,hearthFS,salonVS,salonFS,municipalShader,civicVS,officeDyes,dyeFS,trimFS,officeEquipmentShader,formsShader,caseworkShader,seatingShader,contentsFS,bathroomShader,houseShader,visibleRuns,flapsShader,stationVS,apronFS,washerShader,terryFS,drumVS,drumFS,slingVS,shopFS,laundryShader,hotelFS,hotelVS,locationTime,ferryVS,ferryFS,studioVS,studioFS,venueTimes,backgroundState,sheetVS,sheetFS,sheetContact,glasshouseVS,glasshouseFS,bowlingVS,bowlingFS,schoolFS,schoolVS,atriumVS,atriumShader,rampShader,rampLights,busMotion,landingMotion,shuttersMotion,sideboardPlan,parlorPlan,tubeStyle,kitchenPlan,stacksHeight,stacksZone,stacksCeiling,poolCeiling,tipAngle,housePoint,cinemaCeiling,hatchSide,chalk,slateSize,swell,carMotion,gateMotion,mallCeiling,libraryCeiling,suitePanels,suiteVolume,folioArc,surveyDolly,railTravel,crossingAt,oilerPosition,sheetPosition,transport,resolutionGovernor,sectionSpec,cuePosition,libraryWing}=tapeBuildings();
 const {readFilm,filmStock,filmSearch}=(()=>{
 // The default recording uses Tape Lab's Fluorescent. Bare clean links
 // and V still give a raw optical reference. An explicit stock can be
@@ -97941,6 +98634,171 @@ function screened(room,{x,y,z}){
 }
 
 return {screened}})();
+const {schoolLens,locationLens}=(()=>{
+// The long passage sees the gym through several separated runs of
+// glass. In the opposite wall only the away entrance is open. Project
+// those openings into the horizontal view cone. The same cone bounds
+// the polished floor's reflection because the mirror only changes Z.
+const {abs,min,max}=Math
+const cached=new WeakMap()
+function throats(r){
+  if(cached.has(r))return cached.get(r)
+  const {entry,exit,depth,custom:c}=r
+  if(c.campus)return c.campus.cuts
+  const {turn,far,sign,crossing:q}=c
+  const a=sign*far,b=sign*turn
+  const end=q?.inlet?.frontage==='end',centre=q?.inlet?.frontage==='centre'
+  const gym=end?[]:[[b-1.07,b+1.07,2.31]]
+  const returnWay=end&&(sign>0?[18.54,q.inlet.r,2.76]:[q.inlet.l,-18.54,2.76])
+  if(end)gym.push(returnWay)
+  for(const g of q?.panes||[{left:-10.7,right:turn-1.51,top:2.32}]){
+    gym.push(sign>0?[g.left,g.right,g.top]:[-g.right,-g.left,g.top])
+  }
+  const store=[[a-1.83,a+1.83,2.76]]
+  if(q?.outlet)store.push([q.outlet.mouth-1.16,q.outlet.mouth+1.16,2.284])
+  const mouth=q?.inlet?.mouth??entry
+  const out=[
+    [15.88,gym],
+    [42.1,[[a-1.1,a+1.1,2.31]]],
+    [49.64,store],
+    [54.03,[[exit-1.83,exit+1.83,2.76]]],
+    [depth-.1,[[exit-1.2,exit+1.2,2.24]]],
+    [.1,[[entry-1.2,entry+1.2,2.24]]]
+  ]
+  if(!centre)out.push([11.34,[end?returnWay:[mouth-1.83,mouth+1.83,2.76]]])
+  cached.set(r,out)
+  return out
+}
+function schoolLens(frame,rooms,planes){
+  const room=rooms.find(r=>r.id===frame.id)
+  if(room?.kind!=='school'||!room.custom?.court)return null
+  return gateLens(frame,room,planes,throats(room))
+}
+
+// The car hold and both enclosed sound stages share the gym's door
+// geometry test. Never extend the ship's bulkheads across open water.
+function locationLens(frame,rooms,planes){
+  const room=rooms.find(r=>r.id===frame.id)
+  const spans=room?.custom?.partitions
+  if(!spans?.length||!Number.isFinite(room.offset))return null
+  if(room.kind==='ferry'&&frame.y-room.offset>=20.8)return null
+  return gateLens(frame,room,planes,spans)
+}
+
+function gateLens(frame,room,planes,openings){
+  const x=frame.x,y=frame.y-room.offset,z=frame.z
+  const gates=[]
+  // Include each opening's reveal, the inverted view down to the
+  // underside of the lintel and a little headroom for lens jitter.
+  function visible(l,r,Y,h){
+    for(let i=0;i<planes.length;i+=6){
+      const U=planes[i],V=planes[i+1],W=planes[i+2]
+      if(U*((U<0?l:r)-x)+V*(Y-y)+abs(V)*.164+abs(W)*(h+.37)-W*z<-.076)return false
+    }
+    return true
+  }
+  let north=[[-Infinity,Infinity]],south=[[-Infinity,Infinity]]
+  for(const [Y,panes] of openings){
+    const side=Y<y?-1:1,t=abs(Y-y)
+    if(t<.493)continue
+    const arcs=[],horizon=side<0?south:north,next=[]
+    for(const [a,b,h] of panes){
+      const l=a-.169,r=b+.169
+      if(!visible(l,r,Y,h))continue
+      const left=(l-x)/t,right=(r-x)/t
+      arcs.push(left,right)
+      for(const [p,q] of horizon)if(p<=right&&q>=left)next.push([max(p,left),min(q,right)])
+    }
+    if(side<0)south=next
+    else north=next
+    gates.push({side,edge:t+.229,arcs})
+  }
+  function screen(cx,cy,hx,hy){
+    for(const g of gates){
+      const d=(cy-y)*g.side
+      if(d-hy<g.edge)continue
+      let within=false
+      for(let j=0;j<g.arcs.length;j+=2){
+        const l=g.arcs[j],r=g.arcs[j+1]
+        if(cx+hx-x>=l*(d+(l<0?hy:-hy))&&cx-hx-x<=r*(d+(r<0?-hy:hy))){
+          within=true
+          break
+        }
+      }
+      if(!within)return true
+    }
+    return false
+  }
+  const eligible=o=>room===o||!!(o.id>room.id?north.length:south.length)
+  return {room,eligible,screen,water:true,buried:false}
+}
+
+
+return {schoolLens,locationLens}})();
+const {learnerLens}=(()=>{
+// An offset gate in the teaching block often screens an entire chamber.
+// Test the actual open span at each partition. Since the reflection only
+// flips Z, the same horizontal limits apply to its view of the next hall.
+function learnerLens(frame,rooms,planes){
+  const room=rooms.find(r=>r.id===frame.id)
+  const c=room?.custom
+  if(!c?.learner)return null
+  const x=frame.x,y=frame.y-room.offset,z=frame.z
+  const {abs,min,max}=Math
+  function inShot(l,a,h,r,b,H){
+    for(let i=0;i<planes.length;i+=6){
+      const u=planes[i],v=planes[i+1],w=planes[i+2]
+      if(u*((u<0?l:r)-x)+v*((v<0?a:b)-y)+w*((w<0?h:H)-z)<-.072)return false
+    }
+    return true
+  }
+  const spans=[]
+  let north=true,south=true
+  let xl=-Infinity,xr=Infinity,bl=xl,br=xr
+  for(const g of c.gates){
+    const d=g.y-y,t=abs(d),s=d<0?-1:1
+    if(t<.51)continue
+    // Include the returns, and the mirrored image of the opening all
+    // the way down to the underside of the door lintel.
+    const delta=g.half+.162
+    const l=(g.x-delta-x)/t,r=(g.x+delta-x)/t
+    const visible=inShot(g.x-delta,g.y-.147,-g.z-.28,g.x+delta,g.y+.147,g.z+.28)
+    spans.push({l,r,s,t:t+.223,visible})
+    if(d>0){
+      xl=max(xl,l);xr=min(xr,r)
+      north=north&&visible&&xl<=xr
+    }else{
+      bl=max(bl,l);br=min(br,r)
+      south=south&&visible&&bl<=br
+    }
+  }
+  function screen(cx,cy,hx,hy){
+    for(const g of spans){
+      const d=(cy-y)*g.s
+      if(d-hy<g.t)continue
+      if(!g.visible||cx+hx-x<g.l*(d+(g.l<0?hy:-hy))||
+          cx-hx-x>g.r*(d+(g.r<0?-hy:hy)))return true
+    }
+    return false
+  }
+  function eligible(other){
+    return room===other||(other.id>room.id?north:south)
+  }
+  // An opaque slab over this part of the gallery hides the varnished
+  // upper deck. The panes below it use the resolved bed colour and depth
+  // instead of the reflection texture. Restore reflections before the
+  // operator reaches either uncovered stair.
+  const g=c.tunnel
+  const buried=z<-.179&&x>g.l&&x<g.r&&y>g.A+.359&&y<g.B-.359
+  let water=false
+  for(const [l,a,r,b] of c.wet)
+    if(inShot(l,a,.041,r,b,.043)&&!screen(.5*(l+r),.5*(a+b),.5*(r-l),.5*(b-a))){water=true;break}
+  if(!water)for(const p of c.glass)
+    if(inShot(p.x,p.a,p.z,p.x,p.b,p.Z)&&!screen(p.x,p.y,0,p.w*.5)){water=true;break}
+  return {room,eligible,screen,water,buried}
+}
+
+return {learnerLens}})();
 const {stageDepth,exposureWindow,monitorShot,officeAttention,monitorPower}=(()=>{
 // Both the mesh queue and the renderer use this exact shutter, including
 // the two-pixel temporal overscan. The floor reflection reverses Z only.
@@ -97954,11 +98812,19 @@ function exposureWindow(frame,w,h,rooms){
   // exposure while their buffers are being filled. The scene dock
   // also hides the next room behind two offset doorways.
   const offshore=frame.kind==='ferry'&&y>20.98&&y<68.13
-  const covered=offshore||frame.kind==='studio'&&y<55.11||
-    screened(rooms?.find(r=>r.id===frame.id),frame)
   const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch)
   const e=Math.sin(roll),f=Math.cos(roll)
   const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
+  const forward=[a*d,b*d,c],right=[b*f-a*c*e,-a*f-b*c*e,d*e],up=[-a*c*f-b*e,-b*c*f+a*e,d*f]
+  const planes=lensPlanes(forward,right,up,fl*h/w/(1+2/w),fl/(1+2/h))
+  // Use the draw pass's actual doorway tests in the loading queue as
+  // well. A turn behind a locker or a bank of cubicles can expose the
+  // bounding box of another hall while none of it is visible.
+  const study=!rooms?null:frame.kind==='pool'?learnerLens(frame,rooms,planes):
+    frame.kind==='school'?schoolLens(frame,rooms,planes):
+    frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
+  const covered=offshore||frame.kind==='studio'&&y<55.11||study&&!study.eligible({id:frame.id+1})||
+    screened(rooms?.find(r=>r.id===frame.id),frame)
   const span=(Math.abs(-a*f-b*c*e)*(w+2)+Math.abs(-b*c*f+a*e)*(h+2))/(h*fl)+.005
   const near=r=>r.offset<=y+stageDepth&&r.offset+r.depth>=y-stageDepth
   function facing(r){
@@ -97972,9 +98838,9 @@ function exposureWindow(frame,w,h,rooms){
     if(covered&&r.id>frame.id||offshore&&r.id<frame.id)return false
     if(r.offset+r.depth<y-.44&&b*d>span)return false
     if(r.offset>y+.7&&b*d<-span)return false
-    return true
+    return !study||study.eligible(r)
   }
-  return {near,facing,inShot,covered}
+  return {near,facing,inShot,covered,study,planes,forward,right,up,fl}
 }
 
 const step=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
@@ -103595,13 +104461,18 @@ function shaderTables(gl,read){
   const pending=new Set()
   let fence,submitted
   function afterFrame(){
-    if(!pending.size)return
+    // A busy driver may finish *every* frame a little late. Replacing
+    // an outstanding fence on each redraw then postpones every shader
+    // table until the room first comes into view. Let the existing
+    // submission finish. Later arrivals get their own turn.
+    if(fence||!pending.size)return
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(fence)submitted=[...pending]
   }
   function beforeFrame(){
     if(!fence)return
     const state=gl.clientWaitSync(fence,0,0)
+    if(state===gl.TIMEOUT_EXPIRED&&pending.size&&!gl.isContextLost())return
     gl.deleteSync(fence)
     fence=null
     // A worker may have delivered another program after this fence.
@@ -105287,8 +106158,8 @@ function lotUpload(gl,program,data,fill){
 return {lotProgram,lotUpload}})();
 const {overflowFS}=(()=>{
 // Distance to ground joints and line paint is integrated over a pixel.
-// The wax catches light at the reflection of each actual pendant, even
-// when the sightline runs beyond the normal six-source camera window.
+// The dusty slab receives diffuse pools at the feet of the high bays.
+// Keep this grid in shed coordinates, independent of camera pose.
 const overflowFS=`
   if(kind>=620&&kind<=625){
     vec2 q=P.xy-rampEvent.xy;
@@ -105348,12 +106219,8 @@ const overflowFS=`
       float surface=(1.-smoothstep(.003,.018,footprint))*(hash(floor(q*536.))-.5);
       vec3 aggregate=tex(wear,q*1.491);
       c*=.948+.162*(aggregate.b-.494)+.125*surface+.066*chips.g;
-      vec3 bounce=vec3(.463,.499,.486)+spot*vec3(.415,.513,.441)+
-                  sidelight*vec3(.383,.474,.53);
       if(kind==620){
-        vec3 ray=reflect(-v,up);
-        vec2 image=q+vec2(ray.x*rampEvent.z,ray.y)*story.x/max(.051,ray.z);
-        vec2 source=round(image/6.);
+        vec2 source=round(cell);
         // Same 32-bit lattice as bayLight, including failed ballasts.
         highp uint lattice=(uint(int(source.x)+1203)*1779033703u)^(uint(int(source.y)+126)*1720413743u);
         lattice^=uint(gameBall.x)|(uint(gameBall.y)<<16u);
@@ -105361,16 +106228,14 @@ const overflowFS=`
         float d=source.x*6.;
         bool live=(source.y==.0||source.y==4.)&&(d==.0||d==6.||d==18.||d==gameBall.w);
         vec3 bulb=live||chance>=.076+gameBall.z?vec3(.847,1.052,.953):vec3(1.337,.874,.43);
-        vec2 delta=image-6.*source;
-        vec2 projected=q-vec2(eye.x-rampEvent.x,eye.y-rampEvent.y)*vec2(rampEvent.z,1.);
-        vec2 tangent=projected/max(.002,length(projected));
-        vec2 scatter=delta-tangent*dot(tangent,delta)*(1.-max(.219,ray.z));
-        float glint=exp(-dot(scatter,scatter)/(.165+1.23*dull*dull));
-        glint*=1.-smoothstep(2.22,3.,max(abs(delta.x),abs(delta.y)));
-        if(source.y>=0.&&source.y<=5.&&(chance>.076||live))
-          spec+=bulb*glint*(.174-.113*dull)*irradiance*occlusion*(1.-smoothstep(19.,59.,dist));
+        // Taper before the next bay, so a failed or amber lamp cannot
+        // leave a square edge. The columns and stacks shade the same slab.
+        vec2 penumbra=1.-smoothstep(vec2(1.36),vec2(3.),a);
+        float pool=spot*penumbra.x*penumbra.y;
+        vec3 bounce=vec3(.544,.576,.558)+sidelight*vec3(.383,.474,.53);
+        if(source.y>=0.&&source.y<=5.&&(chance>=.076||live))
+          bounce+=pool*.404*mix(vec3(.912,.954,.91),bulb,.73);
         irradiance*=bounce*occlusion;
-        highlight(reflect(-v,n),.106+.115*dull,.075+.091*pow(1.-facing,3.));
       }else{
         irradiance*=occlusion;
         highlight(reflect(-v,n),.134+.144*dull,.14);
@@ -108241,171 +109106,6 @@ const stacksFS=`
 `
 
 return {stacksVS,stacksFS}})();
-const {schoolLens,locationLens}=(()=>{
-// The long passage sees the gym through several separated runs of
-// glass. In the opposite wall only the away entrance is open. Project
-// those openings into the horizontal view cone. The same cone bounds
-// the polished floor's reflection because the mirror only changes Z.
-const {abs,min,max}=Math
-const cached=new WeakMap()
-function throats(r){
-  if(cached.has(r))return cached.get(r)
-  const {entry,exit,depth,custom:c}=r
-  if(c.campus)return c.campus.cuts
-  const {turn,far,sign,crossing:q}=c
-  const a=sign*far,b=sign*turn
-  const end=q?.inlet?.frontage==='end',centre=q?.inlet?.frontage==='centre'
-  const gym=end?[]:[[b-1.07,b+1.07,2.31]]
-  const returnWay=end&&(sign>0?[18.54,q.inlet.r,2.76]:[q.inlet.l,-18.54,2.76])
-  if(end)gym.push(returnWay)
-  for(const g of q?.panes||[{left:-10.7,right:turn-1.51,top:2.32}]){
-    gym.push(sign>0?[g.left,g.right,g.top]:[-g.right,-g.left,g.top])
-  }
-  const store=[[a-1.83,a+1.83,2.76]]
-  if(q?.outlet)store.push([q.outlet.mouth-1.16,q.outlet.mouth+1.16,2.284])
-  const mouth=q?.inlet?.mouth??entry
-  const out=[
-    [15.88,gym],
-    [42.1,[[a-1.1,a+1.1,2.31]]],
-    [49.64,store],
-    [54.03,[[exit-1.83,exit+1.83,2.76]]],
-    [depth-.1,[[exit-1.2,exit+1.2,2.24]]],
-    [.1,[[entry-1.2,entry+1.2,2.24]]]
-  ]
-  if(!centre)out.push([11.34,[end?returnWay:[mouth-1.83,mouth+1.83,2.76]]])
-  cached.set(r,out)
-  return out
-}
-function schoolLens(frame,rooms,planes){
-  const room=rooms.find(r=>r.id===frame.id)
-  if(room?.kind!=='school'||!room.custom?.court)return null
-  return gateLens(frame,room,planes,throats(room))
-}
-
-// The car hold and both enclosed sound stages share the gym's door
-// geometry test. Never extend the ship's bulkheads across open water.
-function locationLens(frame,rooms,planes){
-  const room=rooms.find(r=>r.id===frame.id)
-  const spans=room?.custom?.partitions
-  if(!spans?.length||!Number.isFinite(room.offset))return null
-  if(room.kind==='ferry'&&frame.y-room.offset>=20.8)return null
-  return gateLens(frame,room,planes,spans)
-}
-
-function gateLens(frame,room,planes,openings){
-  const x=frame.x,y=frame.y-room.offset,z=frame.z
-  const gates=[]
-  // Include each opening's reveal, the inverted view down to the
-  // underside of the lintel and a little headroom for lens jitter.
-  function visible(l,r,Y,h){
-    for(let i=0;i<planes.length;i+=6){
-      const U=planes[i],V=planes[i+1],W=planes[i+2]
-      if(U*((U<0?l:r)-x)+V*(Y-y)+abs(V)*.164+abs(W)*(h+.37)-W*z<-.076)return false
-    }
-    return true
-  }
-  let north=[[-Infinity,Infinity]],south=[[-Infinity,Infinity]]
-  for(const [Y,panes] of openings){
-    const side=Y<y?-1:1,t=abs(Y-y)
-    if(t<.493)continue
-    const arcs=[],horizon=side<0?south:north,next=[]
-    for(const [a,b,h] of panes){
-      const l=a-.169,r=b+.169
-      if(!visible(l,r,Y,h))continue
-      const left=(l-x)/t,right=(r-x)/t
-      arcs.push(left,right)
-      for(const [p,q] of horizon)if(p<=right&&q>=left)next.push([max(p,left),min(q,right)])
-    }
-    if(side<0)south=next
-    else north=next
-    gates.push({side,edge:t+.229,arcs})
-  }
-  function screen(cx,cy,hx,hy){
-    for(const g of gates){
-      const d=(cy-y)*g.side
-      if(d-hy<g.edge)continue
-      let within=false
-      for(let j=0;j<g.arcs.length;j+=2){
-        const l=g.arcs[j],r=g.arcs[j+1]
-        if(cx+hx-x>=l*(d+(l<0?hy:-hy))&&cx-hx-x<=r*(d+(r<0?-hy:hy))){
-          within=true
-          break
-        }
-      }
-      if(!within)return true
-    }
-    return false
-  }
-  const eligible=o=>room===o||!!(o.id>room.id?north.length:south.length)
-  return {room,eligible,screen,water:true,buried:false}
-}
-
-
-return {schoolLens,locationLens}})();
-const {learnerLens}=(()=>{
-// An offset gate in the teaching block often screens an entire chamber.
-// Test the actual open span at each partition. Since the reflection only
-// flips Z, the same horizontal limits apply to its view of the next hall.
-function learnerLens(frame,rooms,planes){
-  const room=rooms.find(r=>r.id===frame.id)
-  const c=room?.custom
-  if(!c?.learner)return null
-  const x=frame.x,y=frame.y-room.offset,z=frame.z
-  const {abs,min,max}=Math
-  function inShot(l,a,h,r,b,H){
-    for(let i=0;i<planes.length;i+=6){
-      const u=planes[i],v=planes[i+1],w=planes[i+2]
-      if(u*((u<0?l:r)-x)+v*((v<0?a:b)-y)+w*((w<0?h:H)-z)<-.072)return false
-    }
-    return true
-  }
-  const spans=[]
-  let north=true,south=true
-  let xl=-Infinity,xr=Infinity,bl=xl,br=xr
-  for(const g of c.gates){
-    const d=g.y-y,t=abs(d),s=d<0?-1:1
-    if(t<.51)continue
-    // Include the returns, and the mirrored image of the opening all
-    // the way down to the underside of the door lintel.
-    const delta=g.half+.162
-    const l=(g.x-delta-x)/t,r=(g.x+delta-x)/t
-    const visible=inShot(g.x-delta,g.y-.147,-g.z-.28,g.x+delta,g.y+.147,g.z+.28)
-    spans.push({l,r,s,t:t+.223,visible})
-    if(d>0){
-      xl=max(xl,l);xr=min(xr,r)
-      north=north&&visible&&xl<=xr
-    }else{
-      bl=max(bl,l);br=min(br,r)
-      south=south&&visible&&bl<=br
-    }
-  }
-  function screen(cx,cy,hx,hy){
-    for(const g of spans){
-      const d=(cy-y)*g.s
-      if(d-hy<g.t)continue
-      if(!g.visible||cx+hx-x<g.l*(d+(g.l<0?hy:-hy))||
-          cx-hx-x>g.r*(d+(g.r<0?-hy:hy)))return true
-    }
-    return false
-  }
-  function eligible(other){
-    return room===other||(other.id>room.id?north:south)
-  }
-  // An opaque slab over this part of the gallery hides the varnished
-  // upper deck. The panes below it use the resolved bed colour and depth
-  // instead of the reflection texture. Restore reflections before the
-  // operator reaches either uncovered stair.
-  const g=c.tunnel
-  const buried=z<-.179&&x>g.l&&x<g.r&&y>g.A+.359&&y<g.B-.359
-  let water=false
-  for(const [l,a,r,b] of c.wet)
-    if(inShot(l,a,.041,r,b,.043)&&!screen(.5*(l+r),.5*(a+b),.5*(r-l),.5*(b-a))){water=true;break}
-  if(!water)for(const p of c.glass)
-    if(inShot(p.x,p.a,p.z,p.x,p.b,p.Z)&&!screen(p.x,p.y,0,p.w*.5)){water=true;break}
-  return {room,eligible,screen,water,buried}
-}
-
-return {learnerLens}})();
 const {stationFS,terminalFS}=(()=>{
 // Terminal casework, equipment and stamped extrusions. Normals and
 // brushed highlights are shared by both lounges and all three sleeves.
@@ -111332,15 +112032,15 @@ function createView(canvas,film=readFilm()){
   const lampPositions=new Float32Array(24),lampColors=new Float32Array(18),bulbSize=new Float32Array(18)
   function render(frame,rooms,refresh=false){
     frame=officeAttention(frame,rooms)
-    const {x,y,z,yaw,pitch,roll,t,power,exposure,blackout,zoom}=frame
+    const {x,y,z,t,power,exposure,blackout,zoom}=frame
     // A faster display can present the same tape field twice. There is
     // no new exposure to develop, but the default framebuffer still needs filling.
     const clean=document.body.classList.contains('clean')
     if(!clean&&!refresh&&tape.repeated(t,w,h))return
     tables?.beforeFrame()
     const previous=prior
-    const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch),e=Math.sin(roll),f=Math.cos(roll)
-    const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
+    const shutter=exposureWindow(frame,w,h,rooms)
+    const {forward,right,up,fl,study,planes}=shutter
     gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(.032,.026,.008,1)
     main=null
@@ -111396,7 +112096,6 @@ function createView(canvas,film=readFilm()){
     }
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,phosphor)
     main=null
-    const forward=[a*d,b*d,c],right=[b*f-a*c*e,-a*f-b*c*e,d*e],up=[-a*c*f-b*e,-b*c*f+a*e,d*f]
     const shot={id:frame.id,t,eye:[x,y,z],right,up,forward,lx:fl*h/w,ly:fl,clean,exposure,blackout}
     // Reduce history across origin changes, paused time, skipped
     // exposures, fast pans and abrupt changes of gain. No ghost frames
@@ -111407,8 +112106,6 @@ function createView(canvas,film=readFilm()){
       -Math.max(0,dt-.026)*13-3*Math.abs(fl/prior.ly-1)):0
     const offset=temporal&&confidence>.05?offsets[sample++%offsets.length]:[0,0]
     const shift=[offset[0]*.63/w,offset[1]*.63/h]
-    const planes=lensPlanes(forward,right,up,shot.lx/(1+2/w),fl/(1+2/h))
-    const shutter=exposureWindow(frame,w,h,rooms)
     const active=rooms.filter(shutter.near)
     const lamps=[]
     for(const r of active)for(const l of r.emitters){
@@ -111430,10 +112127,7 @@ function createView(canvas,film=readFilm()){
     // Reject complete room bounds behind the lens, including the
     // inverted view. Keep light selection independent of this test.
     const surfaces=active.filter(shutter.facing)
-    const study=frame.kind==='pool'?learnerLens(frame,rooms,planes):
-      frame.kind==='school'?schoolLens(frame,rooms,planes):
-      frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
-    const visible=surfaces.filter(r=>shutter.inShot(r)&&(!study||study.eligible(r)))
+    const visible=surfaces.filter(shutter.inShot)
     // If the driver has stayed busy, gather the remaining visible
     // tables together before submitting the first room's geometry.
     for(const {mesh} of visible){
@@ -120397,13 +121091,17 @@ function makeAudio(seed){
   // a stop. A bookmark or a long mute can enter between contacts. The
   // encounter clock survives both, even when no AudioContext existed.
   function joinStop(f,now){
-    const type=f.action
+    // A machine can already be running when the microphone comes on.
+    // If the operator has continued walking, its clock lives on the
+    // event, with no associated camera action.
+    const type=f.aside?.unseen??f.action
     const room=scene.find(r=>r.id===f.id),bg=room?.background
     // A turn or an unrelated foreground sound doesn't own this clock.
     if(room?.custom?.show)for(const d of room.custom.show.events){
       if(d.t!=null&&f.t-d.t<d.span)joinRoute(d,f.t-d.t,now)
     }
     if(bg?.t!=null&&f.t-bg.t<bg.span)joinRoute(bg,f.t-bg.t,now)
+    if(!type)return
     if(!f.aside&&!['dispatch','delivery','board','release','extension','inside','drain',
       'surveillance','ascent','gym','ramp','atrium'].includes(type))return
     const c=room?.custom

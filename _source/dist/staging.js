@@ -64,13 +64,18 @@ export function shaderTables(gl,read){
   const pending=new Set()
   let fence,submitted
   function afterFrame(){
-    if(!pending.size)return
+    // A busy driver may finish *every* frame a little late. Replacing
+    // an outstanding fence on each redraw then postpones every shader
+    // table until the room first comes into view. Let the existing
+    // submission finish. Later arrivals get their own turn.
+    if(fence||!pending.size)return
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(fence)submitted=[...pending]
   }
   function beforeFrame(){
     if(!fence)return
     const state=gl.clientWaitSync(fence,0,0)
+    if(state===gl.TIMEOUT_EXPIRED&&pending.size&&!gl.isContextLost())return
     gl.deleteSync(fence)
     fence=null
     // A worker may have delivered another program after this fence.

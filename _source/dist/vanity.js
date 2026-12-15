@@ -343,7 +343,7 @@ function bathMat(o,blue,bay,p){
   }
 }
 
-function radiator(o,u){
+export function radiator(o,u){
   for(const s of [-1,1]){
     const x=u+s*.418
     o.box(u+s*.299,.063,.224,.042,.127,.352,tint(enamel,.519),260)
@@ -374,6 +374,7 @@ export function bathVanity(api,room,bay,glaze,last){
   shelf(o,bay,accent,blue,r,p,last)
   linen(rail,bay,accent,p,r)
   if(p.density>.178)bathMat(o,blue,bay,p)
-  if(bay.end-bay.start>4.5&&bay.recess?.side!==-s)radiator(o,s*(bay.end-y-1.2))
+  if((!bay.basins||bay.basins.length===1&&y<bay.end-2.69&&!bay.pair)&&
+    bay.end-bay.start>4.5&&bay.recess?.side!==-s)radiator(o,s*(bay.end-y-1.2))
 }
 

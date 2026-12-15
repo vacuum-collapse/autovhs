@@ -52,7 +52,12 @@ for(const seed of seeds){
         assert.equal(room.v[firstGlass+1]>=2,c.returning)
       }else{
         tiles.add(c.bays.map(b=>b.color).join('/'))
-        assert(c.bays.length>=3&&c.bays.length<=4)
+        if(c.suites){
+          assert(c.bays.length>=2&&c.bays.length<=5)
+          assert.equal(c.bays.filter(b=>b.variant).length,1)
+          assert.equal(c.bays.at(-1).role,'basin')
+          assert.equal(c.mirrors.length,c.bays.reduce((n,b)=>n+b.basins.length,0))
+        }else assert(c.bays.length>=3&&c.bays.length<=4)
         assert.equal(c.gates.length,c.bays.length+1)
       }
     }

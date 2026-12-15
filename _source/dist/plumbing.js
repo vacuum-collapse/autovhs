@@ -103,7 +103,7 @@ export const plumbingShader=`
 
 // A rolled rim is continuous around the four curves and down to the
 // sitting well. Stations run inwards from the skirt to the enamel floor.
-function enamelBath(o,u,d,w,col){
+export function enamelBath(o,u,d,w,col){
   const sections=[
     [0,.383,.082,.084,.631],[0,.406,.078,.426,.846],[0,.423,.059,.536,1.05],
     [.006,.425,.061,.564,1.09],[.023,.419,.068,.584,1.181],[.037,.402,.074,.589,1.11],
@@ -163,7 +163,7 @@ export function nozzle(o,u,d,z,shape,c=steel,m=43,N=16,tilt=0){
   }
 }
 
-function tapSet(o,tap){
+export function tapSet(o,tap){
   // Chrome wall mixer and a screw-down stop on each side.
   nozzle(o,tap,.029,.743,[[.064,0,.53],[.063,.009],[.057,.012],[.051,.019],
     [.039,.021],[.036,.051],[.04,.061],[.037,.156],[.042,.174],[.043,.198],
