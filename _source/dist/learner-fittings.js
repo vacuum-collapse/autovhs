@@ -47,20 +47,22 @@ function bubble(f,m,u,v,x,y,z,r){
 function tag(b,number,moving=false){
   const resin=moving?796:543,alloy=moving?797:31
   const label={emissive:moving,material:moving?798:129,tracking:.044}
-  const enamel=moving?[1.747,.196,.024]:coral
+  // Values below the tape highlight knee keep the dark ink from
+  // disappearing into the halo at the moment of contact.
+  const enamel=moving?[.821,.092,.012]:coral
   const z=0,hole=-.066
   const field=moving?[.462,.221,.039]:null
   b.block(0,0,z,.138,.016,.173,enamel,resin,.0076,moving?enamel:null)
   for(const s of both){
-    const c=b.rel(0,0,0,s===1?0:PI),light=moving?[1.426,1.281,.87]:cream
+    const c=b.rel(0,0,0,s===1?0:PI),light=moving?[.361,.324,.228]:cream
     c.card(0,-.0086,.021,.131,.089,light,resin,moving?light:null)
-    c.label(String(number),0,-.0093,.023,.058,navy,.113,label)
+    c.label(String(number),0,-.0093,.023,moving?.067:.058,moving?[.004,.012,.017]:navy,.113,label)
     c.label('BATHS',0,-.0095,-.039,.014,cream,.111,label)
     c.disc(0,-.0091,hole,.012,brass,alloy,14,field)
     c.disc(0,-.0097,hole,.007,black,resin,12,moving?black:null)
     c.disc(0,-.0097,.071,.011,brass,alloy,10,field)
     c.disc(0,-.0103,.071,.005,black,resin,9,moving?black:null)
-    for(const k of [-1,1])c.card(k*.062,-.0092,-.019,.0016,.091,cream,resin,moving?[1.211,1.101,.926]:null)
+    for(const k of [-1,1])c.card(k*.062,-.0092,-.019,.0016,.091,cream,resin,moving?[.392,.352,.297]:null)
   }
   // Stretchy round wrist cord. Both ends are sealed under the crimp
   // on the side of the enamel plate. The water need only carry the loop.

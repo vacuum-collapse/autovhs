@@ -1,8 +1,9 @@
+import {tagPosition,paneHit} from './bath-tag.js'
 // Timings start at the moment the feet stop. When the walk is interrupted
 // the independent water clock carries the splash to the end of its ripples.
 const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 const pulse=(t,a,b,d)=>ease((t-a)/d)*ease((b-t)/d)
-export const bathTimes={poolLock:[3.74,.96,400],poolTap:[4.11,1.33,800],poolReturn:[4.17,.77,1200]}
+export const bathTimes={poolLock:[3.74,.96,400],poolTap:[4.11,1.33,800],poolReturn:[6.05,.77,1200]}
 export function bathCue(room,s,[x,y],out,q,active,t,mild){
   const c=room.custom,g=c.tunnel
   if(!q||q.t==null&&q.s-s>3.126){
@@ -69,16 +70,19 @@ export function bathCue(room,s,[x,y],out,q,active,t,mild){
   }else if(type==='poolReturn'||type==='water'){
     const repeat=type==='poolReturn'
     if(arriving)weight=ease((2.695-d)/2.116)
-    const u=repeat?.65*ease((a-.398)/2.112):
-      ease((a-.016)/1.583)*(1-ease((a-1.429)/1.58))
-    // Follow the numbered tag halfway up the pane. Refraction makes the
-    // fastener appear lower than the surface it touches on the other side.
-    Z=g.gz+.498+u*(-g.gz-.648)-.279*pulse(a,1.932,3.713,.53)*(repeat?0:1)
-    zoom=(repeat?1.211:.862)*pulse(a,.211,repeat?3.965:3.28,.934)
-    lean=.23*pulse(a,.063,3.821,.73)
-    lower=(.312-.171*u)*pulse(a,.013,3.724,.73)
-    out.hush=.792*pulse(a,.02,3.63,.694)
-    if(!repeat)kick=.034*pulse(a,.431,.82,.162)
+    const key=tagPosition(c,a,repeat)
+    atX=key.x;atY=key.y;Z=key.z
+    // Find the pane before the tag enters it. Step back on contact,
+    // then get close enough to make out the lettering on the plate.
+    if(a<.88)Z+=(g.gz+1.03-Z)*(1-ease(a/.88))
+    // Keep a little pressure on the rocker through the recoil. A
+    // complete release costs a second lens move and loses the number.
+    out.subject='bathNumber'
+    zoom=.28*pulse(a,.32,5.76,.81)+.227*pulse(a,.51,2.62,.76)+1.59*pulse(a,2.78,5.63,.93)
+    lean=.134*pulse(a,.1,2.87,.67)-.093*pulse(a,2.62,3.32,.26)+.223*pulse(a,3.14,5.79,.72)
+    lower=(repeat?.082:.273)*pulse(a,.03,2.51,.91)+.106*pulse(a,3.16,5.52,.68)
+    out.hush=.84*pulse(a,.22,5.36,.71)
+    kick=-.076*pulse(a,paneHit,paneHit+.33,.155)
   }else if(type==='poolLock'){
     if(arriving)weight=ease((2.878-d)/2.346)
     const h=c.doorBank,u=ease((a-.937)/1.578)

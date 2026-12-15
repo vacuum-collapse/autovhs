@@ -105,17 +105,50 @@ export const rampShader=`
       c*=1.-.218*line(min(joint.x,joint.y),.004)-.37*line(holes,.023);
       highlight(reflect(-v,n),.196,.034);
     }
-    if(kind==79&&rampEvent.w>=0.&&rampEvent.w<3.36){
+    if(kind==79&&rampEvent.w>=0.&&rampEvent.w<5.96){
       vec2 q=P.xy-rampEvent.xy;
       float time=rampEvent.w;
       float drive=1.-pow(max(0.,1.-time/2.56),1.54);
       float t=atan(q.x*rampEvent.z,-q.y)*4.86;
       float h=P.z+5.32+.075*sin(time*6.7)+.027*sin(time*14.);
-      float offset=abs(t+6.85-7.9*drive)-.79;
-      float lamp=exp(-2.87*offset*offset-6.5*h*h);
-      float spread=exp(-.41*offset*offset-1.46*h*h);
-      float power=smoothstep(.04,.67,time)*(1.-smoothstep(3.21,3.32,time));
-      irradiance+=vec3(1.,.809,.522)*power*(1.9*lamp+.56*spread);
+      // As the engine stops, two separate shadows of a pedestrian
+      // grow together on the cast wall. Pipework in the well still
+      // occludes that wall. The two beams then go out independently.
+      float lead=t+6.85-7.9*drive;
+      float timeOnFoot=clamp(time-2.46,0.,1.932);
+      float phase=timeOnFoot*6.502;
+      float pass=smoothstep(.0,1.932,timeOnFoot);
+      float toward=smoothstep(4.21,5.46,time);
+      float z=P.z+6.24+.043*cos(2.*phase)-.069*toward;
+      float stride=sin(phase)*smoothstep(.0,.37,timeOnFoot)*(1.-smoothstep(1.43,1.932,timeOnFoot));
+      float size=1.+.281*toward;
+      float v0=z/size;
+      float light=0.;
+      for(int j=0;j<2;j++){
+        float side=float(2*j-1);
+        float offset=lead-.79*side;
+        float lamp=exp(-2.87*offset*offset-5.31*h*h);
+        float spread=exp(-.421*offset*offset-1.21*h*h);
+        float power=smoothstep(.04,.67,time)*(1.-smoothstep(5.36,5.54,time-.273*float(j)));
+        float flash=smoothstep(4.363,4.608,time)*(1.-smoothstep(5.23,5.43,time));
+        float x=(t+2.17-3.04*pass-side*(.32-.266*pass)-.04*stride)/size;
+        float head=length(vec2(x+.035-.104*toward,(v0-1.728)*.826))-.131;
+        float shoulders=length(vec2(.73*x,(v0-1.441)*1.063))-.199;
+        float chest=max(abs(x)-.176-.044*smoothstep(.92,1.44,v0),abs(v0-1.154)-.363);
+        float neck=max(abs(x-.047*toward)-.092,abs(v0-1.58)-.12);
+        float shadow=min(min(head,neck),min(chest,shoulders));
+        float down=max(.0,1.48-v0);
+        float armX=.19+(.141+.19*stride)*down-.163*max(0.,down-.34);
+        float arm=max(abs(abs(x-.025)-armX)-.069,abs(v0-1.13)-.336);
+        float kneeBend=.093*stride*(1.-smoothstep(.0,.42,abs(v0-.438)));
+        float spreadFoot=(.068+.29*stride)*max(.0,.926-v0);
+        float leg=max(abs(abs(x-kneeBend)-.082-spreadFoot)-.073-.041*v0,abs(v0-.444)-.502);
+        shadow=min(shadow,min(arm,leg));
+        float edge=.043+.043*v0+.081*(1.-pass);
+        float shadowMask=(1.-smoothstep(-edge,edge+.028,shadow))*smoothstep(2.46,2.77,time);
+        light+=power*(1.-.98*shadowMask)*(1.73*lamp+(.45+flash*1.38)*spread);
+      }
+      irradiance+=vec3(1.,.809,.522)*light;
     }
 `
 export function buildRamp(room,api){

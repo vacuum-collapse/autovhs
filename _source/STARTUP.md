@@ -4,9 +4,9 @@ The first worker request bakes the room under the camera. It derives the entry f
 
 The camera and streaming queue use the same field of view, including pitch, roll, zoom, temporal overscan and reflected floors. A monitor can require a second room before the camera reaches it. When a sharp turn or a slow print decode catches up with the worker, the player holds the last complete image. The next upload wakes playback at that exact exposure. The transport does not consume any extra simulation ticks while waiting.
 
-Phones, touch screens, data-saving connections, unknown devices and machines reporting less than 8 GiB or six logical processors use one worker. On a suitable desktop the player can use a second worker to prepare the opening approach. It releases that worker after one job. A rejected request for another worker falls back to the primary builder.
+Phones, touch screens, data-saving connections, unknown devices and machines reporting less than 8 GiB or six logical processors use one room builder. On a suitable desktop the player can use a second builder to prepare the opening approach. It releases that worker after one job. A rejected request for another worker falls back to the primary builder.
 
-The web page starts the worker graph in parallel with the player and hints one low-priority texture. The offline file shares one embedded worker source and omits the network hints. A sheet for a known location can develop during the opening bake. Empty office layouts still wait for the real list of materials before requesting their paper.
+The web page starts the worker graph in parallel with the player and hints one low-priority texture. The offline file shares one embedded builder source and omits the network hints. A sheet for a known location can develop during the opening bake. Empty office layouts still wait for the real list of materials before requesting their paper.
 
 ## Saving a viewing angle
 
@@ -18,6 +18,18 @@ The URL stores the horizontal and vertical offsets from the operator's normal vi
 
 - During a pause, dragging rotates the frozen camera. The tape counter, events, equipment, physical contacts and walking position stay fixed. Playback resumes looking in the new direction.
 - In enclosed offices the culler projects the inner rectangles of opaque full-height walls across the whole floor. It can skip an unseen section only when the projected shadows overlap from side wall to side wall, two metres short of the far seam. The test stops as soon as the next room enters reflection range. It excludes open ceilings and specialist halls. The monitor feed remains independent.
+
+## Background uploads
+
+While the first room is playing, `dist/staging.js` shares a queue between the upcoming rooms, their furniture and their artwork. Large mesh buffers and texture rows cross into WebGL in pieces of at most 512 KiB. Each turn has a budget of about 2 ms of CPU work. The queue normally handles up to four pieces. It can handle eight when the browser reports over 8 ms of idle time or when an idle callback has expired. On a busy display, every callback can expire. WebGL fences let the driver work on one batch while the player submits the next, with at most two batches outstanding. The queue also runs during a pause.
+
+Hidden rooms share one image worker. It decodes WebP sheets, reads the pixels and transfers the buffers to the renderer. Reusing the worker avoids repeatedly tearing down a canvas on the browser's main thread. Dropping the last reference cancels that sheet's request. Each request carries an ID so a late reply cannot overwrite a newer copy. Browsers without worker canvas support use the original image path. The current view still waits for any missing visible room, and a slow driver can stall while compiling a new material.
+
+The same queue submits shaders for the next room. With `KHR_parallel_shader_compile`, the player polls for completion before reading the uniform table. Otherwise it asks the driver to validate the program in advance. If the preceding frame has finished, it can read the tables for the programs submitted before that frame's fence. If the GPU stays busy, the player collects the remaining visible tables together before drawing the rooms. Neither path binds a future room's program over the current picture.
+
+The room builder also sends the available space on either side of the route, the sprint path and any wall contacts. The walker adjusts the line on entry for the encounters that survived the cut. In the laundry, previous visits change the aisle itself, so the operator surveys that room on entry.
+
+`node check-staging.mjs` verifies chunk boundaries, overdue callbacks, a busy driver, cancelled and out-of-order images and the image fallback. `node check-stream.mjs` checks the visibility rules for moving between rooms. `node check-forecast.mjs` covers both shader paths and eviction. `node check-route-worker.mjs` compares the transferred surveys with the paths computed during a seek.
 
 ## Validation
 

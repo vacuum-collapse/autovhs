@@ -1,11 +1,10 @@
-// Narrow-phase validator for flight corridors. Clip each opaque mesh triangle
-// to standing height. Measure the shortest XY distance to its actual polygon.
+import {obstacles} from './mesh-clearance.mjs'
 import {itinerary} from './dist/itinerary.js'
 import {opening} from './dist/opening.js'
 import {sectionSpec} from './dist/cue.js'
 import {readControls} from './dist/profile.js'
 import {lightPlan} from './dist/fittings.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {build} from './dist/build.js'
 import {at} from './dist/plan.js'
 import {ticksPerSecond} from './dist/transport.js'
@@ -13,63 +12,6 @@ const {abs,min,max,hypot,floor}=Math
 const n=x=>Math.round(x*1000)/1000
 const rich='density=1&weirdness=1&complexity=1&age=1&wear=1&rubble=1&disorder=1&clutter=1&cleanliness=0'
 const poor='density=0&weirdness=0&complexity=0&age=0&wear=0&rubble=0&disorder=0&clutter=0&cleanliness=1'
-function clip(poly,z,up){
-  const next=[]
-  let [u,v,w]=poly.at(-1),inside=up?w>=z:w<=z
-  for(const [x,y,h] of poly){
-    const keep=up?h>=z:h<=z
-    if(keep!==inside){
-      const t=(z-w)/(h-w)
-      next.push([u+(x-u)*t,v+(y-v)*t,z])
-    }
-    if(keep)next.push([x,y,h])
-    inside=keep;u=x;v=y;w=h
-  }
-  return next
-}
-function near2(x,y,p){
-  let [a,b]=p.at(-1),lo=Infinity,hi=-Infinity,m=Infinity
-  for(const q of p){
-    const u=q[0]-a,v=q[1]-b,dx=x-a,dy=y-b
-    const cross=dx*v-dy*u
-    lo=min(lo,cross);hi=max(hi,cross)
-    const t=max(0,min(1,(dx*u+dy*v)/(u*u+v*v||1)))
-    m=min(m,(dx-u*t)**2+(dy-v*t)**2)
-    a=q[0];b=q[1]
-  }
-  return lo>=-1e-8&&hi>1e-7||hi<=1e-8&&lo< -1e-7?0:m
-}
-function obstacles(room,z=.088,Z=1.896){
-  const {v,i,opaque}=room,cell=new Map()
-  const xyz=j=>[v[j],v[j+1],v[j+2]]
-  for(let n=0;n<opaque;n+=3){
-    const a=12*i[n],b=12*i[n+1],c=12*i[n+2],kind=v[a+6]
-    if(kind===15)continue
-    const low=min(v[a+2],v[b+2],v[c+2]),high=max(v[a+2],v[b+2],v[c+2])
-    if(low>Z||high<z)continue
-    let poly=[xyz(a),xyz(b),xyz(c)]
-    if(low<z)poly=clip(poly,z,true)
-    if(high>Z)poly=clip(poly,Z,false)
-    if(!poly.length)continue
-    const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1])
-    const x=min(...xs),X=max(...xs),y=min(...ys),Y=max(...ys)
-    const tri={p:poly,x,X,y,Y,m:kind}
-    for(let j=floor(x-.85);j<=X+.85;j++)for(let k=floor(y-.85);k<=Y+.85;k++){
-      const id=k*512+j
-      if(!cell.has(id))cell.set(id,[])
-      cell.get(id).push(tri)
-    }
-  }
-  return (x,y,limit=.85)=>{
-    let gap=limit,closest
-    for(const a of cell.get(floor(y)*512+floor(x))||[]){
-      if(a.X+gap<x||a.x-gap>x||a.Y+gap<y||a.y-gap>y)continue
-      const d=Math.sqrt(near2(x,y,a.p))
-      if(d<gap){gap=d;closest=a}
-    }
-    return {gap,closest}
-  }
-}
 import {walkingLine} from './dist/footpath.js'
 import {flightLine} from './dist/flight-path.js'
 import {decisions} from './dist/decisions.js'

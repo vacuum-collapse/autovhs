@@ -7,8 +7,8 @@ import {routeFoley} from './dist/incidents.js'
 const params='panic=0&drift=1&zoom=1'
 const approx=(a,b)=>Math.abs(a-b)<1e-8
 let joins=0,contacts=0,holds=0
-function join(start,seed,tests){
-  const b=bench(start,seed,params),a=b.audio,c=b.clock
+function join(start,seed,tests,sequence='full'){
+  const b=bench(start,seed,params+'&sequence='+sequence),a=b.audio,c=b.clock
   let f,last
   for(const [kind,gap,base=0] of tests){
     if(last?.kind!==kind){
@@ -19,7 +19,7 @@ function join(start,seed,tests){
       }while(b.routes.length===size||b.routes.at(-1).kind!==kind)
       last=b.routes.at(-1)
     }
-    const age=()=>kind==='release'?f.screenTime:f.encounter-base
+    const age=()=>f.aside?.age??(kind==='release'?f.screenTime:f.encounter-base)
     while(age()<gap)f=b.step(false)
     c.trace=[]
     f=b.step()
@@ -58,6 +58,14 @@ join('stairs',1,[['lift',1.9],['counterweight',.97,3.44]])
 join('school',2592,[['gym',.11],['bleachers',.45,3.98]])
 join('atrium',2592,[['atrium',1.77]])
 join('ramp',2592,[['ramp',2.16]])
+// Optional stops have their own clock. Restart the microphone after
+// first contact and match the exact remaining notes of each device.
+join('bowling',1,[['houseBall',1.31],['pinsetter',2.3],['lastFrame',1.78]],'')
+join('glasshouse',2,[['irrigation',1.26],['moonFlower',1.71],['ventilator',2.63]],'')
+join('pool',6,[['palmGlass',2.28]],'')
+join('school',1,[['scoreFault',1.82]],'')
+join('school',0,[['emptyNet',1.53]],'')
+join('narrow',2,[['wetSteps',1.27]],'')
 
 // Arriving exactly on the contact tick can submit a fresh event
 // before the listener has been set up. Never schedule it twice.

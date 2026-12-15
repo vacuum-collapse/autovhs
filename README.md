@@ -8,12 +8,20 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 ## Recordings
 
+- [Riverside Tenpin](https://vacuum-collapse.github.io/autovhs/?start=bowling&seed=1&panic=0&zoom=1)
+- [The glasshouse after closing](https://vacuum-collapse.github.io/autovhs/?start=glasshouse&seed=2&panic=0&zoom=1)
+- [Below the deep end](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=18&panic=0&drift=1)
+- [The other side of the glass](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=6&panic=0)
+- [The scoreboard](https://vacuum-collapse.github.io/autovhs/?start=school&seed=1&panic=0)
+- [The empty net](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0)
 - [The gymnasium](https://vacuum-collapse.github.io/autovhs/?start=school&seed=2592)
 - [The municipal waiting room](https://vacuum-collapse.github.io/autovhs/?start=municipal&seed=2592)
 - [The removal depot](https://vacuum-collapse.github.io/autovhs/?start=overflow&seed=417&density=1&clutter=.88&disorder=.94)
 - [The rooms in the house](https://vacuum-collapse.github.io/autovhs/?start=enfilade&seed=2592)
 - [The night shift](https://vacuum-collapse.github.io/autovhs/?start=laundry&seed=4&zoom=1&panic=0&score=0)
 - [An empty floor](https://vacuum-collapse.github.io/autovhs/?classic=1&seed=6523)
+
+A saved seed repeats the same recording. Start a new tape with a different seed to see another version of a room. Some visits stay quiet. For more examples, see the [field notes on alternate takes](_source/TAKES.md).
 
 This experience contains flickering lights and handheld motion. Use a current browser with WebGL 2. Sound is generated locally. The player does not request access to a camera or microphone.
 

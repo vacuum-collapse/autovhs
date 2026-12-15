@@ -91,6 +91,8 @@ function full(seed,entry,value,material){
   const {first,choose}=opening(new URLSearchParams({seed,start:'showroom'}),{})
   assert.equal(choose,'showroom')
   const controls=value==null?{}:Object.fromEntries(profileKeys.map(k=>[k,value]))
+  // The furniture closeups need an uninterrupted walk past each set.
+  controls.panic=0
   if(material)controls.material=material
   const order=itinerary(seed,first,choose,controls)
   const prev=plan({id:first-1,seed,choose:order(first-1),part:order.part(first-1)})

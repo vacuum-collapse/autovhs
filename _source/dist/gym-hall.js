@@ -474,7 +474,7 @@ function basket(api,fit,frame,depth,team){
       for(let i=0;i<shape.length;i++){
         const [r,h]=shape[i],angle=a+s*i*Math.PI/12
         for(const v of sides){
-          const id=vert(at(...pos(angle+.0051*v/r,r,z-h)),normal,20,v*.5+.5,i*.2,cord)
+          const id=vert(at(...pos(angle+.0051*v/r,r,z-h)),normal,920,v*.5+.5,i*.2,cord)
           if(i&&v>0)quad(id-3,id-2,id-1,id)
         }
       }

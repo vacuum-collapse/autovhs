@@ -4,6 +4,8 @@
 
 A line of fluorescent lights turns off between the lockers. At first the clock looks right. The gong sounds, the gym is empty and the ball begins to roll across a varnished compass rose. Two small knocks come from the away bleachers. The school timer loses one second. On the way out there is another dial, still showing 11.47. Watch the red hand.
 
+The route below follows the published seed. On [other takes](TAKES.md), the net snaps twice, the scoreboard loses the time or a whistle draws an answer from the far side of the court. There are also visits when the ball stays put and the loudspeaker stays silent.
+
 ## What to look for
 
 These times use the direct entrance and normal camera motion. Starting the school from another room can change the framing and timing. Each link pauses on the corresponding shot.

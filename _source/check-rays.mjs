@@ -51,6 +51,9 @@ panel(0,2,0)
 panel(0,.996,1);panel(1.004,2,1)
 panel(0,2,.75,348) // animated curtain
 panel(0,2,.72,21)  // light source
+// A moving net, pinsetter, ball, dew and opening petals must not
+// leave their original silhouettes in the baked floor lighting.
+for(const m of [796,797,798,799,901,902,903,905,914,915,916,917,920])panel(0,2,.64,m)
 mesh=scene()
 const g=rayGrid(mesh)
 assert.equal(g.size,6)

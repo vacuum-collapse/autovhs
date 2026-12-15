@@ -18,7 +18,7 @@ function arc(t,keys){
 // The upper corridor is straight, so signed path travel equals change in
 // local Y. The lip positions are the same as the opening cut in below.js.
 // Keep air travel independent of the ordinary gait and its speed smoothing.
-export function plunge(room,mild,send){
+export function plunge(room,mild,send,style){
   let seed=(room.seed^Math.imul(room.id+71,0x249cf1))>>>0
   function range(a,b){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
@@ -29,8 +29,8 @@ export function plunge(room,mild,send){
   const retreat=range(1.94,2.42),charge=alarm+range(2.93,3.54)
   const runup=range(1.53,1.76),push=charge+runup
   const flight=.745,grab=push+flight,slip=grab+range(.56,1.05)
-  const fall=.753,hit=slip+fall,deep=room.id>=24&&range(0,1)<.14
-  const stir=hit+(deep?range(122,146):range(4.6,7.23))
+  const fall=.753,hit=slip+fall,deep=style==='answer'||room.id>=24&&range(0,1)<.14
+  const stir=hit+(deep?range(8.7,10.4):style==='cut'?3.57:range(4.6,7.23))
   const rise=stir+1.65,stand=rise+3.45
   const landing=range(9.12,9.49),ground=-3.36+.127
   const cameraSide=range(.27,.53),restTilt=range(1.32,1.57),lastGaze=range(.21,.57)
@@ -176,8 +176,12 @@ export function plunge(room,mild,send){
       send('wheeze',{level:Math.min(1.13,.194+wheeze),side:sign})
       breath=t+(h< -4?Math.min(range(8,19),-h-1.11):range(1.73,2.77))
     }
-    if(deep&&d>48&&!keys){send('incident',{kind:'droppedKeys',sign:-sign});keys=true}
-    if(deep&&d>86&&!feet){send('incident',{kind:'shoeSprint',sign});feet=true}
+    if(deep&&d>2.12&&!keys){send('incident',{kind:'droppedKeys',sign:-sign});keys=true}
+    if(deep&&d>5.26&&!feet){send('incident',{kind:'shoeSprint',sign});feet=true}
+    if(style==='interrupt'&&d>1.91&&!keys){
+      send('route',{kind:'pipeKnock',x:room.entry-sign,y:10.1,z:-2.95,id:room.id,sign:-sign})
+      keys=true
+    }
     const tapeHit=fade(d,-.02,.04)*(1-fade(d,.122,.48))
     const strike=fade(b,-.054,.031)*(1-fade(b,.065,.247))
     const blackout=(mild?.28:.945)*tapeHit+sleep*(deep?.31:.64)

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {makeAudio} from './dist/sound.js'
 import {roomDecay} from './dist/reverb.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
 import {plan} from './dist/plan.js'
@@ -39,7 +39,9 @@ for(const seed of [0,2592,333777]){
     const prev=rooms.at(-1)
     rooms.push(plan({seed,id,entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0,choose:section(id)}))
   }
-  const enabled=seed===0?8.8:0
+  // On the first take unmute a second into the spin. The walk to the
+  // drum can be shorter when the two entry doors line up.
+  let enabled=seed===0?Infinity:0
   const w=walker(seed,(key,data)=>{if(clock.currentTime>=enabled)audio.event(key,data)},first)
   const baseline=sources.filter(x=>!x.stopped).length
   let motors=0,ended=false
@@ -49,10 +51,11 @@ for(const seed of [0,2592,333777]){
   for(let i=0;i<60*limit;i++){
     clock.currentTime=i/60
     const f=w.advance(1/60,rooms)
-    if(i===enabled*60)audio.active(true)
-    if(i>=enabled*60)audio.modulate(f,rooms)
+    if(enabled===Infinity&&f.drum&&f.encounter>=1)enabled=clock.currentTime
+    if(clock.currentTime===enabled)audio.active(true)
+    if(clock.currentTime>=enabled)audio.modulate(f,rooms)
     if(f.id===first+5){ended=true;break}
-    if(i<enabled*60||f.kind!=='laundry'||f.y<.35)continue
+    if(clock.currentTime<enabled||f.kind!=='laundry'||f.y<.35)continue
     const live=sources.filter(x=>!x.stopped).length
     if(f.drum&&f.encounter>1.5&&f.encounter<1.6){
       assert.ok(live===baseline+5)

@@ -453,23 +453,24 @@ export function collectLots(groups,temp,eye,offset,planes,zoom,reflected=-1,forc
   return {batches,floats:k}
 }
 
-export function lotUpload(gl,program,data){
+export function lotUpload(gl,program,data,fill){
   const {vertices,indices,groups,count,stride=28,recording}=data
   const end=3+stride/4
   const vao=gl.createVertexArray()
   gl.bindVertexArray(vao)
   const v=gl.createBuffer(),i=gl.createBuffer(),rows=gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER,v)
-  gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
+  const load=fill||((target,buffer,array,usage=gl.STATIC_DRAW)=>{
+    gl.bindBuffer(target,buffer)
+    gl.bufferData(target,array,usage)
+  })
+  load(gl.ARRAY_BUFFER,v,vertices)
   for(let n=0;n<4;n++){
     gl.enableVertexAttribArray(n)
     gl.vertexAttribPointer(n,3,gl.FLOAT,false,48,n*12)
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i)
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+  load(gl.ELEMENT_ARRAY_BUFFER,i,indices)
   const temp=new Float32Array(count*stride)
-  gl.bindBuffer(gl.ARRAY_BUFFER,rows)
-  gl.bufferData(gl.ARRAY_BUFFER,temp,gl.DYNAMIC_DRAW)
+  load(gl.ARRAY_BUFFER,rows,temp,gl.DYNAMIC_DRAW)
   for(let k=4;k<=end;k++){
     gl.enableVertexAttribArray(k)
     gl.vertexAttribDivisor(k,1)

@@ -12,7 +12,7 @@ const {seed,first,choose}=opening(new URLSearchParams({seed:param,start}),{})
 const controls=readControls(new URLSearchParams(process.env.CONTROLS||''))
 const next=itinerary(seed,first,choose,controls)
 let roomList=[],current=first,events=[],t=0
-let w=walker(seed,(key,d)=>{if(key==='route'||key==='relay')events.push([t.toFixed(2),key==='route'?d.kind:'relay'])},first)
+let w=walker(seed,(key,d)=>{if(key==='route'||key==='relay')events.push([t.toFixed(2),key==='route'?d.kind:'relay'])},first,false,undefined,controls.sequence)
 const cmds=[],shaders={},programs={},ids={}
 // Shared intermediate texture units must return to the correct maps on
 // every draw, including the first after a paused change of film stock.

@@ -266,3 +266,49 @@ for(const full of sources.slice(-2)){
   }
 }
 console.log('Cancelled hints, helper failure, legacy response, 7-sheet limit, link readiness and '+flags.size+' material masks passed.')
+
+// A renderer can receive the actual mesh before the idle submission of
+// the forecast shaders has even begun. Include both furniture and paint.
+globalThis.WebGL2RenderingContext=class{}
+const idle=[]
+globalThis.requestIdleCallback=callback=>idle.push(callback)
+for(const polling of [true,false]){
+  const {gl,count,programs}=driver(polling?true:null)
+  const linked=new WeakSet()
+  let validated=0,steps=0
+  gl.linkProgram=p=>{assert(programs.has(p));count.links++;linked.add(p)}
+  gl.validateProgram=p=>{assert(linked.has(p));validated++}
+  const query=gl.getProgramParameter
+  gl.getProgramParameter=(p,what)=>{assert(linked.has(p));return query(p,what)}
+  const view=createView({getContext:()=>gl})
+  await view.ready
+  const startup=count.links
+  const data={...room(),v:new Float32Array(12),banks:new Uint8Array(4)}
+  const release=view.forecast(data,null,true)
+  const sent=view.upload(data,null,true)
+  release()
+  let ready=false
+  sent.then(()=>{ready=true})
+  await pause()
+  assert(!ready&&count.links===startup)
+  while(idle.length){
+    idle.shift()({timeRemaining:()=>.1})
+    assert(++steps<100)
+    await pause()
+  }
+  await sent
+  assert(ready&&steps>10)
+  assert.equal(count.links,startup+2)
+  assert.equal(count.polls,polling?2:0)
+  assert.equal(validated,polling?0:2)
+  assert.equal(count.reads,startup+(polling?2:0))
+  data.mesh.free()
+  // Cache eviction before submission must not link a deleted program.
+  for(let i=1;i<=19;i++)view.forecast({id:i,kind:'narrow',finishes:i},null,true)()
+  while(idle.length){
+    idle.shift()({timeRemaining:()=>9})
+    assert(++steps<180)
+  }
+  assert.equal(count.links,startup+2+12)
+}
+console.log('Background shader submissions, visibility waits and early eviction passed.')

@@ -20,14 +20,15 @@ Times are seconds from the beginning of the take.
 
 | Query | What to watch |
 | --- | --- |
-| `?start=pool&seed=18&panic=0&drift=1&zoom=1` | The first descent is at 8 s. Pause at 20.55 s and read the number under the water. Check the first cubicle at 44.7 s, the swimming programme at 51.57 s and the tap at 64.7 s. |
-| `?start=pool&seed=31&panic=0&drift=1&zoom=1` | A night visit begins in the teaching room. Follow the tap at 8.74 s, look across the long lane at 37.36 s, then look back through the same window at 72.3 s. The last row of cubicles opens at 113.78 s. |
-| `?start=pool&seed=6&panic=0&drift=1&zoom=1` | The lantern roof covers three traversals of the main hall. The operator goes below first. Compare the number at 12.67 s with the gap on the return rail at 91.28 s. The last sound is water falling into the shallower bath. |
-| `?start=pool&seed=52&panic=0&drift=1&zoom=1` | A 175 m walk within a 60 m building. The changing court comes first. The same side of the pool appears from above at 66.29 s and below at 100.46 s. |
-| `?start=pool&seed=52&panic=1&runAt=100.76&drift=1` | A sudden run interrupts a look through the lower windows. The stairs and tiled rims remain physical constraints. |
+| `?start=pool&seed=18&panic=0&drift=1` | Follow the first descent. A key comes to the window at 21.56 s. Read the number at 23.5 s, then watch it drift up past the frame. |
+| `?start=pool&seed=6&panic=0&zoom=1` | Two marks appear on the pool side of the window. Watch what happens to the first one as the second lands at about 14.4 s. |
+| `?start=pool&seed=31&panic=0&drift=1&zoom=1&sequence=full` | This night visit begins in the teaching room. Follow the tap at 8.8 s, look across the long lane at 36.3 s, then look back through the same window at 70.9 s. The last row of cubicles opens at 117.7 s. |
+| `?start=pool&seed=6&panic=0&drift=1&zoom=1&sequence=full` | On the complete route, the camera finds the numbered key behind the glass first. Look for an empty hook on the return rail. The last sound is water falling into the shallower bath. |
+| `?start=pool&seed=52&panic=0&drift=1&zoom=1&sequence=full` | The changing court comes first. The same side of the pool appears from above at 66.8 s and below at 101.5 s. |
+| `?start=pool&seed=52&panic=1&runAt=102.5&drift=1&sequence=full` | A sudden run interrupts a look through the lower windows. The stairs and tiled rims remain physical constraints. |
 
 Append `&clean` to see the picture before the tape transfer. Append
-`&at=20.55&paused` to begin on a particular frame. The camera can still
+`&at=23.5&paused` to begin on a particular frame. The camera can still
 look around a paused frame. The control `cleanliness` is independent of
 the tape transfer.
 
@@ -88,8 +89,12 @@ the upper reflection pass under the covered portion of the gallery and
 the extra water resolve when no water or glass is in the shot. Light
 selection still considers the neighbouring halls.
 
-The moving tag has a separate water clock. A later sighting uses the
-return clock. The changing panels begin in sequence, spaced 334 ms
+The camera, submerged sound source and vertex shader use the same path
+in `dist/bath-tag.js`. Seen from above, the tag surfaces and stays afloat.
+At a window, the current pushes it against the pane. Its ring makes two
+contacts before the tag slides along the glass and floats out of reach.
+A second sighting starts where the upper one ended. The individual clocks
+start only when the walker reaches the stop and survive the next cue. The changing panels begin in sequence, spaced 334 ms
 apart. The tap opens over 390 ms. Water reaches the pool 353 ms after
 it leaves the nozzle. Motion is evaluated from the recorded clocks so
 a seek can reconstruct it without simulating a previous visit.

@@ -97,7 +97,7 @@ function dryGallery(c,b,ctx,r){
   // Clear of the painted lane and its rolling line of floats.
   const w=c.waterCue={x:edge-s*offset,y:q.y,z:surface,stopX:upper?high:x,
     stopY:upper?q.y-1.483:q.y-.131*g.heading}
-  const key=c.key={x:w.x,y:w.y,z:surface-d+.249,d,number:c.number,nx:s,slot:target}
+  const key=c.key={x:w.x,y:w.y,z:surface-d+.249,d,number:c.number,nx:s,slot:target,upper,drift:r(237)<.5?-1:1}
   c.ball={x:d,y:pitch*(target%2?-1:1)}
   const down={x,y:w.y-g.heading*.131,atX:w.x,atY:w.y,z:gz+1.203,sign:-s}
   if(upper){

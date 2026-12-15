@@ -3,7 +3,7 @@ import {bench} from './art/audio/bench.mjs'
 import {mechanicalCues,mechanism} from './dist/mechanics.js'
 import {transmission,reflections} from './dist/acoustic.js'
 
-const params='panic=0&drift=1&zoom=1'
+const params='sequence=full&panic=0&drift=1&zoom=1'
 const rate=24000
 const near=(x,y)=>assert(Math.abs(x-y)<1e-8,`${x} vs ${y}`)
 const db=(wave,t,d)=>{

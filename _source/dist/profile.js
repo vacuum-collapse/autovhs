@@ -16,6 +16,7 @@ export const classicProfile={classic:true,material:'yellow',cleanliness:1,age:.1
   consistency:.97,weirdness:0,mixedness:0,decoherence:0}
 export function readControls(query){
   const values=query.has('classic')?{...classicProfile}:{}
+  if(query.get('sequence')==='full')values.sequence='full'
   const panicAt=query.get('runAt')
   if(panicAt?.trim()&&Number.isFinite(+panicAt))values.runAt=Math.min(600,Math.max(0,+panicAt))
   const hue=query.get('hue')
@@ -33,7 +34,7 @@ export function readControls(query){
   return values
 }
 export function roomProfile(seed,id,kind,part={},override={}){
-  const themes={promenade:'hotel',overflow:'service',cinema:'dispatch',showroom:'house',banquet:'hotel',classrooms:'school',school:'school',pool:'school',stairs:'school',hotel:'hotel',atrium:'hotel',concourse:'hotel',
+  const themes={glasshouse:'school',bowling:'hotel',promenade:'hotel',overflow:'service',cinema:'dispatch',showroom:'house',banquet:'hotel',classrooms:'school',school:'school',pool:'school',stairs:'school',hotel:'hotel',atrium:'hotel',concourse:'hotel',
     enfilade:'house',bathroom:'house',house:'house',sorting:'dispatch',reception:'dispatch',arcade:'dispatch',
     laundry:'service',undercroft:'service',ramp:'service',security:'service',assembly:'service'}
   const theme=part.theme||themes[kind]||'office'

@@ -90,9 +90,9 @@ function pose(t){
   return [coord(1),coord(2),coord(3),coord(4)]
 }
 
-export function witness(room,mild,send){
+export function witness(room,mild,send,style){
   const {x,sign:h,variant}=room.sight
-  const from=variant===1?-h:h
+  const from=style==='answer'?h:variant===1?-h:h
   // The passing footfall is not a loop. The figure hears the operator move,
   // comes closer to the glass on the first check, then walks out of earshot.
   const pace=[1,1.104,.952][variant]||1
@@ -138,7 +138,18 @@ export function witness(room,mild,send){
     const show=hold(.07,.97,2.31,4.52),near=hold(4.62,6.95,7.48,8.43)
     const lean=.074+.862*show+.976*near+.145*hold(1.32,1.83,1.99,2.3)
     const root=-.996+.324*show+.359*near
-    const shade=[x+from*root,glassY,.962*hold(.01,.4,8.47,8.89),from*(1+lean)]
+    // Sometimes it has already gone on the second peek. Sometimes it
+    // returns from the opposite end just as the operator stands.
+    const returns=style==='answer'||style==='interrupt'
+    if(returns&&cross(10.49))send('route',{id:room.id,kind:'heelPair',x:x-from,y:glassY,z:.12,sign:from})
+    const reverse=returns&&t>9
+    const visible=reverse?hold(10.81,11.31,12.27,12.68):
+      style==='cut'?hold(.01,.4,3.54,4.12):hold(.01,.4,8.47,8.89)
+    const side=reverse?-from:from
+    // Cross the clear part of the window on the way back. The normal
+    // resting pose is fully occluded by the steel stile at this time.
+    const across=reverse?-.974+1.923*ease(10.52,12.92,t):root
+    const shade=[x+side*across,glassY,.962*visible,side*(1+lean)]
     const phase=t<2.12?'listen':t<3.86?'duck':t<5.24?'hold':t<7.4?'peek':
       t<10.21?'shrink':t<13.21?'recheck':'release'
     return {dx:u*h,dy,height,twist,drop,rot:h*bank,peeking,cover,shade,phase,

@@ -10,6 +10,8 @@ import {promenadePlan,promenadeExtent} from './promenade.js'
 import {cinemaPlan} from './cinema.js'
 import {showroomPlan} from './showroom.js'
 import {planCloakroom} from './cloakroom.js'
+import {glasshousePlan} from './glasshouse.js'
+import {bowlingPlan} from './bowling.js'
 import {surveyPlan} from './survey.js'
 import {planBanquet} from './banquet.js'
 import {planSalon} from './salon.js'
@@ -53,6 +55,19 @@ export function roundPath(points){
   for(let i=1;i<points.length-1;i++){
     const a=points[i-1],b=points[i],c=points[i+1],db=dist(a,b),dc=dist(c,b)
     if(db<.001||dc<.001)continue
+    // Two slightly offset doors often have a pair of square corners
+    // between them. Rounding them individually leaves a sideways stride,
+    // however small the offset. Cross the aisle on one forward curve.
+    const d=points[i+2]
+    if(d&&dc<=2.32&&a[0]===b[0]&&b[1]===c[1]&&c[0]===d[0]&&b[1]-a[1]>1.8&&d[1]-c[1]>1.8){
+      const span=Math.min(.48*db,.48*(d[1]-c[1]),1.52*(b[2]||1.56),1.52*(c[2]||1.56),1.84)
+      for(let n=0;n<=36;n++){
+        const u=n/36
+        mark(b[0]+(c[0]-b[0])*u*u*(3-2*u),b[1]+(2*u-1)*span)
+      }
+      i++
+      continue
+    }
     const radius=Math.min(.435*db,.435*dc,b[2]||1.56)
     const p=b.map((x,k)=>x+(a[k]-x)*radius/db),q=b.map((x,k)=>x+(c[k]-x)*radius/dc)
     for(let n=0;n<=18;n++){
@@ -81,7 +96,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const choices=types.filter(t=>t!==last)
   // The crossing follows the first encounter. Shuffle each later stretch
   // separately so changes to a prop cannot change the whole journey.
-  const wings={promenade:promenadePlan,classrooms:planClassrooms,enfilade:planEnfilade,overflow:planOverflow,cinema:cinemaPlan,showroom:showroomPlan,banquet:planBanquet,cloakroom:planCloakroom,survey:surveyPlan,salon:planSalon,municipal:planMunicipal,mall:planMall,library:planLibrary,forks:planForks,house:planHouse,bathroom:planBathroom,laundry:planLaundry,sorting:planSorting,school:planSchool,atrium:planAtrium,ramp:planRamp,pool:planPool,stairs:planStairs,hotel:planHotel,concourse:planConcourse,
+  const wings={glasshouse:glasshousePlan,bowling:bowlingPlan,promenade:promenadePlan,classrooms:planClassrooms,enfilade:planEnfilade,overflow:planOverflow,cinema:cinemaPlan,showroom:showroomPlan,banquet:planBanquet,cloakroom:planCloakroom,survey:surveyPlan,salon:planSalon,municipal:planMunicipal,mall:planMall,library:planLibrary,forks:planForks,house:planHouse,bathroom:planBathroom,laundry:planLaundry,sorting:planSorting,school:planSchool,atrium:planAtrium,ramp:planRamp,pool:planPool,stairs:planStairs,hotel:planHotel,concourse:planConcourse,
     shutter:planDetour,arcade:planDetour,undercroft:planDetour,assembly:planPlace,cubicles:planPlace}
   function nextWing(){
     if(id<prologue.length)return prologue[id]
@@ -101,7 +116,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const requested=choose||nextWing()
   const kind=requested==='security'?'assembly':requested==='extension'?'cubicles':requested
   const profile=roomProfile(seed,id,requested,part,controls)
-  const hall=kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
+  const hall=kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{glasshouse:[13,42],bowling:[21,36],overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
   const width=hall?.[0]||W
   const bespoke=!!wings[kind]||kind==='below'
   let custom,lease

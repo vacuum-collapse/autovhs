@@ -1,3 +1,4 @@
+import {sheetReader,stageSheet} from './staging.js'
 import {officeKinds} from './printing.js'
 // The tape deck and the scene alternate use of unit 14. A location can
 // be visible in the mirrors and the CCTV feed before the main camera
@@ -5,19 +6,20 @@ import {officeKinds} from './printing.js'
 const pages={sorting:'post',laundry:'wash',library:'library',salon:'registre',tube:'tube',promenade:'mall',classrooms:'class',municipal:'civic',overflow:'overflow',mall:'mall',cinema:'cinema',concourse:'air',pool:'pool',house:'home',enfilade:'home'}
 pages.school='school'
 for(const kind of officeKinds)pages[kind]='office'
-export function press(gl,aniso,blank,amount=aniso&&Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))){
-  const live=new Map(),target=gl.TEXTURE_2D
-  function acquire(kind,after){
+export function press(gl,aniso,blank,amount=aniso&&Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),stage){
+  const live=new Map(),target=gl.TEXTURE_2D,readSheet=sheetReader()
+  function acquire(kind,after,background){
     const key=pages[kind]
     if(!key)return
     let page=live.get(key)
     if(page){
       page.count++
+      if(!background)page.background=false
       // A hidden forecast may become visible during the opening build.
       if(!after)page.begin?.()
       return page
     }
-    page={count:1}
+    page={count:1,background}
     live.set(key,page)
     page.ready=(async()=>{
       // Hidden sheets must not compete with the ten essential maps on
@@ -27,14 +29,25 @@ export function press(gl,aniso,blank,amount=aniso&&Math.min(8,gl.getParameter(an
         page.begin=null
         if(!page.count)return
       }
-      const im=new Image()
-      im.src='./print-'+key+'.webp'
-      await im.decode()
+      const src='./print-'+key+'.webp'
+      const pixels=stage&&page.background&&await readSheet(page,src)
       if(!page.count)return
-      gl.activeTexture(gl.TEXTURE14)
+      let im
+      if(!pixels){
+        im=new Image()
+        im.src=src
+        await im.decode()
+        if(!page.count)return
+      }
       const texture=gl.createTexture()
+      if(pixels){
+        try{await stage(stageSheet(gl,page,pixels,texture))}
+        catch(error){gl.deleteTexture(texture);throw error}
+        if(!page.count){gl.deleteTexture(texture);return}
+      }
+      gl.activeTexture(gl.TEXTURE14)
       gl.bindTexture(target,texture)
-      gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
+      if(!pixels)gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
       for(const field of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(target,field,gl.CLAMP_TO_EDGE)
       gl.generateMipmap(target)
       gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -44,6 +57,7 @@ export function press(gl,aniso,blank,amount=aniso&&Math.min(8,gl.getParameter(an
     page.drop=()=>{
       if(--page.count)return
       page.begin?.()
+      page.cancel?.()
       if(page.texture)gl.deleteTexture(page.texture)
       live.delete(key)
     }

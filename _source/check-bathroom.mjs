@@ -6,7 +6,7 @@ import {plan} from './dist/plan.js'
 import {build} from './dist/build.js'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {rays} from './mesh-rays.mjs'
 
 const min={density:0,clutter:0,wear:0,age:0,cleanliness:1,disorder:0,complexity:0,lighting:1,ornament:0,weirdness:0}

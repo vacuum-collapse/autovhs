@@ -1,3 +1,4 @@
+import {editStops,asideCue} from './scenarios.js'
 import {bathCue,bathTimes} from './learner-story.js'
 import {classTimes,schoolLook} from './class-story.js'
 import {passageCue} from './flight.js'
@@ -58,6 +59,8 @@ function score(room,r){
 // Seconds at the landmark and arc distance over which to keep it in sight
 // while leaving. Reversals occur on the actual return leg.
 const actions={
+  irrigation:[5.93,.74],moonFlower:[6.75,.69],ventilator:[5.22,.63],
+  houseBall:[3.92,.74],pinsetter:[6.24,.63],lastFrame:[4.61,.64],
   ...serviceTimes,...cinemaTimes,...promenadeTimes,...classTimes,...flatTimes,...overflowTimes,...bathTimes,
   claim:[7.5,1.08],leftCase:[3.74,.81],
   swingCard:[5.65,3.97],partCurtain:[7.36,5.72],untuck:[6.53,.81],pickup:[3.7,.88],
@@ -74,7 +77,7 @@ const actions={
   projector:[1.26,2.87],screen:[2.61,.62],bolt:[3.19,.74],inside:[4.29,.81],water:[3.94,1.3],poolLine:[4.18,.88],
   recognize:[1.71,.69],distant:[1.67,.88],board:[4.45,.76],release:[2.85,.78],apron:[1.86,.51],duplicate:[3.68,.64],ascent:[4.18,1.1],
   awayCup:[3.398,.96],schoolBell:[2.26,.69],gym:[5.95,1.8],echoBell:[2.78,.42],atrium:[4.72,1.1],vista:[3.51,.91],
-  ramp:[4.49,1.06],surveillance:[3.84,.77],camera:[2.44,.75]
+  ramp:[6.47,1.06],surveillance:[3.84,.77],camera:[2.44,.75]
 }
 // Start partway into a safe approach, facing the travel direction.
 // Distances here are along the curved path, not along the room's Y axis.
@@ -87,7 +90,7 @@ export function entryDistance(room,firstStop){
   if(kind==='narrow')return .58+r()*.71
   // Leave time to orient before the first sound. The office and theater
   // doors have a long vestibule that looks identical on either side.
-  const approach={classrooms:9.11,enfilade:4.69,overflow:13.12,cinema:7.72,showroom:7.12,banquet:9.11,cloakroom:6.62,survey:6.7,mall:11.42,library:8.2,municipal:10,salon:7.5,bathroom:13.6,house:12,forks:16,laundry:7.6,sorting:9.6,school:9.1,atrium:8.8,ramp:16.55,cubicles:9.1,assembly:room.custom?.cctv?6.7:4.19,concourse:5.76,arcade:6.12,
+  const approach={glasshouse:12.51,bowling:8.6,classrooms:9.11,enfilade:4.69,overflow:13.12,cinema:7.72,showroom:7.12,banquet:9.11,cloakroom:6.62,survey:6.7,mall:11.42,library:8.2,municipal:10,salon:7.5,bathroom:13.6,house:12,forks:16,laundry:7.6,sorting:9.6,school:9.1,atrium:8.8,ramp:16.55,cubicles:9.1,assembly:room.custom?.cctv?6.7:4.19,concourse:5.76,arcade:6.12,
     shutter:8.6,pool:7.6,stairs:10.55,hotel:3.58,undercroft:2.6}
   const setback=approach[kind]
   const limit=Math.min(firstStop??room.length,room.cable?.s??Infinity,room.roomOdd?.s??Infinity)
@@ -124,15 +127,18 @@ export function entryDistance(room,firstStop){
   }
   return best
 }
-export function decisions(room,send,mild){
+export function decisions(room,send,mild,take){
   const r=random(room.seed^Math.imul(room.id+43,0x5698b))
   let page=0
   let min=.7,active=null,last=null,ring=-1,screen=-1,water=-1,mark=null
-  const queue=score(room,r).map(p=>{
+  room.imprint=null
+  room.signalTime=null
+  if(room.custom?.learner)room.custom.keyTime=room.custom.returnTime=null
+  let queue=score(room,r).map(p=>{
     const q=locate(room,p,min)
     min=q.s+1.6
     const [hold,back]=actions[p.type]
-    return {...q,hold:hold+(room.kind==='municipal'&&p.linger||0)-(p.device==='mirror'?1.44:0)+(p.scene==='lift'&&room.custom.wrongWay?2.54:0)+(.27*r())+(mild?.38:0),back,sign:p.sign||room.custom?.sign||1}
+    return {...q,hold:hold+(p.submerged?2.16:0)+(room.kind==='municipal'&&p.linger||0)-(p.device==='mirror'?1.44:0)+(p.scene==='lift'&&room.custom.wrongWay?2.54:0)+(.27*r())+(mild?.38:0),back,sign:p.sign||room.custom?.sign||1}
   })
   // The first ring comes from out of sight. They hear it again behind
   // them after following the cable to its disconnected end.
@@ -141,17 +147,25 @@ export function decisions(room,send,mild){
     if(phone&&(room.id===2||r()<.72))queue.splice(index+1,0,
       {...phone,s:phone.s+3.99,type:'callback',hold:2.07+(mild?.69:0),back:.68})
   }
+  const marks=queue.map(q=>q.s)
+  queue=editStops(room,queue,take)
   function direct(s,t,flee=false){
     if(flee){
       if(ring>=0){ring=-1;send('route',{kind:'silence',id:room.id})}
-      const skipPhone=q=>{
-        if(q?.type==='phone'&&queue[0]?.type==='callback')queue.shift()
+      const skip=q=>{
+        if(q.type==='phone'&&queue[0]?.type==='callback')queue.shift()
+        // A run can end between two related stops. Once released, the
+        // floating key can still reach the window. An unreleased key
+        // must never jump from the pool floor to the surface on return.
+        if(q.t!=null)return
+        if(q.type==='water')queue=queue.filter(p=>p.type!=='poolReturn')
+        if(q.type==='gym')queue=queue.filter(p=>p.type!=='echoBell')
       }
-      if(active&&!passageCue(active)){skipPhone(active);active=null}
+      if(active&&!passageCue(active)){skip(active);active=null}
       if(last&&!passageCue(last))last=null
       // A missed item is behind us for good. A stop further down the
       // corridor remains available if the run has finished by then.
-      while(queue.length&&queue[0].s<s+5.25&&!passageCue(queue[0]))skipPhone(queue.shift())
+      while(queue.length&&queue[0].s<s+5.25&&!passageCue(queue[0]))skip(queue.shift())
     }
     const p=flee&&!passageCue(queue[0])?null:queue[0],distance=p?p.s-s:Infinity
     if((p?.type==='ring'||p?.type==='distant')&&ring<0&&distance<5.24){
@@ -162,52 +176,65 @@ export function decisions(room,send,mild){
       active=queue.shift()
       const {atX:x,atY:y,type:kind,sign}=active
       active.t=t
-      if(kind==='callback')ring=t
-      if(kind==='extension'||kind==='projector')mark=t
-      if(kind==='phone')ring=-1
-      if(kind==='screen'||kind==='release')screen=t
-      if(kind==='water')water=mark=t
-      if(kind==='poolLine')mark=t-96
-      if(kind==='awayCup')mark=t-384
-      if(room.kind==='pool'&&bathTimes[kind])mark=t-bathTimes[kind][2]
-      if(kind==='drain'){
-        mark=t
-        room.custom.ball={x:(room.profile.seed+Math.floor(active.s*63))&127,y:active.device==='mirror'?1:0}
+      if(room.kind==='school'&&['gym','scoreFault','emptyNet'].includes(kind))room.custom.courtAction={kind,t}
+      if(active.machine)room.custom.started[kind]=t
+      if(active.signal)room.signalTime=t
+      if(active.aside){
+        if(kind==='palmGlass'||kind==='wetSteps')room.imprint={x,y,z:active.theta??active.z,t}
+        send('route',{kind,sign,x,y,z:active.z,id:room.id,theta:active.theta})
+        if(!active.fault)send('motor',{duration:.69})
+      }else{
+        if(kind==='callback')ring=t
+        if(kind==='extension'||kind==='projector')mark=t
+        if(kind==='phone')ring=-1
+        if(kind==='screen'||kind==='release')screen=t
+        if(kind==='water'){
+          water=mark=t
+          if(room.custom.learner)room.custom.keyTime=t
+        }
+        if(kind==='poolReturn')room.custom.returnTime=t
+        if(kind==='poolLine')mark=t-96
+        if(kind==='awayCup')mark=t-384
+        if(room.kind==='pool'&&bathTimes[kind])mark=t-bathTimes[kind][2]
+        if(kind==='drain'){
+          mark=t
+          room.custom.ball={x:(room.profile.seed+Math.floor(active.s*63))&127,y:active.device==='mirror'?1:0}
+        }
+        if(['swingCard','miniature','claim','ticket','enfilade','spin','recognise','inside','board','dispatch','delivery','surveillance','gym','ramp','atrium','ascent'].includes(kind))mark=t
+        // Reset the second movement only once the operator is safely
+        // through. Allow the synthetic time origin to precede the tape.
+        if(kind==='family'&&active.device==='vcr')mark=t
+        if(room.kind==='enfilade')mark=t-120*active.slot
+        if(room.kind==='promenade')mark=t-active.mark
+        if(room.kind==='classrooms')mark=t-active.stage*192
+        if(room.kind==='cinema')mark=t-cinemaTimes[kind][2]
+        if(room.kind==='overflow')mark=t-overflowTimes[kind][2]
+        if(kind==='partCurtain')mark=t-24
+        if(kind==='untuck')mark=t-48
+        if(kind==='prediction')mark=t-30
+        if(kind==='folio')mark=t-100
+        if(kind==='reprise')mark=t-20
+        if(kind==='palier')mark=t-active.start
+        if(room.kind==='banquet')mark=t-serviceTimes[kind][2]
+        if(kind==='passport')mark=t
+        if(kind==='precinct')mark=t-96
+        if(kind==='develop')mark=t-192
+        if(kind==='call'&&room.kind==='municipal'&&room.custom.service)mark=t-96
+        if(kind==='bookDrop')mark=t
+        if(kind==='readingLight')mark=t-96
+        if(kind==='dateDue')mark=t-192
+        if(kind==='lateEdition')mark=t-288
+        if(kind==='echoBell')send('route',{kind:'lastBell',sign,id:room.id,...room.custom.bell})
+        if(kind==='ascent')send('route',{kind:active.scene,x,y,z:active.z,id:room.id,sign})
+        if(kind==='barred'||kind==='bolt'){
+          send('route',{kind:'sleeve',sign,id:room.id})
+        }else if(!['answer','watchdesk','apron','duplicate','ascent','ring','distant','recognize'].includes(kind)){
+          send('route',{kind:kind==='family'?(room.custom.returning?'unplugged':active.device):active.device==='mirror'?'mirror':kind,sign,x,y,z:active.z,id:room.id,
+            board:kind==='ticket'?room.custom.board:undefined,
+            variant:['family','drain','ceiling','choosePath'].includes(kind)?(room.profile.seed+Math.floor(active.s*63))&127:0})
+        }
+        if(!flee&&(room.kind==='enfilade'||room.kind==='classrooms'&&active.zoom>.45||room.kind==='overflow'||room.kind==='promenade'||room.kind==='cinema'||room.kind==='banquet'||['counterpart','swingCard','partCurtain','untuck','pickup','measure','miniature','prediction','claim','leftCase','passport','precinct','develop','bookDrop','readingLight','dateDue','lateEdition','ticket','call','recheck','folio','enfilade','reprise','palier','family','drain','ceiling','spin','recognise','dispatch','delivery','watchdesk','extension','arch','duplicate','board','ring','ascent','recognize','distant','surveillance','camera','awayCup','gym','ramp','atrium'].includes(kind)))send('motor',{duration:.61})
       }
-      if(['swingCard','miniature','claim','ticket','enfilade','spin','recognise','inside','board','dispatch','delivery','surveillance','gym','ramp','atrium','ascent'].includes(kind))mark=t
-      // Reset the second movement only once the operator is safely
-      // through. Allow the synthetic time origin to precede the tape.
-      if(kind==='family'&&active.device==='vcr')mark=t
-      if(room.kind==='enfilade')mark=t-120*active.slot
-      if(room.kind==='promenade')mark=t-active.mark
-      if(room.kind==='classrooms')mark=t-active.stage*192
-      if(room.kind==='cinema')mark=t-cinemaTimes[kind][2]
-      if(room.kind==='overflow')mark=t-overflowTimes[kind][2]
-      if(kind==='partCurtain')mark=t-24
-      if(kind==='untuck')mark=t-48
-      if(kind==='prediction')mark=t-30
-      if(kind==='folio')mark=t-100
-      if(kind==='reprise')mark=t-20
-      if(kind==='palier')mark=t-active.start
-      if(room.kind==='banquet')mark=t-serviceTimes[kind][2]
-      if(kind==='passport')mark=t
-      if(kind==='precinct')mark=t-96
-      if(kind==='develop')mark=t-192
-      if(kind==='call'&&room.kind==='municipal'&&room.custom.service)mark=t-96
-      if(kind==='bookDrop')mark=t
-      if(kind==='readingLight')mark=t-96
-      if(kind==='dateDue')mark=t-192
-      if(kind==='lateEdition')mark=t-288
-      if(kind==='echoBell')send('route',{kind:'lastBell',sign,id:room.id,...room.custom.bell})
-      if(kind==='ascent')send('route',{kind:active.scene,x,y,z:active.z,id:room.id,sign})
-      if(kind==='barred'||kind==='bolt'){
-        send('route',{kind:'sleeve',sign,id:room.id})
-      }else if(!['answer','watchdesk','apron','duplicate','ascent','ring','distant','recognize'].includes(kind)){
-        send('route',{kind:kind==='family'?(room.custom.returning?'unplugged':active.device):active.device==='mirror'?'mirror':kind,sign,x,y,z:active.z,id:room.id,
-          board:kind==='ticket'?room.custom.board:undefined,
-          variant:['family','drain','ceiling','choosePath'].includes(kind)?(room.profile.seed+Math.floor(active.s*63))&127:0})
-      }
-      if(!flee&&(room.kind==='enfilade'||room.kind==='classrooms'&&active.zoom>.45||room.kind==='overflow'||room.kind==='promenade'||room.kind==='cinema'||room.kind==='banquet'||['counterpart','swingCard','partCurtain','untuck','pickup','measure','miniature','prediction','claim','leftCase','passport','precinct','develop','bookDrop','readingLight','dateDue','lateEdition','ticket','call','recheck','folio','enfilade','reprise','palier','family','drain','ceiling','spin','recognise','dispatch','delivery','watchdesk','extension','arch','duplicate','board','ring','ascent','recognize','distant','surveillance','camera','awayCup','gym','ramp','atrium'].includes(kind)))send('motor',{duration:.61})
     }
     const a=active?t-active.t:0
     if(active&&a>active.hold){
@@ -246,6 +273,7 @@ export function decisions(room,send,mild){
       exclusive:opening?t>15.88:!!room.custom?.stops||nearby||room.sight||room.kind==='below'||away<6.9}
     const q=active||(last&&s<last.s+last.back?last:distance<4.7?p:null)
     if(flee&&!passageCue(q)&&room.kind!=='school')return {...out,exclusive:true}
+    if(q?.aside&&!flee)return asideCue(q,s,t,active,out,mild,send,room)
     if(room.kind==='municipal'&&last&&!active){
       const look=municipalGlance(room.custom,last.type,away,distance,mild,out)
       if(look)return look
@@ -714,9 +742,12 @@ export function decisions(room,send,mild){
       out.hush=.71*weight
     }else if(type==='ramp'){
       if(arriving)weight*=ease((2.5-d)/2.03)
-      zoom=.69*pulse(age,.36,3.78,.91)
-      kick=-.079*pulse(age,3.28,3.66,.14)
-      out.hush=.71*pulse(age,.39,3.11,.82)
+      const pan=ease((age-.18)/2.16)
+      atX+=sign*(-3.71+4.62*pan)*ease((age+.36)/.93)
+      Z+=.223*pulse(age,2.51,5.96,.79)
+      zoom=(.69+.94*ease((age-2.58)/1.07))*pulse(age,.36,6.12,.91)
+      kick=-.066*pulse(age,3.28,3.66,.14)+.058*pulse(age,5.53,5.91,.17)
+      out.hush=.831*pulse(age,.39,5.98,.82)
     }else if(type==='surveillance'){
       zoom=1.26*pulse(age,.16,3.32,.82)
       out.hush=.67*pulse(age,.4,3.3,.71)
@@ -791,7 +822,7 @@ export function decisions(room,send,mild){
     return {...out,weight,atX,atY,Z,lean,kick,zoom,lower,sign,type,
       retreat:leaving&&(type==='barred'||type==='phone')&&weight>.38}
   }
-  direct.firstStop=queue[0]?.s
-  direct.marks=queue.map(q=>q.s)
+  direct.marks=[...new Set([...marks,...queue.map(q=>q.s)])].sort((a,b)=>a-b)
+  direct.firstStop=direct.marks[0]
   return direct
 }

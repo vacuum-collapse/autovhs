@@ -37,12 +37,20 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 ## Recordings
 
+- [Riverside Tenpin]({base}?start=bowling&seed=1&panic=0&zoom=1)
+- [The glasshouse after closing]({base}?start=glasshouse&seed=2&panic=0&zoom=1)
+- [Below the deep end]({base}?start=pool&seed=18&panic=0&drift=1)
+- [The other side of the glass]({base}?start=pool&seed=6&panic=0)
+- [The scoreboard]({base}?start=school&seed=1&panic=0)
+- [The empty net]({base}?start=school&seed=0&panic=0)
 - [The gymnasium]({base}?start=school&seed=2592)
 - [The municipal waiting room]({base}?start=municipal&seed=2592)
 - [The removal depot]({base}?start=overflow&seed=417&density=1&clutter=.88&disorder=.94)
 - [The rooms in the house]({base}?start=enfilade&seed=2592)
 - [The night shift]({base}?start=laundry&seed=4&zoom=1&panic=0&score=0)
 - [An empty floor]({base}?classic=1&seed=6523)
+
+A saved seed repeats the same recording. Start a new tape with a different seed to see another version of a room. Some visits stay quiet.
 
 This experience contains flickering lights and handheld motion. Use a current browser with WebGL 2. Sound is generated locally. The player does not request access to a camera or microphone.
 

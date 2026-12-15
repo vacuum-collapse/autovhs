@@ -20,6 +20,7 @@ export function tapeSearch({name,seed,controls,approach,clean,wide,msaa,at,pause
     const value=controls[key]
     if(value!==defaults[key])q.set(key,value??'auto')
   }
+  if(controls.sequence==='full')q.set('sequence','full')
   if(controls.runAt!=null)q.set('runAt',controls.runAt)
   if(approach)q.set('approach','1')
   if(clean)q.set('clean','1')
@@ -44,6 +45,8 @@ function previewProfile(room,seed,controls){
 }
 
 const roomNames={
+  glasshouse:'Glasshouse',
+  bowling:'Bowling alley',
   corridors:'Office maze',records:'Records rooms',works:'Service levels',exchanges:'Cubicles & phones',
   lobby:'CRT lobby',door:'Exit doors',phone:'Cubicles',extension:'Extension 402',hide:'Wired glass',jump:'Service gap',
   hotel:'Hotel corridor',projection:'Screening room',narrow:'Low passage',pool:'Swimming baths',

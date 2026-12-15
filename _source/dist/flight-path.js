@@ -1,14 +1,12 @@
 import {at,clamp,classicRooms,random} from './plan.js'
-import {lateralRoom} from './footpath.js'
+import {aisleClearance,surveyWalk} from './footpath.js'
 const {abs,min,max,hypot,floor}=Math
 const smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x))
 const cache=new WeakMap()
 
-// Plan a second line over the traversable floor. The packer and the
-// operator call this with the same *static* room. A change of pace can
-// then take place anywhere between the ordinary and hurried lines.
-export function flightLine(room){
-  if(cache.has(room))return cache.get(room)
+// Plan a second line over the traversable floor. A change of pace can
+// take place anywhere between the ordinary and hurried lines.
+function surveyFlight(room){
   const {length,kind,profile:p}=room
   const plain=classicRooms.includes(kind)||kind==='lobby'||kind==='witness'
   const chase=plain||kind==='shutter'||kind==='arcade'
@@ -20,6 +18,7 @@ export function flightLine(room){
   const n=Math.ceil(length/.143),ds=length/n,rows=[],impulses=[],candidates=[]
   let from=0,to=0,start=0,end=0,sign=rand()>.5?1:-1
   const boundary=kind==='school'?1.288:chase?.487:.528
+  const clearance=aisleClearance(room,reserve+(kind==='school'?.55:0),boundary)
   const targets=chase?room.walls.filter(a=>a.z<.88&&a.Z>1.49&&!a.drum&&!a.post&&max(a.X-a.x,a.Y-a.y)>1.224):[]
   for(let i=0;i<=n;i++){
     const s=i*ds,[x,y]=at(room,s)
@@ -48,7 +47,7 @@ export function flightLine(room){
         cap=min(cap,max(0,abs(dx)-(dx*q.side>0?2.302:.554)))
       }
     }
-    const l=lateralRoom(room,x,y,-rx,-ry,cap,boundary),r=lateralRoom(room,x,y,rx,ry,cap,boundary)
+    const [l,r]=clearance(x,y,rx,ry,cap)
     if(s>=end){
       from=to;sign=rand()<.86?-sign:sign
       to=sign*(.309+.612*rand())*(kind==='school'?1.103:min(1.38,reserve))
@@ -78,7 +77,7 @@ export function flightLine(room){
   }
   // Only steer into a contact we can reach without having to snap
   // sideways to clear a jamb beforehand or pull away too fast afterwards.
-  const limit=ds*.534
+  const limit=ds*.42
   for(let pass=0;pass<2;pass++)for(let j=1;j<=n;j++){
     const i=pass?n-j:j,k=pass?i+1:i-1
     rows[i].lo=max(rows[k].lo-limit,rows[i].lo)
@@ -97,11 +96,11 @@ export function flightLine(room){
     }
     if(!choice){after+=7.86;continue}
     const q=choice
-    for(let i=max(0,q.i-39);i<=min(n,q.i+33);i++){
+    for(let i=max(0,q.i-39);i<=min(n,q.i+49);i++){
       const row=rows[i],d=row.s-q.s
-      const cover=smooth((d+5.52)/3.45)*smooth((4.241-d)/3.39)
+      const cover=smooth((d+5.52)/3.45)*smooth((6.41-d)/3.74)
       // Plant the outside shoulder, then drive across the free floor.
-      const target=q.side*(q.offset+.11-(q.offset+1.05)*smooth((d-.113)/2.695))
+      const target=q.side*(q.offset+.11-(q.offset+.96)*smooth((d-.113)/3.1))
       row.aim+=(target-row.aim)*cover
     }
     impulses.push(q);lastSide=q.side;after=q.s+7.83+rand()*6.97
@@ -111,7 +110,7 @@ export function flightLine(room){
     const i=pass%2?n-j:j,k=pass%2?i+1:i-1
     a[i]=clamp(clamp(a[i],a[k]-limit,a[k]+limit),rows[i].lo,rows[i].hi)
   }
-  for(let pass=0;pass<11;pass++){
+  for(let pass=0;pass<17;pass++){
     for(let i=1;i<n;i++)b[i]=clamp(.24*a[i-1]+.52*a[i]+.24*a[i+1],rows[i].lo,rows[i].hi)
     ;[a,b]=[b,a]
   }
@@ -130,6 +129,16 @@ export function flightLine(room){
     const material=rail?'rail':p.material==='wood'?'wood':p.material==='tile'?'concrete':'wall'
     pushes.push({s:q.s,side:q.side,x:q.vert?q.face:x,y:q.vert?y:q.face,z,material})
   }
+  return {xy,pushes}
+}
+
+// The builder can share its existing sprint survey with the live
+// walker. On a seek the same calculation still works on a light plan.
+export function flightLine(room){
+  if(cache.has(room))return cache.get(room)
+  const plan=room.routeData?room.routeData.flight:surveyFlight(room)
+  if(!plan)return null
+  const {xy,pushes}=plan,{length}=room,n=xy.length/2-1,ds=length/n
   function line(here,s){
     const p=at(here,s)
     if(here.id!==room.id||s<=0||s>=length)return p
@@ -139,6 +148,17 @@ export function flightLine(room){
     return p
   }
   line.pushes=pushes
+  line.plan=plan
   cache.set(room,line)
   return line
+}
+
+export function routeBuffers(room){
+  // The laundry changes its actual path with each visit, including
+  // which side of a moving load is safe. Survey that one on entry.
+  if(room.kind==='laundry')return []
+  const walk=surveyWalk(room),flight=flightLine(room)?.plan
+  if(!walk&&!flight)return []
+  room.routeData={walk,flight}
+  return [walk?.buffer,flight?.xy.buffer].filter(Boolean)
 }

@@ -1,6 +1,7 @@
 import {buildClassrooms} from './class-scene.js'
 import {buildEnfilade} from './enfilade-scene.js'
 import {lotBuffers} from './lot-stream.js'
+import {routeBuffers} from './flight-path.js'
 import {buildDebris} from './debris.js'
 import {buildOverflow} from './overflow-scene.js'
 import {buildPromenade} from './promenade-scene.js'
@@ -8,6 +9,8 @@ import {buildCinema} from './cinema-scene.js'
 import {traceLighting} from './ray-field.js'
 import {buildShowroom} from './showroom.js'
 import {buildCloakroom} from './cloakroom.js'
+import {buildGlasshouse} from './glasshouse.js'
+import {buildBowling} from './bowling.js'
 import {buildSurvey} from './survey.js'
 import {finishMask} from './palette.js'
 import {compress} from './payload.js'
@@ -648,7 +651,7 @@ function assembleSection(spec){
   leaseFittings(room,api,distance)
   recordsFixtures(room,api)
   if(room.cable)rig(room,api)
-  const special={promenade:buildPromenade,classrooms:buildClassrooms,enfilade:buildEnfilade,overflow:buildOverflow,cinema:buildCinema,showroom:buildShowroom,banquet:buildBanquet,cloakroom:buildCloakroom,survey:buildSurvey,salon:buildSalon,municipal:buildMunicipal,mall:buildMall,library:buildLibrary,forks:buildForks,house:buildHouse,bathroom:buildBathroom,laundry:buildLaundry,sorting:buildSorting,school:buildSchool,atrium:buildAtrium,ramp:buildRamp,shutter:buildDetour,arcade:buildDetour,undercroft:buildDetour,assembly:buildPlace,cubicles:buildPlace,witness:buildWitness,pool:buildPool,concourse:buildConcourse,hotel:buildHotel,stairs:buildStairs,below:basement}
+  const special={glasshouse:buildGlasshouse,bowling:buildBowling,promenade:buildPromenade,classrooms:buildClassrooms,enfilade:buildEnfilade,overflow:buildOverflow,cinema:buildCinema,showroom:buildShowroom,banquet:buildBanquet,cloakroom:buildCloakroom,survey:buildSurvey,salon:buildSalon,municipal:buildMunicipal,mall:buildMall,library:buildLibrary,forks:buildForks,house:buildHouse,bathroom:buildBathroom,laundry:buildLaundry,sorting:buildSorting,school:buildSchool,atrium:buildAtrium,ramp:buildRamp,shutter:buildDetour,arcade:buildDetour,undercroft:buildDetour,assembly:buildPlace,cubicles:buildPlace,witness:buildWitness,pool:buildPool,concourse:buildConcourse,hotel:buildHotel,stairs:buildStairs,below:basement}
   if(special[room.kind])special[room.kind](room,api)
   buildDebris(room,api)
   room.opaque=iCount
@@ -710,5 +713,6 @@ export function build(spec,forecast){
 }
 if(typeof self!=='undefined'&&typeof window==='undefined')self.onmessage=e=>{
   const result=build(e.data,e.data.forecast?note=>self.postMessage(note):null)
-  self.postMessage(result,[result.v.buffer,result.i.buffer,result.banks.buffer,result.runs.buffer,...lotBuffers(result.lots)])
+  const routes=routeBuffers(result)
+  self.postMessage(result,[result.v.buffer,result.i.buffer,result.banks.buffer,result.runs.buffer,...lotBuffers(result.lots),...routes])
 }

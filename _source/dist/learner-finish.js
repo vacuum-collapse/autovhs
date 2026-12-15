@@ -6,9 +6,8 @@ export const learnerVS=`
     float depth=gameBall.x;
     vec3 anchor=vec3(splash.xy,.042-depth+.249);
     float t=splash.z;
-    float u=smoothstep(.09,1.72,t)*(1.-smoothstep(1.72,3.37,t));
+    float u=bathTag.w;
     float echo=encounter-1200.;
-    if(echo>=0.)u=.651*smoothstep(.398,2.51,echo);
     vec3 d=P-anchor;
     float s=gameBall.z;
     if(kind==799){
@@ -17,14 +16,12 @@ export const learnerVS=`
       float burst=clamp(air,0.,1.736);
       float drift=.026*sin(air*13.+uv.x*43.);
       float travel=(.322+.109*uv.y)*burst;
-      float dt=echo>=0.?.651*smoothstep(.398,2.51,uv.x):
-        smoothstep(.09,1.72,uv.x)*(1.-smoothstep(1.72,3.37,uv.x));
-      vec3 off=vec3(.029*s*sin(uv.y*63.+air*5.),drift,(depth-.328)*dt+travel);
-      P=anchor+d+off;
+      vec3 off=vec3(.029*s*sin(uv.y*63.+air*5.),drift,travel);
+      P=bathTag.xyz+d+off;
       // Collapse a whole bubble after it escapes, never just one of
       // its vertices while the others are still crossing the surface.
       float k=floor(.5+39.*(uv.x-.106)/2.996);
-      float centre=anchor.z+.041+.037*sin(k*4.77)+off.z;
+      float centre=bathTag.z+.041+.037*sin(k*4.77)+off.z;
       if(air<=0.||air>1.735||centre>.052)P=anchor+vec3(0.,0.,-.431);
       else P.z=min(P.z,.044);
     }else{
@@ -41,17 +38,13 @@ export const learnerVS=`
         d.z-=.101*w*u*cos(t0*2.091);
         d.x+=.018*s*w*u*sin(t0*9.471);
       }
-      float turn=.249*sin(t0*5.499)*u+.384*sin(3.14159*u);
-      float bank=.39*sin(t0*4.)*u+.087*sin(t0*13.571)*u;
+      float turn=.21*sin(t0*3.1)*u;
+      float bank=.13*sin(t0*3.7)*u;
       mat2 T=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
       mat2 B=mat2(cos(bank),sin(bank),-sin(bank),cos(bank));
       d.xy=T*d.xy;N.xy=T*N.xy;
       d.xz=B*d.xz;N.xz=B*N.xz;
-      float kick=echo>=0.?.027*sin(3.52*t0)*u:.017*sin(11.*t0)*u;
-      d.z+=(depth-.328)*u+kick;
-      d.x+=s*.147*u*sin(t0*2.612);
-      d.y+=.091*u*sin(t0*3.411)+.109*u;
-      P=anchor+d;local=d;
+      P=bathTag.xyz+d;local=d;
       if(kind==798)kind=129;
     }
   }
@@ -393,6 +386,54 @@ export const learnerWindowFS=`
     float residue=exp(-22.*boundary)*(.279+.724*soil)*(.09+erosion.g+.31*grit.b);
     glass=mix(glass,vec3(.365,.39,.34),min(.68,residue));
     glass+=vec3(.071,.077,.064)*soil*pow(max(0.,erosion.r+grit.r-.839),2.);
+    if(imprint.w>.63&&imprint.w<16.&&abs(P.x-imprint.x)<.17){
+      // Moisture on the pool side of this particular pane. The heel
+      // leaves first, then the finger pads slip down the wet glass.
+      for(int i=0;i<2;i++){
+        float side=i==0?1.:-1.;
+        float age=imprint.w-(i==0?1.209:3.17);
+        float slip=smoothstep(.78,2.1,age);
+        vec2 p=P.yz-imprint.yz;
+        p.x*=gameBall.z*side;
+        p.x+=.152;
+        p.y+=.054*float(i)+.142*slip;
+        p.x+=(.193+.209*float(i))*p.y;
+        float mist=1.-smoothstep(.007,.31,length(p));
+        float pressure=smoothstep(-.46,.06,age)*(1.-smoothstep(.39,1.862,age));
+        glass*=1.-.33*mist*pressure;
+        // The middle of a cupped hand misses the glass. Break contact
+        // across the thumb pad, joints and heel at different times.
+        vec2 stain=tex(wear,P.yz*3.27).rg;
+        p+=.006*(stain-.5);
+        float palm=length((p-vec2(-.006,.032))/vec2(.064,.024));
+        palm=min(palm,length((p+vec2(.038,.013))/vec2(.024,.048)));
+        palm=min(palm,length((p-vec2(.029,-.021))/vec2(.032,.047)));
+        palm=min(palm,length((p+vec2(.007,.049))/vec2(.041,.019)));
+        float fingers=2.,trails=0.;
+        for(int k=0;k<5;k++){
+          float f=float(k);
+          vec2 A=vec2(-.046+.029*f,.043);
+          vec2 B=vec2(-.074+(.047-.004*float(i))*f,
+            .148-.016*abs(f-2.)-.009*max(0.,2.-f)+.007*sin(f*1.6+side));
+          if(k==4){A=vec2(.051,-.017);B=vec2(.104,.047+.011*side);}
+          vec2 u=B-A;
+          float h=clamp(dot(p-A,u)/dot(u,u),0.,1.);
+          float radius=(k==4?.018:.013-.002*step(f,.1))-.0037*h;
+          float joint=exp(-196.*(h-.395)*(h-.395))+exp(-249.*(h-.719)*(h-.719));
+          float touch=length(p-A-u*h)/radius+.52*joint-.189*smoothstep(.81,1.,h);
+          fingers=min(fingers,touch);
+          float trail=1.-smoothstep(.001,.017,abs(p.x-B.x));
+          trails+=trail*smoothstep(-.024,.0,p.y-B.y)*smoothstep(-.009,.034,B.y+.138*slip-p.y);
+        }
+        float grit=tex(wear,P.yz*13.216).b;
+        float edge=min(palm+.618*slip,fingers)+.773*(stain.r-.5)+.47*(grit-.5);
+        float print=1.-smoothstep(.675,1.118,edge);
+        float damp=smoothstep(-.019,.113,age)*(1.-smoothstep(3.,11.,age));
+        glass*=1.-.37*damp*trails*(.28+stain.y);
+        glass=mix(glass,vec3(.043,.112,.117),print*damp*(.41+.38*pressure)*(.41+.91*grit));
+        glass+=vec3(.079,.118,.123)*exp(-6.*abs(1.-edge))*damp*stain.y;
+      }
+    }
     outColor=vec4(glass,1.);return;
   }
 `

@@ -137,6 +137,9 @@ export function tapeStream({rooms,first,requestRoom,createWorker,upload,forecast
     if(slot.room){
       if(slot.room.kind!==data.kind||slot.room.depth!==data.depth)throw Error('Mismatched tape section')
       slot.room.mesh=data.mesh
+      // The bookmark owns the moving doors and the encounter clock.
+      // It can still borrow the builder's static floor survey.
+      if(data.routeData)slot.room.routeData=data.routeData
     }else slot.room=data
     layout()
     if(page){

@@ -143,6 +143,8 @@ function full(seed,entry,value,material){
   const {first,choose}=opening(new URLSearchParams({seed,start:'cinema'}),{})
   assert.equal(choose,'cinema')
   const controls=value==null?{}:Object.fromEntries(profileKeys.map(k=>[k,value]))
+  // Measure each seat and projection cue without interrupting the visit.
+  controls.panic=0
   if(material)controls.material=material
   const order=itinerary(seed,first,choose,controls)
   const prev=plan({id:first-1,seed,choose:order(first-1),part:order.part(first-1)})

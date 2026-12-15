@@ -196,7 +196,7 @@ function run(seed,mild,start,suffix='',meshed=false,approach=false){
     assert(cue.indexOf('phone')>cue.indexOf('ring')&&cue.indexOf('extension')>cue.indexOf('phone'))
   }else assert.deepEqual(cue,['ring','phone','callback'])
   if(seed===2592&&!suffix&&!mild&&!approach){
-    const expected=ext?[11.89,23.64,31.94,39.82]:[11.54,23.33,31.43]
+    const expected=ext?[11.99,23.89,34.14,42.74]:[11.63,23.60,33.69]
     assert.equal(time.length,expected.length)
     expected.forEach((v,i)=>assert(Math.abs(time[i]-v)<.04,label+' cue '+cue[i]+' at '+time[i]))
   }

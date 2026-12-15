@@ -463,9 +463,9 @@ export function makeAudio(seed){
       ear.connect(gain(kind==='caster'||kind==='looseChain'?.89:.39,long))
     }
     if(d.market&&['directoryTone','liftBell'].includes(kind))ear.connect(gain(.37,long))
-    const s={...d,id:fixed?null:d.id,ear,range,tone,gate,every,level,cycle:1,next:t+every,
+    const s={...d,id:fixed?null:d.id,ear,range,tone,gate,every,level,cycle:1,next:t+every,start:t,
       end:t+(d.mechanical?(kind==='queueTone'?2.63:kind==='floorDrag'||kind==='lampStart'?1.84:.92):
-        page&&kind!=='pageReply'?6:kind==='ring'?18:4.6)}
+        ['pinsetter','moonFlower','ventilator','irrigation','palmGlass','ramp'].includes(kind)?6.62:page&&kind!=='pageReply'?6:kind==='ring'?18:4.6)}
     playing.add(s)
     position(s,listener)
     if(d.clip){
@@ -602,6 +602,19 @@ export function makeAudio(seed){
       if(t>=s.end||s.every&&s.id!=null&&s.id!==frame.id){
         stop(s,t,.15)
         continue
+      }
+      if(s.kind==='wetSteps'){
+        s.origin??=[s.x,s.y]
+        const d=.574*clamp(Math.floor((t-s.start-.266)/.661),0,4)
+        s.x=s.origin[0]+Math.sin(s.theta)*d
+        s.y=s.origin[1]+Math.cos(s.theta)*d
+      }
+      if(s.kind==='houseBall'||s.kind==='irrigation'){
+        const age=t-s.start
+        if(s.kind==='houseBall'){
+          const u=clamp((age-.73)/1.26,0,1)
+          s.x=s.sign*(-3.612-.794*u*(1.22-.22*u))
+        }else s.y=8.49+6*clamp((age-.43)/2.69,0,1)
       }
       if(s.kind==='gym'&&s.id===frame.id){
         const u=clamp((frame.encounter-.52)/3.2,0,1)
@@ -893,15 +906,16 @@ export function makeAudio(seed){
   // encounter clock survives both, even when no AudioContext existed.
   function joinStop(f,now){
     const type=f.action
-    if(!['dispatch','delivery','board','release','extension','inside','drain',
+    if(!f.aside&&!['dispatch','delivery','board','release','extension','inside','drain',
       'surveillance','ascent','gym','ramp','atrium'].includes(type))return
     const c=scene.find(r=>r.id===f.id)?.custom
-    const cue=c?.stops?.find(q=>q.type===type&&(type!=='drain'||
+    const cue=f.aside||c?.stops?.find(q=>q.type===type&&(type!=='drain'||
       (q.device==='mirror')===!!c.ball?.y))
     if(!cue)return
-    let age=type==='release'?f.screenTime:f.encounter
+    let age=f.aside?.age??(type==='release'?f.screenTime:f.encounter)
     let {atX:x,atY:y,z}=cue,kind=type,variant=0
-    if(type==='drain'){
+    if(f.aside)({x,y,z}=f.aside)
+    else if(type==='drain'){
       if(!c.ball)return
       variant=c.ball.x
       if(c.ball.y)kind='mirror'
@@ -914,13 +928,13 @@ export function makeAudio(seed){
       kind='bleachers';age-=3.98
       x=c.bleachers.x;y=c.bleachers.y;z=undefined
     }
-    if(!(age>=0&&age<4.2))return
+    if(!(age>=0&&age<(kind==='ramp'?5.72:f.aside?5.62:4.2)))return
     for(const s of playing)if(s.id===f.id&&s.kind===kind)return
     // Do not advance the score or step streams. Draw a noise offset
     // even for skipped contacts so a second mute keeps the same take.
     const draw=random(seed^Math.imul(f.id+29,0x39183)^kind.charCodeAt(0))
     const start=now+.012
-    route({id:f.id,kind,x,y,z,sign:cue.sign||c.sign||1,variant},start-age,{
+    route({id:f.id,kind,x,y,z,theta:cue.theta,sign:cue.sign||c.sign||1,variant},start-age,{
       uni:(a,b)=>a+(b-a)*draw(),
       ring(at,...args){if(at>=start)ring(at,...args)},
       rush(at,...args){

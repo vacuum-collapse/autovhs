@@ -16,7 +16,7 @@ const power=(a,t,d)=>{
 let turns=0,pulls=0,starts=0
 const sides=new Set()
 for(const seed of [2592,5,682]){
-  const {room:r,rooms,step,steady,clips,clock}=bench('projection',seed)
+  const {room:r,rooms,step,steady,clips,clock}=bench('projection',seed,'sequence=full')
   const c=r.custom,p=cartHead(c)
   sides.add(p.side)
   near(p.x,c.center+p.side*.143)

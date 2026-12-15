@@ -8,7 +8,7 @@ import {plan} from './dist/plan.js'
 import {build} from './dist/build.js'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {rays,sub,dot} from './mesh-rays.mjs'
 
 const seeds=[2592,2578,0,1,7,59101,3571908897,4194304]

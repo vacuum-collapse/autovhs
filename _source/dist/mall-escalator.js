@@ -36,9 +36,11 @@ function handrail(g,k,path){
       const U=b[0]-a[0],V=b[1]-a[1],inv=1/hypot(U,V)
       const normal=[-V*inv,U*inv*ny,U*inv*nz]
       const [dx,dz]=guide[i]
-      const color=i>8&&i<13?p.zinc:p.rubber
+      const metal=i>8&&i<13,color=metal?p.zinc:p.rubber
       const lit=g.paint(light,color,.717+.267*normal[2])
-      const row=g.vertex([x+dx,y+dz*ny,z+dz*nz],normal,i>8&&i<13?330:331,along,i/n,color,1,lit)
+      // Positive distances above 1.5 select the photo strip's moving
+      // shadow in material 331. Keep the rubber visible along the rail.
+      const row=g.vertex([x+dx,y+dz*ny,z+dz*nz],normal,metal?330:331,metal?along:-along,i/n,color,1,lit)
       if(i&&j)g.api.quad(row-n-2,row-n-1,row-1,row)
     }
   }

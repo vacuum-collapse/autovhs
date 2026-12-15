@@ -49,7 +49,7 @@ const walk=walker(seed,(type,d)=>{
   if(type==='step'&&Math.abs(d.speed)>.9)steps.push(now)
   if(type==='route'||type==='incident')events.push([+now.toFixed(2),d.kind])
   audio.event(type,d)
-},first,q.has('approach'))
+},first,q.has('approach'),undefined,controls.sequence)
 // Reuse the player's light survey and fast bookmark path. Only the
 // optional office demonstration needs the placements made in build().
 const request=prev=>sectionSpec(prev,first,next,seed,controls)

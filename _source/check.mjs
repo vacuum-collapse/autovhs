@@ -7,8 +7,8 @@ const seed=Number(process.argv[3]||0xd4e70121)
 const nextSection=itinerary(seed,0)
 const rooms=[],events={},kinds={}
 const walk=walker(seed,(type,d)=>{if(type==='incident')events[d.kind]=(events[d.kind]||0)+1})
-const decalMaterials=new Set([15,24,68,71,91,92,104,105,129,229,252,259,285,286,292,296,299,329,352,353,
-  392,394,412,441,443,455,473,479,505,508,576])
+const decalMaterials=new Set([15,24,68,71,91,92,104,105,129,137,229,252,259,285,286,292,296,299,329,352,353,
+  392,394,412,441,443,455,473,479,505,506,507,508,558,559,560,561,576,648,659,688,691,798,844,880])
 function generate(){
  const prev=rooms.at(-1),id=prev?prev.id+1:0
  const params={seed,id,choose:nextSection(id),part:nextSection.part(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}
@@ -21,7 +21,10 @@ function generate(){
    // ticket strip also shares its material with opaque booth controls.
    for(let j=0;j<a.i.length;j++){
      const off=a.i[j]*12,m=a.v[off+6],u=a.v[off+7]
-     const isDecal=decalMaterials.has(m)||m===331&&u>1.5
+     // Classroom panes share 650 with the oven and booth. The stitched
+     // canvas on the gym divider has negative v, the open mesh does not.
+     const isDecal=decalMaterials.has(m)||m===331&&u>1.5||m===650&&u>=3||
+       m===139&&a.v[off+8]>=0||m===291&&u===285
      // The first row of the loose fringe coincides with the edge of
      // the rug. All other fringe vertices sit beyond that edge.
      if(m===449){

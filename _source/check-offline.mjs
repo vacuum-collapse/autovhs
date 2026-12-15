@@ -22,6 +22,8 @@ const src=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 const script=new Script(src+'\n;globalThis.state=()=>({ready,frame,rooms})')
 const noop=()=>{}
 for(const [start,expected] of [
+  ['glasshouse',['glasshouse','gallery','library']],
+  ['bowling',['bowling','promenade','cinema']],
   ['promenade',['promenade','cinema']],
   ['classrooms',['classrooms','offices']],
   ['enfilade',['enfilade','gallery']],
@@ -108,7 +110,7 @@ for(const [start,expected] of [
   const sandbox=isolated(script,ctx)
   await new Promise(resolve=>setImmediate(resolve))
   const seen=new Set()
-  for(let i=0;i<(start==='overflow'?2300:1500)&&seen.size<expected.length;i++){
+  for(let i=0;i<(start==='overflow'||start==='bowling'?2300:1500)&&seen.size<expected.length;i++){
     if(requests.length){
       while(requests.length)requests.shift()()
       await new Promise(resolve=>setImmediate(resolve))

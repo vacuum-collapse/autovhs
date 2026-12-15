@@ -200,10 +200,24 @@ export const schoolVS=`
     uv=vec2(coord.y,coord.z+2.);
     if(code>3.5)kind=404;
   }
+  if(kind==920){
+    // Cord displacement grows from zero at the twelve fixed hooks.
+    // Impulses travel down the braid, then lose energy to the loose hem.
+    float hang=uv.y*uv.y;
+    if(P.x*gameBall.z>0.){
+      float a=max(0.,courtTime.z-1.42-.086*uv.y);
+      float b=max(0.,a-1.05);
+      float swing=sin(10.*a)*exp(-2.401*a)-.48*sin(10.*b)*exp(-2.61*b);
+      P.y+=.212*hang*swing;
+      P.z+=.083*hang*swing*swing;
+      P.x-=.113*gameBall.z*hang*swing;
+    }
+    kind=20;
+  }
   if(kind==402){
     // One bench catches in the last notch, then reseats itself with
     // the two impacts in the otherwise empty away bank.
-    float t=clamp(gameBall.w-3.98,0.,.72);
+    float t=clamp(courtTime.x-3.98,0.,.72);
     float knock=sin(36.*t)*exp(-12.*t);
     float dt=max(.0,t-.198);
     float aftershock=sin(43.*dt)*exp(-17.*dt);
@@ -218,7 +232,7 @@ export const schoolVS=`
     uv=mod(coord.yz,vec2(131072.,262144.));
   }
   if(kind==66||kind==412){
-    float u=clamp((gameBall.w-.52)/3.2,0.,1.);
+    float u=clamp((courtTime.x-.52)/3.2,0.,1.);
     float travel=-4.8*gameBall.z*u*(2.-u);
     float phase=travel/.12,cs=cos(phase),sn=sin(phase);
     mat2 roll=mat2(cs,-sn,sn,cs);
@@ -432,7 +446,7 @@ export const schoolFS=`
     float falloff=smoothstep(.33,.979,1.-facing);
     c*=1.-.319*falloff*polish;
     // Occlusion follows the rolling ball.
-    float ut=clamp((gameBall.w-.52)/3.2,0.,1.);
+    float ut=clamp((courtTime.x-.52)/3.2,0.,1.);
     vec2 delta=local.xy-vec2(gameBall.x-4.8*gameBall.z*ut*(2.-ut),gameBall.y);
     float shadow=dot(delta,delta);
     c*=1.-.697*exp(-93.*shadow)-.281*exp(-23.*shadow);
@@ -515,7 +529,7 @@ export const schoolFS=`
   }else if(kind==66){
     // The panel print and the valve are fixed to the material, so the
     // grain, double piping and rubber insert all rotate with the cover.
-    float ut=clamp((gameBall.w-.52)/3.2,0.,1.);
+    float ut=clamp((courtTime.x-.52)/3.2,0.,1.);
     float spin=40.*gameBall.z*ut*(2.-ut);
     vec3 panelDir=n;
     panelDir.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*n.xz;
@@ -921,7 +935,12 @@ export const schoolFS=`
     float coverage=max(fwidth(grid.x),fwidth(grid.y));
     float dotFill=1.-smoothstep(.261,.416,r);
     dotFill=mix(dotFill,.374,smoothstep(.193,.956,coverage));
-    int mask=int(mix(L.r,L.g,step(5.38,gameBall.w))+.5);
+    int mask=int(mix(L.r,L.g,step(5.38,courtTime.x))+.5);
+    // A sticking seconds relay counts twice. All cartridges light
+    // together for a bench test, then the original time returns.
+    float fault=courtTime.y;
+    if(fault>=1.14&&fault<3.53&&L.r!=L.g)mask=fault<2.14?int(L.g+.5):109;
+    if(fault>=3.53&&fault<4.19)mask=fault<3.91?127:0;
     int bit=0;
     if(cell.y==6.)bit=1;
     if(cell.y==3.)bit=64;

@@ -37,8 +37,8 @@ export function itinerary(seed,first,choose,controls={}){
   const names=Object.keys(routes),start=choose||openingRooms[first]
   let theme=names.find(k=>routes[k].includes(start))||(start==='laundry'?'service':'office')
   if(start==='overflow')theme='service'
-  if(start==='promenade')theme='hotel'
-  if(start==='classrooms')theme='school'
+  if(start==='bowling'||start==='promenade')theme='hotel'
+  if(start==='glasshouse'||start==='classrooms')theme='school'
   if(start==='cinema')theme='dispatch'
   if(start==='showroom'||start==='enfilade')theme='house'
   if(start==='cloakroom'||start==='banquet')theme='hotel'
@@ -52,6 +52,8 @@ export function itinerary(seed,first,choose,controls={}){
   // Reproducible hero sequences. Quiet passage and choice points stay
   // on the same side of each change in architecture.
   let initial=start==='lobby'?['lobby','shutter','cubicles','witness','below']:
+    start==='glasshouse'?['glasshouse','gallery','library']:
+    start==='bowling'?['bowling','promenade','cinema']:
     start==='laundry'?['laundry','dogleg','laundry','narrow','laundry']:
     start==='overflow'?['overflow','gallery','showroom','house']:
     start==='cinema'?['cinema','gallery','hotel']:
@@ -107,9 +109,11 @@ export function itinerary(seed,first,choose,controls={}){
       if(variant()<.68)wing.splice(1,0,'banquet')
     }
     if(theme==='hotel'&&variant()<.56)wing.splice(1,0,variant()<.52?'mall':'promenade')
+    if(theme==='hotel'&&variant()<.54)wing.splice(1,0,'bowling')
     if(theme==='school'&&dice()<.37)wing.splice(2,1)
     if(theme==='school'&&variant()<.56)wing.splice(1,0,'library')
     if(theme==='school'&&variant()<.67)wing.unshift('classrooms')
+    if(theme==='school'&&variant()<.51)wing.push('glasshouse')
     if(theme==='service'&&dice()<.36)wing.shift()
     if(theme==='service'&&variant()<.728)wing.splice(1,0,'overflow')
     if(theme==='house'&&dice()<.61)wing.pop()

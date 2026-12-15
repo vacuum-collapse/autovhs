@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {build} from './dist/build.js'
 import {plan} from './dist/plan.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {surveyDolly} from './dist/survey.js'
 import {opening} from './dist/opening.js'
 import {profileKeys} from './dist/profile.js'
@@ -92,6 +92,8 @@ function check(seed,entry,value,material){
   const {first,choose}=opening(new URLSearchParams({seed,start:'survey'}),{})
   assert.equal(choose,'survey')
   const controls=value==null?{}:Object.fromEntries(profileKeys.map(k=>[k,value]))
+  // This checks the three deliberate stops. A forced flight skips them.
+  controls.panic=0
   if(material)controls.material=material
   const prev=plan({id:first-1,seed})
   const args={id:first,seed,entry:entry??prev.exit,choose,controls}

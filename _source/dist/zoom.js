@@ -3,9 +3,9 @@ import {random} from './plan.js'
 // The director chooses where to look. A different, tape-long decision
 // controls the rocker. Keep this stream separate from posture, gait and
 // route choices so a manual lens setting cannot change a single footfall.
-const evidence=new Set(['messages','dateDue','develop','lotNumber','pickup','miniature','boxOffice','camera','prediction','extension','claim','counterpart','directory'])
-const reading=new Set(['ticket','call','ascent','duplicate','swingCard','board','flatAlbum','readingLight','dispatch','tag','awayCup','recognise','surveillance','bookDrop','halfDay','classCopy','classAbacus','classNumber'])
-const incidental=new Set(['walk','choosePath','listen','shy','arch','water','flatPassing','flatGate','inspection','seeking','precinct','enfilade','poolLine','gallery','oldBay','lantern','skywalk'])
+const evidence=new Set(['bathNumber','palmGlass','scoreFault','emptyNet','pinsetter','moonFlower','onAir','messages','dateDue','develop','lotNumber','pickup','miniature','boxOffice','camera','prediction','extension','claim','counterpart','directory'])
+const reading=new Set(['lastFrame','ramp','ticket','call','ascent','duplicate','swingCard','board','flatAlbum','readingLight','dispatch','tag','awayCup','recognise','surveillance','bookDrop','halfDay','classCopy','classAbacus','classNumber'])
+const incidental=new Set(['irrigation','houseBall','walk','choosePath','listen','shy','arch','water','flatPassing','flatGate','inspection','seeking','precinct','enfilade','poolLine','gallery','oldBay','lantern','skywalk'])
 export function operatorLens(seed,emit,override){
   const r=random(seed^0x9aca113)
   let amount,openAt=0,priorityAt=0,started=0,live=false,taken=false,last=0,scale=1,previous=0

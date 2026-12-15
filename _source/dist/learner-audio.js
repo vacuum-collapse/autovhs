@@ -1,3 +1,4 @@
+import {tagPosition,paneHit} from './bath-tag.js'
 import {bathTimes} from './learner-story.js'
 
 // The children's baths. Stop order, floor and even which side of the
@@ -32,8 +33,9 @@ export function learnerCues(room,splash){
     }
     if(stop.type==='water'||stop.type==='poolReturn'){
       const second=stop.type==='poolReturn'
-      out.push({...cue,x:key.x,y:key.y,z:key.z,kind:second?'keyReturn':'bathKey',at:mark+(second?.398:.106),
-        span:second?2.36:3.47,variant:variant^0x5a151fd3,level:second?.84:.68,
+      const origin=tagPosition(c,0,second)
+      out.push({...cue,...origin,pane:second||stop.submerged,kind:second?'keyReturn':'bathKey',at:mark+(second?.398:.106),
+        span:3.47,variant:variant^0x5a151fd3,level:second?.84:.68,
         depth:key.d,waterPath:true,waterClock:!second})
     }else if(stop.type==='poolLock'){
       for(let i=0;i<bank.count;i++){
@@ -60,9 +62,7 @@ export function learnerMotion(s,c,age){
     return {x,y,z:z-(z-surface)*a*a}
   }
   if(s.kind==='keyReturn'||s.kind==='bathKey'){
-    const {x,y,z}=c.key
-    const u=s.kind==='keyReturn'?.65*move(t,.398,2.51):move(t,.116,1.738)*move(t,3.369,1.74)
-    return {x,y,z:z+u*(surface-.038-z)}
+    return tagPosition(c,t,s.kind==='keyReturn')
   }
 }
 
@@ -176,14 +176,12 @@ function waterDrive(q,n,rate,impulse,wave,rand){
     for(const delta of [.067,.142,.294])
       air.push(bubble(tail+delta,1.64+2.42*rand(),.097+.056*rand(),.021,rate,rand))
   }else{
-    // One tag on a loose steel ring. The contact around 3.37 seconds
-    // belongs to the first fall only. The return never reaches a stop.
     strike(impulse,rate,rand,.005,.58,.019,.78)
     strike(impulse,rate,rand,.049,.26,.012,.97)
-    if(!repeat){
-      strike(impulse,rate,rand,3.369-start,.94,.037,.39)
-      strike(impulse,rate,rand,3.389-start,.41,.018,.82)
-      strike(impulse,rate,rand,3.453-start,.23,.014,.61)
+    if(q.pane){
+      strike(impulse,rate,rand,paneHit-start,.98,.037,.39)
+      strike(impulse,rate,rand,paneHit+.019-start,.42,.018,.82)
+      strike(impulse,rate,rand,paneHit+Math.PI/8.8-start,.38,.014,.61)
     }
     for(let i=0;i<(repeat?9:17);i++){
       const t=.051+rand()**1.67*(repeat?2.01:1.59)

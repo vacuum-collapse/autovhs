@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import {build} from './dist/build.js'
 import {lotBuffers} from './dist/lot-stream.js'
+import {routeBuffers} from './dist/flight-path.js'
 import {opening} from './dist/opening.js'
 
 const count=Number(process.argv[2]||20),seed=Number(process.argv[3]||2592),start=process.argv[4]||'school'
@@ -104,7 +105,7 @@ class Worker{
     assert(room.id>=Math.max(0,first-1)&&room.id<=lastId+1,'unexpected forward gap')
     delivered.add(room.id)
     lastId=Math.max(lastId,room.id)
-    const raw=[room.v.buffer,room.i.buffer,room.banks.buffer,room.runs.buffer,...lotBuffers(room.lots)]
+    const raw=[room.v.buffer,room.i.buffer,room.banks.buffer,room.runs.buffer,...lotBuffers(room.lots),...routeBuffers(room)]
     const data=structuredClone(room,{transfer:raw})
     assert(raw.every(b=>!b.byteLength),'worker retained payload')
     const refs=[data.v,data.i,data.banks].map(a=>new WeakRef(a.buffer))

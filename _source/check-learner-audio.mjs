@@ -6,7 +6,7 @@ import {poolCeiling} from './dist/pool-plan.js'
 import {footSurface,roomField} from './dist/field.js'
 import {transmission,reflections} from './dist/acoustic.js'
 
-const params='panic=0&drift=1&zoom=1'
+const params='sequence=full&panic=0&drift=1&zoom=1'
 const near=(x,y)=>assert(Math.abs(x-y)<1e-5,`${x} vs ${y}`)
 const db=(wave,at,span)=>{
   const region=wave.subarray(Math.floor(at*24000),Math.floor((at+span)*24000))
@@ -64,10 +64,15 @@ for(const seed of [31,18,16,0,3571908897,6,8,17,20,22,23,26,28,33,34]){
       doors++
     }
     if(z.kind==='keyReturn'||z.kind==='bathKey'){
-      const high=movingMechanism(z,c,z.mark+(z.waterClock?1.739:2.6))
-      const end=movingMechanism(z,c,z.mark+3.4)
-      if(z.waterClock){near(high.z,.004);near(end.z,c.key.z)}
-      else{near(high.z,end.z);near(end.z,c.key.z+.65*(.004-c.key.z))}
+      const at=t=>movingMechanism(z,c,z.mark+t)
+      if(z.pane){
+        near(Math.abs(at(2.62).x-g.edge),.061)
+        assert(Math.abs(at(2.76).x-g.edge)>.088)
+        near(Math.abs(at(2.62+Math.PI/8.8).x-g.edge),.061)
+        assert(Math.abs(at(4).z-g.gz-1.31)<.012)
+        assert(at(6).z>at(4).z)
+      }else assert(at(1.82).z>-.05)
+      near(at(11).z,-.034)
     }
     if(z.kind==='tapStem'){near(z.x,c.tap.x+.564*c.tap.nx);near(z.y,c.tap.y);near(z.z,.836)}
     if(z.kind==='tapStream'){

@@ -12,7 +12,7 @@ import {opening} from './dist/opening.js'
 import {readControls} from './dist/profile.js'
 import {itinerary} from './dist/itinerary.js'
 import {cuePosition,sectionSpec} from './dist/cue.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 
 const {min,max,abs,hypot,sin,cos}=Math
 const proof=readFileSync('dist/print-registre.webp')

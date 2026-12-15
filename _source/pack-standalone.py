@@ -62,7 +62,7 @@ pages={p.stem[6:]:image_url(p) for p in sorted(src.glob('print-*.webp'))}
 player=bundle('main')+source('main')
 player=player.replace("new Worker(new URL('./build.js',import.meta.url),{type:'module'})","new Worker(offlineURL)")
 player=player.replace("im.src='./map'+i+'.webp'","im.src=offlineArt[i]")
-player=player.replace("im.src='./print-'+key+'.webp'","im.src=offlinePages[key]")
+player=player.replace("const src='./print-'+key+'.webp'","const src=offlinePages[key]")
 player="'use strict';\nconst offlineBuilder="+json.dumps(worker)+";\nconst offlineURL=URL.createObjectURL(new Blob([offlineBuilder],{type:'text/javascript'}));\nconst offlineArt="+json.dumps(maps)+";\nconst offlinePages="+json.dumps(pages)+";\n"+player
 assert 'import.meta' not in player and '</script' not in player
 html=(src/'index.html').read_text()

@@ -1,3 +1,5 @@
+import {tagPosition} from './bath-tag.js'
+import {staging,stageBuffers,shaderTables} from './staging.js'
 import {wheatFinish,napSample,broadloomFinish} from './paper.js'
 import {classVS,classFS} from './class-skin.js'
 import {rasterGain} from './enfilade-tube.js'
@@ -56,6 +58,9 @@ import {slingVS,shopFS} from './linen-shop.js'
 import {laundryShader} from './laundry.js'
 import {sortingShader,sortingMotion} from './post-finish.js'
 import {hotelFS} from './hotel.js'
+import {venueTimes} from './venue.js'
+import {glasshouseVS,glasshouseFS} from './glasshouse.js'
+import {bowlingVS,bowlingFS} from './bowling.js'
 import {schoolFS,schoolVS} from './school.js'
 import {poolVS,poolFS,poolWaterFS} from './pool-surfaces.js'
 import {atriumShader} from './atrium.js'
@@ -67,11 +72,11 @@ layout(location=2) in vec2 textCoord;
 layout(location=5) in float material;
 layout(location=3) in vec3 energy;
 layout(location=4) in vec4 banks;
-uniform vec4 power,gameBall,tuckedChair;
+uniform vec4 power,gameBall,tuckedChair,bathTag;
 uniform float encounter,seconds;
 uniform vec2 hatchSlide;
 uniform vec3 story;
-uniform vec3 splash;
+uniform vec3 splash,courtTime;
 uniform vec3 eye,rt,up,forward;
 uniform vec2 lens,jitter;
 uniform float offset,phaseY,mirrorZ;
@@ -171,6 +176,12 @@ void main(){
 #ifdef NTW_AV
   ${mediaVS}
 #endif
+#ifdef NTW_GLASSHOUSE
+  ${glasshouseVS}
+#endif
+#ifdef NTW_BOWLING
+  ${bowlingVS}
+#endif
 #ifdef NTW_GYM
   ${schoolVS}
 #endif
@@ -249,7 +260,7 @@ uniform vec3 tones[6],bulbSize[6];
 uniform float seconds,exposure,blackout,encounter;
 uniform vec3 eye,rt,up,forward;
 uniform vec2 lens;
-uniform vec4 shade,rampEvent,gameBall;
+uniform vec4 shade,rampEvent,gameBall,imprint;
 uniform sampler2D bedMap,bedDepth;
 uniform bool bath;
 uniform float underTime;
@@ -257,7 +268,7 @@ uniform vec3 story;
 uniform vec4 guest,finishBand,upkeep;
 uniform vec4 wallDye,railDye,floorDye;
 uniform vec3 stock;
-uniform vec3 splash;
+uniform vec3 splash,courtTime;
 out vec4 outColor;
 float line(float v,float w){
   // Integrate a stripe over the footprint. A subpixel stripe must lose
@@ -719,6 +730,16 @@ void main(){
       if(encounter>2.66&&encounter<2.82)signal=.065+rf*.43;
       if(encounter>=2.82)signal=.01+.018*rf;
     }
+    if(story.z<-.5&&story.x>=0.){
+      // A sequence of failed channel changes before the receiver
+      // locks onto the room. One last burst eats the returning picture.
+      float a=story.x;
+      float burst=min(min(abs(a-.04),abs(a-.71)),min(abs(a-1.56),abs(a-3.68)));
+      float vlock=abs(fract(uv.y+1.23*a)-.5);
+      signal+=.337*(1.-smoothstep(.0,.121,vlock))*(1.-smoothstep(1.48,1.81,a));
+      signal=mix(signal,.047+.83*rf,1.-smoothstep(.047,.23,burst));
+      if(a>3.74)signal*=1.-smoothstep(3.74,4.06,a);
+    }
     if(story.z==1.&&t>14.45&&t<14.77)signal=rf;
     if(story.z==1.&&t>=14.77&&t<29.)signal=.013+.026*dirt.r;
     vec2 sampleUV=vec2(626.,530.)/1254.+k*vec2(.788,-.622);
@@ -854,6 +875,12 @@ void main(){
 #ifdef NTW_OVERFLOW
   ${overflowFS}
 #endif
+#ifdef NTW_GLASSHOUSE
+  ${glasshouseFS}
+#endif
+#ifdef NTW_BOWLING
+  ${bowlingFS}
+#endif
 #ifdef NTW_PRINT
   ${pressShader}
 #endif
@@ -888,6 +915,15 @@ void main(){
     float stepTime=seconds*10.9;
     float x=(q.x-.49-.30*sin((seconds-13.84)*1.61))*1.13;
     float y=(q.y-.448)*.94-.004*cos(2.*stepTime);
+    if(signalShadow.x>0.){
+      // A person who only exists on the recording walks towards the
+      // tripod. Enlarge the angular size as the distance falls.
+      float a=signalShadow.x;
+      float approach=smoothstep(.86,3.78,a);
+      float distanceScale=mix(1.26,.237,approach);
+      x=(q.x-.501-.18*(1.-approach)-.014*sin(stepTime*.52))*distanceScale;
+      y=(q.y-.437)*distanceScale-.004*cos(2.*stepTime);
+    }
     x-=.017*y+.004*sin(y*31.);
     float a=length(vec2(x-.009,(y-.09)*.802))-.013;
     float b=length(vec2(x-.065*y,(y-.031)*.39))-.022;
@@ -898,7 +934,7 @@ void main(){
     float legs=max(min(thigh,calf),abs(y+.058)-.055);
     float arms=max(abs(x+.019-.16*y+.014*sin(stepTime)*smoothstep(.0,.08,.063-y))-.006,abs(y-.022)-.046);
     float sh=1.-smoothstep(-.003,.009,min(min(a,b),min(legs,arms)));
-    float glimpse=smoothstep(.243,.38,q.x)*(1.-smoothstep(.543,.666,q.x));
+    float glimpse=signalShadow.x>0.?1.:smoothstep(.243,.38,q.x)*(1.-smoothstep(.543,.666,q.x));
     irradiance*=1.-sh*.962*signalShadow.z*glimpse;
   }
   // Light from the service passage catches an incomplete shadow between
@@ -928,6 +964,36 @@ void main(){
     }else if(dy>0.&&dy<1.32&&P.z<.016){
       float v=length(vec2(x+.1*dy,dy*.26));
       irradiance*=1.-.56*shade.z*(1.-smoothstep(.026,.31,v));
+    }
+  }
+  if(imprint.w>0.&&imprint.w<22.&&!bath&&abs(P.z)<.027&&n.z>.97){
+    // Shoe treads are in world metres. Successive left and right wet
+    // prints darken the actual flooring, then lose the film of water.
+    vec2 d=P.xy-imprint.xy;
+    vec2 dir=vec2(sin(imprint.z),cos(imprint.z));
+    float stepNo=floor(dot(d,dir)/.574+.5);
+    float age=imprint.w-.627-.661*stepNo;
+    if(stepNo>=0.&&stepNo<5.&&age>=0.){
+      float foot=mod(stepNo,2.)*2.-1.;
+      vec2 p=vec2(foot*dot(d,vec2(dir.y,-dir.x))-.106,dot(d,dir)-.574*stepNo);
+      p.x-=.113*p.y;
+      vec2 grain=tex(wear,P.xy*5.87).rb;
+      p+=.009*(grain-.5);
+      float toe=length((p-vec2(-.007,.086))/vec2(.054,.064));
+      float ball=length((p-vec2(.0,.036))/vec2(.062,.066));
+      float arch=length((p-vec2(.031,-.018))/vec2(.021,.069));
+      float heel=length((p-vec2(-.008,-.099))/vec2(.047,.054));
+      float tread=min(min(toe,ball),min(arch,heel));
+      float mark=1.-smoothstep(.814,1.104,tread+.291*(grain.x-.5));
+      float bars=abs(fract(41.*(p.y+.52*abs(p.x)))-.5);
+      float rib=mix(.4,1.,smoothstep(.03,.16,bars+fwidth(p.y)*7.));
+      float wet=mark*rib*smoothstep(.0,.107,age)*(1.-smoothstep(10.,17.,age));
+      wet*=clamp(.739+grain.y*.673,.0,1.);
+      c*=1.-.973*wet;
+      // The wet edge catches the light. The centre of the print must
+      // remain legible on a patterned floor after tape transfer.
+      spec*=1.-.841*wet;
+      spec+=vec3(.057,.062,.067)*wet*smoothstep(.721,1.05,tread)*(1.-smoothstep(1.,9.,age));
     }
   }
   if(bath&&(kind<790||kind>809)){
@@ -1062,6 +1128,7 @@ export function createView(canvas,film=readFilm()){
     }
   }
   function finishProgram(obj){
+    tables?.drop(obj)
     const p=obj.id
     if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
       const message=obj.shaders.map(s=>gl.getShaderInfoLog(s)).filter(Boolean).join('\n')
@@ -1083,18 +1150,45 @@ export function createView(canvas,film=readFilm()){
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
   const amount=aniso?Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
   const completed=gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR
+  const stage=typeof WebGL2RenderingContext!=='undefined'&&typeof setTimeout==='function'&&typeof gl.fenceSync==='function'?staging(gl):null
+  const tables=stage&&!completed?shaderTables(gl,p=>{if(p.users!==0)finishProgram(p)}):null
   const startup=[]
   let priming=true
-  function program(a,b,late=false){
+  function program(a,b,late=false,background=false){
     const p=gl.createProgram(),obj=Object.create(inactive)
     obj.id=p;obj.shaders=[]
-    for(const [kind,text] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){
+    function attach(kind,text){
       const s=gl.createShader(kind)
       gl.shaderSource(s,text);gl.compileShader(s)
       gl.attachShader(p,s);obj.shaders.push(s)
     }
-    // Reading compile status immediately serialises CPU and GPU. Submit
-    // both stages together and defer status until the first visible frame.
+    // Leave room for a picture between two large sources. Nothing
+    // calls useProgram or reads a uniform on an unsubmitted program.
+    if(background&&stage){
+      function* submit(){
+        for(const [kind,text] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){
+          if(obj.retired)return
+          attach(kind,text)
+          yield
+        }
+        if(obj.retired)return
+        gl.linkProgram(p)
+        if(!completed){
+          // Without parallel status polling some drivers defer linking
+          // until a synchronous query. Submit a validation command now.
+          // Its result depends on draw state, so only LINK_STATUS is
+          // authoritative. Never bind this room over the active one.
+          gl.validateProgram(p)
+          gl.flush()
+          tables.add(obj)
+        }
+        obj.pending=null
+      }
+      obj.pending=stage(submit())
+      return obj
+    }
+    attach(gl.VERTEX_SHADER,a)
+    attach(gl.FRAGMENT_SHADER,b)
     gl.linkProgram(p)
     if(late)return obj
     if(!priming)return finishProgram(obj)
@@ -1123,7 +1217,7 @@ export function createView(canvas,film=readFilm()){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]))
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
   let mw,mh
-  const ink=press(gl,aniso,dummy,amount)
+  const ink=press(gl,aniso,dummy,amount,stage)
   const maps=['wallpaper','carpet','ceiling','wear','patina','plaster','crt','diffuser','glyphAtlas','brocade']
   const unitFor=i=>i===8?15:i>=4?i+4:i
   const vertexFor=finishSource(vs),fragmentFor=finishSource(fs)
@@ -1138,11 +1232,11 @@ export function createView(canvas,film=readFilm()){
   const fullShader=prefs.get('shader')==='full'
   let glossLevel=1
   let main=null
-  function preparePaint(mask){
+  function preparePaint(mask,background){
     const key=fullShader||mask==null?-1:mask
     let brush=byMask.get(key)
     if(!brush){
-      brush=program(vertexFor(key),fragmentFor(key),true)
+      brush=program(vertexFor(key),fragmentFor(key),true,background)
       brush.users=0
     }else byMask.delete(key)
     byMask.set(key,brush)
@@ -1150,6 +1244,8 @@ export function createView(canvas,film=readFilm()){
     // Some combinations of borrowed finishes are rare. Retain the hot
     // combinations between visits but bound the cache on a long tape.
     if(byMask.size>12)for(const [id,p] of byMask)if(!p.users){
+      p.retired=true
+      tables?.drop(p)
       if(p.shaders)for(const s of p.shaders)gl.deleteShader(s)
       gl.deleteProgram(p.id);byMask.delete(id);break
     }
@@ -1283,16 +1379,18 @@ export function createView(canvas,film=readFilm()){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   }
   let instanceBrush
-  function materials(room,after){
-    const brush=preparePaint(room.finishes)
-    const paper=hasPrinting(room.finishes)?ink.acquire(room.kind,after):null
+  function materials(room,after,background){
+    const brush=preparePaint(room.finishes,background)
+    const paper=hasPrinting(room.finishes)?ink.acquire(room.kind,after,background):null
     let lotPage,tubePage
     if(room.lots?.count){
-      instanceBrush??=lotProgram((a,b)=>program(a,b,true))
-      lotPage=room.kind==='overflow'?paper:room.lots.printed?ink.acquire('overflow',after):null
-      if(room.lots.tubes)tubePage=ink.acquire('tube',after)
+      instanceBrush??=lotProgram((a,b)=>program(a,b,true,background))
+      lotPage=room.kind==='overflow'?paper:room.lots.printed?ink.acquire('overflow',after,background):null
+      if(room.lots.tubes)tubePage=ink.acquire('tube',after,background)
     }
-    const ready=tubePage||lotPage&&lotPage!==paper?Promise.all([paper?.ready,lotPage?.ready,tubePage?.ready]):paper?.ready
+    const pending=room.lots?.count&&instanceBrush?.pending
+    const ready=brush.pending||pending||tubePage||lotPage&&lotPage!==paper?
+      Promise.all([brush.pending,pending,paper?.ready,lotPage?.ready,tubePage?.ready]):paper?.ready
     function release(){
       tubePage?.drop()
       if(lotPage!==paper)lotPage?.drop()
@@ -1301,25 +1399,32 @@ export function createView(canvas,film=readFilm()){
     }
     return {brush,paper,lotPage,tubePage,ready,release}
   }
-  function forecast(note,after){
-    const ticket=materials(note,after)
+  function forecast(note,after,background){
+    const ticket=materials(note,after,background)
     // An unused sheet is optional. Only the final upload reports a
     // missing print to the transport if the room still needs it.
     ticket.ready?.catch(()=>{})
     return ticket.release
   }
   function collect(brush){
-    if(completed&&brush?.shaders&&gl.getProgramParameter(brush.id,completed))finishProgram(brush)
+    if(completed&&brush?.shaders&&!brush.pending&&gl.getProgramParameter(brush.id,completed))finishProgram(brush)
   }
-  function upload(room,after){
-    const {brush,paper,lotPage,tubePage,ready,release}=materials(room,after)
-    // Read a finished table away from the first draw. Older browsers
-    // retain the first-use path without querying a busy compiler.
-    collect(brush)
+  function upload(room,after,background=false){
+    const sliced=background&&stage
+    const parts=[]
+    let live=true
+    function fill(target,buffer,array,usage=gl.STATIC_DRAW){
+      gl.bindBuffer(target,buffer)
+      if(sliced)parts.push([buffer,array,usage])
+      else gl.bufferData(target,array,usage)
+    }
+    const {brush,paper,lotPage,tubePage,ready,release}=materials(room,after,background)
+    // Read a finished table away from the first draw.
+    if(!sliced)collect(brush)
     const vao=gl.createVertexArray();gl.bindVertexArray(vao)
     const v=gl.createBuffer(),i=gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,room.v,gl.STATIC_DRAW)
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,room.i,gl.STATIC_DRAW)
+    fill(gl.ARRAY_BUFFER,v,room.v)
+    fill(gl.ELEMENT_ARRAY_BUFFER,i,room.i)
     const packed=room.packed,stride=packed?32:48
     const attribute=(slot,size,type,offset,unit=false)=>{
       gl.enableVertexAttribArray(slot)
@@ -1331,22 +1436,36 @@ export function createView(canvas,film=readFilm()){
     attribute(3,3,packed?gl.HALF_FLOAT:gl.FLOAT,packed?24:36)
     attribute(5,1,packed?gl.HALF_FLOAT:gl.FLOAT,packed?30:24)
     const weights=gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER,weights)
-    gl.bufferData(gl.ARRAY_BUFFER,room.banks,gl.STATIC_DRAW)
+    fill(gl.ARRAY_BUFFER,weights,room.banks)
     gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,4,0)
     gl.bindVertexArray(null)
     const step=room.i.BYTES_PER_ELEMENT,indexType=step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
     const waxed=reflectiveFloor(room,specification(room).stock)
     let lots,recording
     if(room.lots?.count){
-      collect(instanceBrush)
-      lots=lotUpload(gl,instanceBrush,room.lots)
+      if(!sliced)collect(instanceBrush)
+      lots=lotUpload(gl,instanceBrush,room.lots,fill)
       recording=room.lots.recording
       delete room.lots
     }
     room.mesh={vao,step,indexType,brush,waxed,paper,lots,lotPage,tubePage,recording,runs:room.runs,count:room.opaque,water:room.waterCount,decals:room.i.length-room.opaque-room.waterCount,
-      free(){release();lots?.free();gl.deleteVertexArray(vao);gl.deleteBuffer(v);gl.deleteBuffer(i);gl.deleteBuffer(weights)}}
+      free(){live=false;release();lots?.free();gl.deleteVertexArray(vao);gl.deleteBuffer(v);gl.deleteBuffer(i);gl.deleteBuffer(weights)}}
     delete room.runs;delete room.v;delete room.i;delete room.banks
+    if(sliced){
+      function* transfer(){
+        try{yield* stageBuffers(gl,parts,()=>live&&!gl.isContextLost())}
+        finally{parts.length=0}
+        // A forecast can finish transferring before the shader has
+        // linked. Check offscreen, never wait synchronously in a draw.
+        if(completed)for(const p of [brush,lots&&instanceBrush]){
+          while(live&&p?.shaders&&!gl.isContextLost()){
+            collect(p)
+            if(p.shaders)yield 'pending'
+          }
+        }
+      }
+      return Promise.all([ready,stage(transfer())])
+    }
     return ready
   }
   function drawRoom(mesh,planes,x,y,z,mirror,mirrorZ,screen){
@@ -1415,6 +1534,7 @@ export function createView(canvas,film=readFilm()){
     // no new exposure to develop, but the default framebuffer still needs filling.
     const clean=document.body.classList.contains('clean')
     if(!clean&&!refresh&&tape.repeated(t,w,h))return
+    tables?.beforeFrame()
     const previous=prior
     const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch),e=Math.sin(roll),f=Math.cos(roll)
     const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
@@ -1451,13 +1571,17 @@ export function createView(canvas,film=readFilm()){
         gl.uniform3f(main.rt,dy/h,-dx/h,0);gl.uniform3f(main.up,-dx*dz/(h*d),-dy*dz/(h*d),h/d)
         gl.uniform2f(main.lens,feedView.lesson?.974:1.52,feedView.lesson?1.299:2.027)
       }
-      gl.uniform3f(main.signalShadow,0,3.8,receiver.id===0&&t<14.77?Math.min(1,Math.max(0,(t-12.91)*2.7)):0)
+      const signal=receiver.signalTime==null?-1:t-receiver.signalTime
+      if(signal>(camera?.622:1.886)&&signal<3.81)gl.uniform3f(main.signalShadow,signal,camera?camera.y+.29:-1,
+        Math.min(1,(signal-.622)*3.11,(3.81-signal)*7.4))
+      else gl.uniform3f(main.signalShadow,0,3.8,receiver.id===0&&t<14.77?Math.min(1,Math.max(0,(t-12.91)*2.7)):0)
       gl.uniform1f(main.exposure,camera?1.54:1.04);gl.uniform1f(main.seconds,t)
       gl.uniform1f(main.offset,0);gl.uniform1f(main.phaseY,feed.phaseY)
       gl.uniform1f(main.blackout,0);gl.uniform4f(main.power,1,1,1,1)
       gl.uniform1i(main.bath,0);gl.uniform1f(main.encounter,-1);gl.uniform1f(main.underTime,0)
       gl.uniform4f(main.gameBall,0,0,0,-1);gl.uniform4f(main.rampEvent,0,0,0,-1)
       gl.uniform4f(main.shade,0,0,0,0)
+      gl.uniform4f(main.imprint,0,0,0,-1)
       gl.uniform4f(main.guest,0,0,0,0);gl.uniform3f(main.story,-1,-1,0);gl.uniform3f(main.splash,0,0,-1)
       gl.uniform3f(main.contact,0,0,-1)
       gl.uniform4fv(main.tuckedChair,camera&&feed.custom?.tuckedChair||[0,0,0,0])
@@ -1505,6 +1629,12 @@ export function createView(canvas,film=readFilm()){
     const study=frame.kind==='pool'?learnerLens(frame,rooms,planes):
       frame.kind==='school'?schoolLens(frame,rooms,planes):null
     const visible=surfaces.filter(r=>shutter.inShot(r)&&(!study||study.eligible(r)))
+    // If the driver has stayed busy, gather the remaining visible
+    // tables together before submitting the first room's geometry.
+    for(const {mesh} of visible){
+      if(mesh.brush.shaders)finishProgram(mesh.brush)
+      if(mesh.lots&&instanceBrush.shaders)finishProgram(instanceBrush)
+    }
     const [mirrorZ,coat]=reflectionPlan(surfaces,y,glossLevel,frame)
     const coatAmount=study?.buried?0:coat
     const margin=2*Math.max(Math.abs(shift[0]),Math.abs(shift[1]))
@@ -1541,6 +1671,9 @@ export function createView(canvas,film=readFilm()){
       gl.uniform1f(main.offset,r.offset);gl.uniform1f(main.phaseY,r.phaseY)
       gl.uniform1f(main.encounter,age)
       gl.uniform1i(main.bath,r.kind==='pool'?1:0)
+      const print=r.imprint
+      if(print)gl.uniform4f(main.imprint,print.x,print.y+r.offset,print.z,t-print.t)
+      else gl.uniform4f(main.imprint,0,0,0,-1)
       if(current)gl.uniform4fv(main.power,power)
       else gl.uniform4f(main.power,1,1,1,1)
       const door=info?.doorB
@@ -1553,10 +1686,29 @@ export function createView(canvas,film=readFilm()){
       else if(info?.focal)gl.uniform3f(main.story,info.wrongWay?1:0,-1,lift?2:3)
       else if(info?.type==='laundry')gl.uniform3f(main.story,info.source[0],info.source[1],info.visit||0)
       else if(info?.type==='house')gl.uniform3f(main.story,-1,-1,info.answer?.triggerAt==null?-1:t-info.answer.triggerAt)
-      else gl.uniform3f(main.story,current?frame.ringTime:-1,water?info.sign:current?frame.screenTime:played?3:-1,r.id===0?1:info?.cctv?-1:0)
+      else if(r.kind==='assembly')gl.uniform3f(main.story,r.signalTime==null?-1:t-r.signalTime,
+        current?frame.screenTime:played?3:-1,info.cctv?-1:0)
+      else gl.uniform3f(main.story,current?frame.ringTime:-1,current?frame.screenTime:played?3:-1,r.id===0?1:0)
+      if(info?.type==='school'){
+        // A medal, a visitor at the nets and the basketball have
+        // independent clocks. A skipped roll leaves its shadow in place.
+        const action=info.courtAction,elapsed=action?t-action.t:-1
+        gl.uniform3f(main.courtTime,action?.kind==='gym'?elapsed:-1,
+          action?.kind==='scoreFault'?elapsed:-1,action?.kind==='emptyNet'?elapsed:-1)
+      }
+      if(info?.learner){
+        // A later encounter can reset the room clock while the key
+        // is still in view. Keep the actual time of the last release.
+        const repeat=info.returnTime!=null
+        const began=info.returnTime??info.keyTime
+        const elapsed=began==null?-1:t-began
+        const key=tagPosition(info,elapsed,repeat)
+        gl.uniform4f(main.bathTag,key.x,key.y+r.offset,key.z,key.swing)
+      }
       gl.uniform3f(main.splash,water?.x??0,(water?.y??0)+r.offset,current?frame.waterTime:played&&water?37.64:-1)
       gl.uniform3f(main.contact,frame.contactX||0,frame.contactY||0,r.kind==='concourse'?(current?frame.screenTime:played?99:-1):current?frame.touch:-1)
-      if(info?.type==='overflow')gl.uniform4f(main.gameBall,info.batchSeed&65535,info.batchSeed>>>16,info.bulbTone,info.turn)
+      if(info?.venueCues)gl.uniform4f(main.gameBall,...venueTimes(info,t),info.sign)
+      else if(info?.type==='overflow')gl.uniform4f(main.gameBall,info.batchSeed&65535,info.batchSeed>>>16,info.bulbTone,info.turn)
       else if(info?.type==='promenade'){
         const bus=info.courts.find(t=>t.feature==='lastBus')
         if(bus)gl.uniform4f(main.gameBall,bus.x,bus.y+r.offset,Math.round(bus.facing*32/Math.PI)*Math.PI/32,age-bus.mark)
@@ -1581,7 +1733,6 @@ export function createView(canvas,film=readFilm()){
           if(r.mesh.tubePage){
             gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,r.mesh.tubePage.texture||dummy)
           }
-          if(instanceBrush.shaders)finishProgram(instanceBrush)
           r.mesh.lots.draw(shot,{grid:r.custom?.grid||[r.entry,0,3.2],planes,offset:r.offset,jitter:shift,zoom,
             reflected:mirrored?mirrorZ:-1,level:2**(2.6*(p.lighting-.5)),
             upkeep:[p.cleanliness,p.age,p.wear,p.ornament],
@@ -1647,6 +1798,7 @@ export function createView(canvas,film=readFilm()){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     }else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
     tape.expose(w,h,frame,shot,previous)
+    tables?.afterFrame()
   }
   return {ready,sizeAt,resize,render,upload,forecast,warm:ink.warm}
 }

@@ -39,6 +39,8 @@ export function footSurface(room,f){
   if(kind==='cloakroom')return 'stone'
   if(kind==='salon')return c?.landings&&f?.y>=c.landings.start&&f.y<=c.landings.end?'stone':'oak'
   if(kind==='municipal')return ['stone','tile','oak','resin','linoleum'][c?.floorIndex??0]
+  if(kind==='glasshouse')return 'tile'
+  if(kind==='bowling')return f&&f.x*c.sign> -5.46?'oak':'carpet'
   if(kind==='survey')return p?.material==='wood'?'oak':p?.material==='tile'?'tile':'carpet'
   if(c||!room.id||kind==='below')return
   const {stock}=specification(room)
@@ -58,14 +60,20 @@ function survey(r){
   for(const l of r.emitters||r.lights||[]){
     // Small spills of light from screens, daylight and desk lamps
     // are not fluorescent ballasts.
-    const highBay=l.practical&&(kind==='overflow'&&l.z>=4.5||kind==='school'&&Math.abs(l.z-6.37)<.02||kind==='showroom'&&l.w===.754)
+    const highBay=l.practical&&(kind==='bowling'&&l.w===.97||kind==='overflow'&&l.z>=4.5||kind==='school'&&Math.abs(l.z-6.37)<.02||kind==='showroom'&&l.w===.754)
     // A pendant above a sunken road can be below the main datum.
     const lowBay=l.practical&&(kind==='sorting'&&(l.w===.62||l.h===.62||l.h===.591)||kind==='ramp'&&l.w===.53)
     if(!l.energy||l.type==='dead'||!highBay&&!lowBay&&l.practical&&(l.w<.39||l.z<1.92||l.w>.75))continue
     lights.push({x:l.x,y:l.y,z:l.z??2.72,energy:Math.sqrt(l.energy),
       bank:l.practical?-1:l.circuit??Math.floor(l.y/4.8)%4,id})
   }
-  if(kind==='promenade'&&c){
+  if(kind==='bowling'&&c){
+    for(let i=0;i<7;i+=2)air(18.61*c.sign,8.1+3.3*i,.91,.86,153,.81)
+  }else if(kind==='glasshouse'&&c){
+    // Fine, diffuse rain on the panes, with a much closer filter pump.
+    for(let y=7.5;y<36;y+=6)for(const dir of [-1,1])air(dir*5.96,y,5.63,1.04,1690,.013,1.57)
+    air(2.93,21,.39,.883,202,.728)
+  }else if(kind==='promenade'&&c){
     marketField(c,id,air,lights)
   }else if(kind==='mall'&&c){
     mallField(c,id,air,lights)

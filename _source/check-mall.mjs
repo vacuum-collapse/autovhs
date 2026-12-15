@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {plan,at} from './dist/plan.js'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {build} from './dist/build.js'
 import {mallHeight,mallCeiling,mallRise} from './dist/mall.js'
 import {reflectiveFloor,reflectionPlan} from './dist/varnish.js'
@@ -89,6 +89,7 @@ function setup(seed,controls,mesh){
     for(let n=0;n<opaque;n+=3){
       const m=v[i[n]*12+6]
       assert.ok(m!==329&&m!==71&&m!==15,'glass in opaque pass '+m)
+      if(m===331)assert.ok(v[i[n]*12+7]<=1.5,'handrail uses photo strip shadow')
     }
     // Trace the emulsion around its spindle all the way to the end of
     // the drive cycle. It must leave the slit before turning downwards.

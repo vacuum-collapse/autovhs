@@ -25,12 +25,15 @@ The trigger uses the same tape time as bookmarks. Pausing pauses the operator. C
 
 Every 51.4 to 68.2 second stretch has its own clock for fatigue and quick glances. A fall or an attempt to hide already in progress takes precedence. In each section a second path samples usable clearance at intervals of at most 14.3 cm. Walls, fitted shelves, furniture, turns, thresholds, changes of level and equipment each limit the offset. Rooms without an audited margin keep their ordinary route. The debris solver protects the area swept between both paths.
 
+The feet change lines gradually with distance traveled. Changing pace while stationary leaves the feet planted. Where two doors are slightly offset, the operator takes a continuous forward curve between them. The lens leads a bend by part of a stride. The operator can turn for an inspection and slows down to face the way ahead before resuming the run. Manual camera control remains free.
+
 Each push has a real contact point 1.07 to 1.39 m above the floor on a solid wall face. The camera checks the landing point, rolls and recoils. No hand is drawn over the footage. The impact, sleeve and breath are heard on the microphone. The [sound notes](AUDIO.md) explain the separate material responses.
 
-A stop that moves an obstructing door or reverses the route has to finish. Other inspections, radio calls to stop and look, and zooms can be left behind. The director discards a missed callback with the missed phone. A school page can still be heard in passing. The operator takes shorter steps on steep slopes and brakes before a turn. A stumble over a lead preserves the lateral position of the fall.
+A stop that moves an obstructing door or reverses the route has to finish. Other inspections, radio calls to stop and look, and zooms can be left behind. Missing the phone cancels its callback. Missing the ball or the first release of a floating locker tag also cancels the follow-up. A school page can still be heard in passing. The operator takes shorter steps on steep slopes and brakes before a turn. A stumble over a lead preserves the lateral position of the fall.
 
 ## Checks
 
+* `node check-stride.mjs` measures the direction of actual travel against the camera on ordinary and forced runs. `node check-route-worker.mjs` compares the transferred floor surveys with a saved take.
 * `node check-panic.mjs` measures cadence and line clearance, checks the impact points against real faces, and compares an interrupted walk with irregular display timing and three bookmarks.
 * `node check-flight-clearance.mjs` walks the opening catalogue, including interruptions at the phone, pool, miniature office, door releases and split levels.
 * `node check-run-audio.mjs` checks material choice, stereo contact position and the timing of the operator's breath.

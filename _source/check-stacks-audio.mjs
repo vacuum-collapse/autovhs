@@ -3,7 +3,7 @@ import {bench} from './art/audio/bench.mjs'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
 import {plan} from './dist/plan.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {libraryCeiling} from './dist/library.js'
 import {archivePane,archivePath} from './dist/stacks-audio.js'
 import {mechanicalCues,movingMechanism,mechanism} from './dist/mechanics.js'
@@ -110,7 +110,7 @@ for(const [seed,branch] of fixtures){
 assert(cold>0&&turns===6&&still===6)
 for(const name of ['oak','resin','carpet','glass','concrete','tile','stone'])assert(surfaces.has(name))
 for(const [seed,mute] of [[0,false],[11,true],[4,false]]){
-  const {room,step,clips,clock,steady}=bench('library',seed)
+  const {room,step,clips,clock,steady}=bench('library',seed,'sequence=full')
   let active=true
   for(let i=0;i<134*72;i++){
     const f=step(active)

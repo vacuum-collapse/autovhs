@@ -3,7 +3,7 @@ import {silverPlan} from './dist/silver.js'
 import {plan} from './dist/plan.js'
 import {itinerary} from './dist/itinerary.js'
 import {opening} from './dist/opening.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 
 function camera(frame,aspect=4/3){
   const {x,y,z,roll,yaw,pitch,zoom}=frame

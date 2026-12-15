@@ -341,6 +341,22 @@ export const portableFS=`
       tear=smoothstep(.002,.021,lip)*smoothstep(.6,.747,age);
       pearl=smoothstep(-.001,.009,lip)*(1.-smoothstep(.009,.027,lip))*bend;
     }
+    // A bad join jumps a whole frame and drags the perforations into
+    // the aperture. The next strip has been spliced in emulsion out.
+    float splice=story.x;
+    float seam=0.,holes=0.;
+    if(splice>=0.){
+      float feed=smoothstep(.27,1.93,splice);
+      float jump=floor(feed*54.)/54.;
+      float frameLine=projected.y+3.*jump;
+      seam=1.-smoothstep(.013,.029,abs(fract(frameLine+.5)-.5));
+      projected.y=fract(frameLine);
+      float slip=.142*sin(3.14159*feed)+.021*sin(field*6.121)*(1.-feed);
+      projected.x-=slip;
+      holes=(1.-smoothstep(.013,.022,abs(projected.x+.032)))*
+        (1.-smoothstep(.208,.269,abs(fract(frameLine*7.)-.5)));
+      if(splice>=1.918)projected.x=1.-projected.x;
+    }
     vec3 reel=texture(monitorMap,clamp(projected,.003,.997)).rgb;
     float lum=dot(reel,vec3(.31,.59,.10));
     float off=1.-1.16*dot(k,k);
@@ -348,6 +364,14 @@ export const portableFS=`
     float track=line(uv.x-.798+.00068*sin(field*3.),.00068);
     vec3 photo=vec3(1.,.945,.794)*(.069+lum*lum*1.76)
       *(1.+.11*weave+.18*step(.997,dust)-.184*track);
+    if(splice>=0.){
+      float reversal=smoothstep(1.89,1.979,splice);
+      vec3 negative=vec3(.714,.871,.941)*max(.029,.912-lum*1.52);
+      photo=mix(photo,negative,reversal);
+      photo*=smoothstep(-.002,.005,projected.x)*(1.-.88*seam);
+      photo+=vec3(.914,.878,.717)*holes;
+      photo*=1.-smoothstep(3.519,3.729,splice-.102*uv.y);
+    }
     photo*=1.-.327*bend;
     photo=mix(photo,photo*vec3(1.223,.583,.222)+vec3(.156,.036,.012),amber);
     photo=mix(photo,vec3(.047,.021,.013),charred);

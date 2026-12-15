@@ -394,6 +394,190 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
     hiss(delay+.014,240,97,.489*v,.397,p)
   }
   switch(kind){
+    case 'wetSteps':
+      for(let i=0;i<5;i++){
+        const a=.627+.661*i
+        hiss(a,293,124,.41,.243)
+        hiss(a+.092,2963,1184,.148,.204)
+        ping(a+.127,717,1629,.019,.174)
+      }
+      break
+    case 'palmGlass':
+      ping(.068,71,77,.093,1.27,0,.173)
+      for(const a of [1.209,3.17]){
+        hiss(a,240,86,.584,.47)
+        ping(a,171,91,.208,.26)
+        ping(a+.021,612,549,.052,.728)
+        hiss(a+.55,3167,977,.15,.961,0,.42,3.4)
+      }
+      ping(3.92,776,311,.039,1.297,0,.284)
+      break
+    case 'irrigation':
+      metal(.12,.27,0)
+      for(let i=0;i<4;i++){
+        const a=.43+i*.58,p=(i-1.5)*.24
+        ping(a,461,296,.039,.146,p)
+        hiss(a,1986+i*278,1380,.173,2.24,p,.23,.7)
+        hiss(a+1.23,2430,3180,.128,2.1,p,.34,.64)
+        hiss(a+2.56,807,481,.135,.667,p,.034)
+      }
+      break
+    case 'moonFlower':
+      for(let i=0;i<3;i++){
+        const a=.69+i*.83
+        hiss(a,261,923,.169,.453,0,.056)
+        ping(a+.06,509-i*36,1013-i*89,.027,.369)
+        hiss(a+.38,2620,1825,.078,1.98,0,.39,.69)
+      }
+      // A third, much lower note remains after the surface settles.
+      ping(3.21,196,196,.036,2.66,0,.38)
+      ping(3.51,293,293,.017,2.48,0,.55)
+      break
+    case 'ventilator':
+      metal(.18,.67,0)
+      for(let i=0;i<11;i++)metal(.36+.077*i,.176,0)
+      ping(.84,31,93,.105,4.14,0,.723)
+      for(let i=0;i<8;i++){
+        const a=.89+.56*i,u=Math.min(1,i*.34)
+        hiss(a,254+97*u,321+161*u,.258+.119*u,1.87,0,.276,.84)
+        ping(a,52+19*u,58+15*u,.056,1.51,0,.34)
+      }
+      break
+    case 'houseBall':
+      metal(.11,.33,0)
+      ping(.17,68,124,.086,.79,0,.24)
+      hiss(.74,237,387,.56,1.31,0,.14)
+      for(const [a,v] of [[1.99,1],[2.25,.25],[2.51,.1]]){
+        ping(a,545,371,.13*v,.13)
+        ping(a,147,111,.29*v,.19)
+        hiss(a,2930,643,.67*v,.073,0,.002)
+      }
+      break
+    case 'pinsetter':
+      for(const a of [.06,.61,1.34,2.14,2.72,3.38,4.23,4.93,5.51])metal(a,a===4.23?1:.62,0)
+      for(const a of [.12,2.16,3.62]){
+        ping(a,73,109,.129,1.71,0,.22)
+        hiss(a,473,299,.516,1.48,0,.139)
+      }
+      for(let i=0;i<8;i++)ping(4.23+i*.016,uni(331,516),309,.058,.163)
+      break
+    case 'lastFrame':
+      for(let i=0;i<10;i++){
+        const a=.34+i/3.44
+        hiss(a,2238,377,.093,.094)
+        ping(a,771,684,.024,.081)
+      }
+      ping(3.21,989,989,.048,.734)
+      ping(3.29,1319,1317,.031,.93)
+      break
+    case 'scoreFault':
+      for(const a of [1.14,2.14,3.53,3.91,4.19])metal(a,.168,0)
+      for(const f of [119,238,357])ping(3.53,f,f*.982,9/f,.362,0,.025)
+      break
+    case 'emptyNet':
+      for(const [a,v] of [[1.42,1],[2.47,.53]]){
+        ping(a,473,455,.054*v,.67)
+        ping(a+.016,1102,1004,.017*v,.46)
+        hiss(a+.049,3210,870,.246*v,.31,0,.064)
+        hiss(a+.17,621,301,.21*v,.21)
+      }
+      break
+    case 'shortWhistle':
+      for(const a of [0,.38]){
+        ping(a,1729,1920,.022,.23,0,.061)
+        ping(a,1824,1969,.014,.28,0,.074)
+        hiss(a,2778,1600,.119,.28,0,.053,6)
+      }
+      break
+    case 'soleAnswer':
+    case 'heelPair':
+    case 'answerKnock':
+      for(const a of kind==='answerKnock'?[0,.21]:[.052,.517,1.083]){
+        hiss(a,352,94,.47,.21)
+        ping(a+.006,124,71,.071,.168)
+        if(kind==='soleAnswer')ping(a+.104,809,1253,.033,.146,0,.02)
+        if(kind==='answerKnock')ping(a,509,448,.033,.169)
+      }
+      break
+    case 'cableBrake':
+    case 'motorCut':{
+      const f=kind==='cableBrake'?74:48
+      for(const k of [1,2,4])ping(.024,k*f*2.7,k*f*.55,.116/k,1.616,0,.169)
+      hiss(.12,589,154,.294,1.56,0,.17)
+      metal(1.71,.69,-.04)
+      break
+    }
+    case 'channelHunt':
+    case 'badSplice':
+      for(const a of kind==='badSplice'?[0,.132,.264,.396,.528,.66,1.92,3.58]:[.04,.71,1.56,3.68]){
+        hiss(a,2811,717,.276,kind==='badSplice'?.067:.247)
+        ping(a,311,159,.043,.114)
+        if(kind==='channelHunt')ping(a+.13,1128,1101,.023,.24)
+      }
+      break
+    case 'glassRing':
+    case 'roomKeys':
+    case 'gateTone':
+      for(const a of kind==='roomKeys'?[.08,.157,.226,.88,1.003]:[.04,.613]){
+        const f=kind==='roomKeys'?uni(1482,2493):kind==='glassRing'?(a<.2?1175:1201):(a<.2?554:415)
+        const tail=kind==='roomKeys'?.274:1.04
+        ping(a,f,f*.998,.037,tail,0,kind==='gateTone'?.041:.004)
+        ping(a+.011,f*2.19,f*2.18,.011,tail*.58)
+      }
+      break
+    case 'busyLine':
+      for(const a of [0,.62,1.24,1.86]){
+        for(const f of [425,481])ping(a,f,f,.022,.26)
+        hiss(a,1601,1123,.032,.271)
+      }
+      break
+    case 'wheelSkip':
+    case 'chainSet':
+      for(let i=0;i<8;i++){
+        const a=i*.141+i*i*.021
+        if(kind==='chainSet')metal(a,.19+.016*i,.02*i)
+        else{
+          hiss(a,534,110,.31,.162,i*.065)
+          ping(a,127,81,.047,.13)
+          if(!(i%3))ping(a+.07,594,686,.018,.17)
+        }
+      }
+      break
+    case 'wetSlap':
+    case 'pipeKnock':
+      for(const a of [.04,.511,1.768]){
+        if(kind==='pipeKnock')metal(a,.49,.06)
+        else{
+          hiss(a,2661,378,.37,.352,.09,.019)
+          for(let k=0;k<8;k++)ping(a+.034*k,uni(314,901),1177,.013,.067)
+        }
+      }
+      break
+    case 'chairFeet':
+    case 'seatSpring':
+      hiss(.016,402,193,.47,.529,0,.087)
+      ping(.146,kind==='seatSpring'?584:277,132,.072,.417,0,.031)
+      metal(.594,.37,-.06)
+      if(kind==='seatSpring')ping(.63,423,548,.03,.58)
+      break
+    case 'pageTurn':
+    case 'paperFeed':
+      for(const a of kind==='pageTurn'?[.13,.53,1.74]:[.05,.29,.54,.79,1.04]){
+        hiss(a,1397,4197,.15,.28,0,.057)
+        hiss(a+.14,1278,611,.17,.109)
+        if(kind==='paperFeed')ping(a,293,276,.037,.177)
+      }
+      break
+    case 'chalkSnap':
+      ping(.031,1831,2118,.02,.557,0,.113)
+      hiss(.055,2900,1763,.139,.53,0,.108)
+      for(const a of [.67,1.19,1.37,1.46])ping(a,1121,863,.034,.063)
+      break
+    case 'boltDrop':
+      metal(.021,.66,.03)
+      hiss(.81,1367,304,.37,.19)
+      metal(1.02,.37,.04)
+      break
     case 'returnLatch':
       hiss(0,1734,418,.214,.103,0,.002)
       ping(.004,421,268,.068,.182)
@@ -945,6 +1129,14 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       hiss(2.44,4407,871,.35,.85,.05,.043)
       metal(3.28,1.19,-.04)
       metal(3.43,.34,.08)
+      for(let j=0;j<4;j++){
+        const a=2.731+j*.483,p=-.33+j*.14
+        hiss(a,277,113,.294,.219,p)
+        hiss(a+.094,1304,531,.094,.174,p)
+      }
+      metal(4.36,.27,.11)
+      ping(4.41,58,87,.064,.911,0,.142)
+      for(const a of [5.36,5.633])metal(a,.51,a<5.52?-.13:.13)
       break
     case 'atrium':
       ping(.027,61,97,.083,3.21,.04,.31)

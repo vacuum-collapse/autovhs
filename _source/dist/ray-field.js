@@ -6,6 +6,9 @@ import {officeDyes} from './dyes.js'
 // Transmissive panes, lamp faces and packed shader controls also stay out.
 const exclude=new Uint8Array(1024)
 for(const m of [
+  // Floating tag, moving racks, ball, scoring displays, glass, water, petals,
+  // spray, louvers, fan and the animated basketball net.
+  796,797,798,799,901,902,903,905,906,907,910,912,914,915,916,917,920,
   81,839,844,848,849,850,
   648,649,650,652,653,654,655,658,659,
   748,

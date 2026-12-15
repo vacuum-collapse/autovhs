@@ -4,6 +4,8 @@ A tape starts on 17 October 1996 at 11:47 pm. Click the sound control or use **M
 
 The generation controls take effect on **Start tape**. Changing the VHS and framing switches previews them on the current paused frame. **Copy link** includes the selected seed, first room, approach and settings. Select **Now** to bookmark a moment in the first ten minutes. The offline edition copies a query string without your local path. Append that to a copy of the HTML file's address.
 
+[Alternate takes](TAKES.md) covers the bowling alley, glasshouse, school, baths, screening room and parking ramp. It also explains how to replay an optional encounter.
+
 ## 01 · After school
 
 * [The gym entrance](https://vacuum-collapse.github.io/autovhs/?start=school&seed=2592&at=17&clean&paused) opens on the wired glass, hydraulic closer and lettering. Press Space to step onto the court. To hear the full announcement, start [in the locker corridor](https://vacuum-collapse.github.io/autovhs/?start=school&seed=2592) and enable sound.

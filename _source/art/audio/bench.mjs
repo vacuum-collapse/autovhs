@@ -73,7 +73,7 @@ export function bench(start,seed,params=''){
   const walk=walker(seed,(type,d)=>{
     if(type==='route')routes.push(d)
     if(recording)a.event(type,d)
-  },first)
+  },first,false,undefined,controls.sequence)
   function step(on=true,dt=1/72){
     if(recording!==on)a.active(recording=on)
     if(on)clock.currentTime+=dt

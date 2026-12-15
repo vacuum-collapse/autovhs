@@ -51,7 +51,7 @@ film.onError=()=>{
 }
 filmStatus()
 const nextSection=itinerary(seed,first,choose,controls)
-const walk=walker(seed,(type,d)=>{if(enabled&&!seeking)audio?.event(type,d)},first,shuffle||query.has('approach'))
+const walk=walker(seed,(type,d)=>{if(enabled&&!seeking)audio?.event(type,d)},first,shuffle||query.has('approach'),undefined,controls.sequence)
 // A bookmark replays the operator, including exposure and incidents.
 // Generate meshes only around the final position, and keep the live
 // room objects so door state and the operator's visit history survive.
@@ -122,8 +122,8 @@ function cueTape(){
 }
 function boot(){
   stream=tapeStream({rooms,first,requestRoom,change:cueTape,fail,
-    forecast:(note,priority)=>view.forecast(note,priority||assetsReady?null:view.ready),
-    upload:(data,priority)=>view.upload(data,priority||assetsReady?null:view.ready),
+    forecast:(note,priority)=>view.forecast(note,priority||assetsReady?null:view.ready,!priority),
+    upload:(data,priority)=>view.upload(data,priority||assetsReady?null:view.ready,!priority),
     createWorker:claimBuilder})
   // Fetch the worker and bake the opening while the driver links the
   // transport shaders. A slow print on an unseen floor never gates play.

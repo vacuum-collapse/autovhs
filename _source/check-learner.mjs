@@ -1,3 +1,4 @@
+import {tagPosition} from './dist/bath-tag.js'
 // Real route, real mesh, light plan parity and emergency detours. The
 // standing cylinder follows the operator down both flights. Looking up
 // through the observation light must still hit the lane from above it.
@@ -7,7 +8,7 @@ import {opening} from './dist/opening.js'
 import {sectionSpec} from './dist/cue.js'
 import {readControls} from './dist/profile.js'
 import {lightPlan} from './dist/fittings.js'
-import {walker} from './dist/walker.js'
+import {walker} from './test-choreography.mjs'
 import {build} from './dist/build.js'
 import {at} from './dist/plan.js'
 import {ticksPerSecond} from './dist/transport.js'
@@ -98,15 +99,9 @@ function sweep(mesh,c,ray){
 }
 function keyVisible(f,c,ray,seed){
   const echo=f.action==='poolReturn',sec=echo?f.encounter-1200:f.waterTime
-  const stop=echo?2.611:1.689
-  if(Math.abs(sec-stop)>=.00691)return
-  const clamp=x=>max(0,min(1,x))
-  const ease=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
-  const u=echo?.651*ease(.398,2.51,sec):ease(.09,1.72,sec)*(1-ease(1.72,3.37,sec))
-  const p=c.key
-  const x=p.x+c.sign*.147*u*Math.sin(sec*2.612)
-  const y=p.y+.091*u*Math.sin(sec*3.411)+.109*u
-  const z=p.z+(p.d-.328)*u+(echo?.027*Math.sin(3.52*sec)*u:.017*Math.sin(11*sec)*u)
+  const stop=c.key.upper&&!echo?1.82:3.74
+  if(Math.abs(sec-stop)>=.00695)return
+  const {x,y,z}=tagPosition(c,sec,echo)
   const origin=[f.x,f.y,f.z],target=[x,y,z]
   const dot=(Math.sin(f.yaw)*Math.cos(f.pitch)*(x-f.x)+Math.cos(f.yaw)*Math.cos(f.pitch)*(y-f.y)+Math.sin(f.pitch)*(z-f.z))/
     hypot(x-f.x,y-f.y,z-f.z)

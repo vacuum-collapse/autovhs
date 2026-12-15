@@ -4,7 +4,7 @@ import {classicRooms,openingRooms,random} from './plan.js'
 // start at the first free slot in the endless route, after the concourse.
 const chapters=['lobby','door','phone','hide','jump','hotel','projection',
   'narrow','pool','arches','stairs','plant','gates']
-export const entrances=[...chapters,'promenade','overflow','cinema','extension','showroom','banquet','cloakroom','survey','salon','enfilade','municipal','library','mall','classrooms','school','atrium','ramp','security','sorting','laundry','house','bathroom','forks',...classicRooms.filter(k=>!openingRooms.includes(k))]
+export const entrances=[...chapters,'promenade','overflow','cinema','extension','showroom','banquet','cloakroom','survey','salon','enfilade','municipal','library','mall','classrooms','school','atrium','ramp','security','sorting','laundry','house','bathroom','forks','bowling','glasshouse',...classicRooms.filter(k=>!openingRooms.includes(k))]
 const historyKey='ntw.openings.4'
 
 // Some browsers block session storage for local files. The history
@@ -41,7 +41,7 @@ function draw(tab,seed){
   if(!choices.length)choices=left
   if(!state){
     // Put the viewer near an architectural reveal on their first visit.
-    choices=['overflow','showroom','survey','municipal','salon','library','mall','school','atrium','ramp','security','sorting','pool','stairs','house','forks','bathroom','hotel']
+    choices=['glasshouse','bowling','overflow','showroom','survey','municipal','salon','library','mall','school','atrium','ramp','security','sorting','pool','stairs','house','forks','bathroom','hotel']
   }
   const name=choices[Math.floor(r()*choices.length)]
   saveDeck(tab,{left:left.filter(k=>k!==name),last:name})

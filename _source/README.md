@@ -1,13 +1,17 @@
 # No Through Way
 [New reels, bookmarks and settings](REELS.md) · [GitHub Pages and offline builds](PUBLISHING.md)
 
-A continuous first-person walk filmed on a fictional handheld camcorder, starting at 11:47 pm on 17 October 1996. On each refresh a fresh seed changes the route, sounds and encounters. The opening cycles through 45 starting areas in a shuffled order in the same tab. The First room menu groups related openings under Office maze, Records rooms, Service levels and Cubicles & phones. A link always identifies the individual opening. The operator starts on a clear approach to the first encounter.
+A continuous first-person walk filmed on a fictional handheld camcorder, starting at 11:47 pm on 17 October 1996. On each refresh a fresh seed changes the route, sounds and encounters. The opening cycles through 47 starting areas in a shuffled order in the same tab. The First room menu groups related openings under Office maze, Records rooms, Service levels and Cubicles & phones. A link always identifies the individual opening. The operator starts on a clear approach to the first encounter.
 
 ## Playback
 Serve the `dist` directory as static files. For a local preview run `python3 -m http.server 8362 --bind 127.0.0.1 --directory dist` and open [the local site](http://127.0.0.1:8362/). Use a browser with WebGL 2, ES module workers and Web Audio. No package installation or compilation is needed.
 
 Sound starts after the viewer selects **Enable sound** or presses **M**. **Space** pauses or resumes. Press **S** for Tape settings, presets, bookmarks and seed links. **F** toggles fullscreen on supported browsers. Drag to look around and release to return to the operator's gaze. To hold the frame still, pause first. Drag, open **S**, press **Now** and copy the link to save the angle too. [Playback and streaming](STARTUP.md) covers loading and camera controls. The experience contains brief light flickers and simulated camera falls. Reduced-motion mode softens camera movement and removes cable trips. Hidden tabs pause.
 
+
+## Alternate takes
+
+Use **S** to select a location and the die next to the seed to roll another take. Under **Shops and leisure** look for the bowling alley and the glasshouse. See the [field notes](TAKES.md) for precise cues, including the empty basketball net and the two different views into the pool.
 
 ## Panic runs
 Occasionally the walk turns into a run for about a minute. Listen for a sleeve brushing the microphone, then watch the camera bank as the operator pushes off a wall. Most discoveries go unexamined. The operator still opens obstructing doors and slows for short steps. Under **S**, Panic runs controls the frequency. Use `?panic=0` to turn these runs off, `?panic=1` to begin one at five seconds or `?runAt=25.15` to choose the first onset. See [running and recovery](FLIGHT.md) for precise timings and tests.

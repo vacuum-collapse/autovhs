@@ -5,15 +5,13 @@
 import {at,classicRooms,clamp,random} from './plan.js'
 const {abs,floor,hypot,max,min}=Math
 const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t))
+const allowanceFor=room=>room.custom?.walkMargin??(classicRooms.includes(room.kind)?1.06:0)
 const widths={chair:.42,desk:.953,cart:.571,monitor:.582,files:.65,
   copier:.91,fan:.41,lockers:.843,boxes:.83,dolly:.716,sideboard:.99,door:1.04}
 
-export function lateralRoom(room,x,y,rx,ry,limit,r=.514){
-  if(!(limit>0))return 0
+function lateralRoom(room,x,y,rx,ry,limit,r){
   const u=rx||1e-10,v=ry||1e-10
-  const walls=room.custom?.walkBlocks
-  for(let i=0,end=room.walls.length+(walls?.length||0);i<end;i++){
-    const a=i<room.walls.length?room.walls[i]:walls[i-room.walls.length]
+  for(const a of room.walls){
     if(a.z>1.92||a.Z<.056)continue
     const x0=(a.x-r-x)/u,x1=(a.X+r-x)/u,y0=(a.y-r-y)/v,y1=(a.Y+r-y)/v
     const start=max(min(x0,x1),min(y0,y1),0)
@@ -30,15 +28,60 @@ export function lateralRoom(room,x,y,rx,ry,limit,r=.514){
   return limit
 }
 
+// The path is sampled in order. A small moving window amortizes the
+// survey of a long arcade over many strides. Every segment it rejects
+// is beyond the full lateral reach plus the shoulder clearance.
+export function aisleClearance(room,reach,margin=.514){
+  const blocks=room.custom?.walkBlocks
+  const walls=blocks?room.walls.concat(blocks):room.walls
+  const sample={walls:[],props:room.props}
+  const radius=2.4,span=radius+reach+margin+.001
+  let cx=Infinity,cy=Infinity
+  return (x,y,rx,ry,cap)=>{
+    if(!(cap>0))return [0,0]
+    if(abs(x-cx)>radius||abs(y-cy)>radius){
+      cx=x;cy=y;sample.walls.length=0
+      for(const q of walls){
+        if(q.x>x+span||q.X<x-span||q.y>y+span||q.Y<y-span)continue
+        sample.walls.push(q)
+      }
+    }
+    return [lateralRoom(sample,x,y,-rx,-ry,cap,margin),lateralRoom(sample,x,y,rx,ry,cap,margin)]
+  }
+}
+
+// Walls and furniture are known to the builder. Survey the widest
+// possible line there. The stops depend on earlier rooms in the take
+// and can only narrow these bounds when the operator finally arrives.
+export function surveyWalk(room){
+  const {profile,length}=room,allowance=allowanceFor(room)
+  const control=profile?.drift??.8
+  if(!allowance||!control||length<3.51)return null
+  const count=Math.ceil(length/.194),ds=length/count
+  const clearance=aisleClearance(room,allowance*control)
+  const strip=new Float64Array(5*(count+1))
+  for(let i=0;i<=count;i++){
+    const s=i*ds,[x,y]=at(room,s)
+    const [xa,ya]=at(room,s-.38),[xb,yb]=at(room,s+.38)
+    const len=hypot(xb-xa,yb-ya)||1,rx=(yb-ya)/len,ry=(xa-xb)/len
+    const [a0,b0]=at(room,s-1.42),[a1,b1]=at(room,s+1.42)
+    // Inside a sharp turn there is very little space to cut the corner.
+    const gate=ease((hypot(a1-a0,b1-b0)/2.84-.841)/.154)
+    const [l,h]=clearance(x,y,rx,ry,allowance*gate*control)
+    strip.set([rx,ry,gate,l,h],i*5)
+  }
+  return strip
+}
+
 // Lateral acceleration is bounded over distance, not time. Pauses,
 // manual looks and a retreat will therefore stay on the same footpath.
 export function walkingLine(room,marks=[],mild=false){
-  const {profile,custom,length}=room
-  const allowance=custom?.walkMargin??(classicRooms.includes(room.kind)?1.06:0)
+  const {profile,length}=room,allowance=allowanceFor(room)
   const control=profile?.drift??.8
-  if(!allowance||!control||length<3.51)return null
+  const strip=room.routeData?room.routeData.walk:surveyWalk(room)
+  if(!strip||!control)return null
+  const count=strip.length/5-1,ds=length/count
   const r=random(profile.seed^0xb2c403af)
-  const count=Math.ceil(length/.194),ds=length/count
   const safe=[0,length,...marks]
   for(const q of [room.cable,room.inversion,room.branch,room.roomOdd])if(q?.s!=null)safe.push(q.s)
   let side=r()>.5?1:-1
@@ -50,18 +93,15 @@ export function walkingLine(room,marks=[],mild=false){
   const rows=[]
   let a=new Float64Array(count+1),b=new Float64Array(count+1)
   for(let i=0;i<=count;i++){
-    const s=i*ds,[x,y]=at(room,s)
+    const s=i*ds,k=5*i
     if(s>end){
       start=end;end+=4.65+7.13*r();from=to;to=target()
     }
-    const [xa,ya]=at(room,s-.38),[xb,yb]=at(room,s+.38)
-    const len=hypot(xb-xa,yb-ya)||1,rx=(yb-ya)/len,ry=(xa-xb)/len
-    const [a0,b0]=at(room,s-1.42),[a1,b1]=at(room,s+1.42)
-    // Inside a sharp turn there is very little space to cut the corner.
-    let gate=ease((hypot(a1-a0,b1-b0)/2.84-.841)/.154)
+    const rx=strip[k],ry=strip[k+1]
+    let gate=strip[k+2]
     for(const mark of safe)gate*=ease((abs(s-mark)-.764)/2.21)
     const cap=allowance*gate*control*(mild?.69:1)
-    const l=lateralRoom(room,x,y,-rx,-ry,cap),h=lateralRoom(room,x,y,rx,ry,cap)
+    const l=min(strip[k+3],cap),h=min(strip[k+4],cap)
     const desired=from+(to-from)*ease((s-start)/(end-start))
     // A close wall or loaded cabinet leaves more room on the other
     // side. This changes the line without starting a separate event.
