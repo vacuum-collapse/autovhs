@@ -1,5 +1,6 @@
 import {plan,random,clamp} from './plan.js'
 import {deskLight} from './contents.js'
+import {sheetSite} from './loose-sheet.js'
 
 // Both fast cueing and the mesh worker need the same mounted sources,
 // broken fluorescent banks and practical lamps. No vertices are created
@@ -53,5 +54,7 @@ export function lightPlan(spec){
   }
   const density=clamp(1.13-Math.max(0,live.length*25/depth-25)*.008,.56,1)
   room.emitters=live
+  const sheet=sheetSite(room)
+  if(sheet)room.looseSheet=sheet
   return {room,level,density}
 }

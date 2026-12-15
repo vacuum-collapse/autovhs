@@ -25,6 +25,7 @@ import {leaseDistances,drumPost,leaseFittings} from './lease-fit.js'
 import {joinSection} from './cue.js'
 import {lightGrid,partitionCover,solidCover} from './light-grid.js'
 import {lightPlan} from './fittings.js'
+import {buildSheet} from './loose-sheet.js'
 import {signPainter} from './lettering.js'
 import {lightFeatures,recoverBounce} from './transfer.js'
 import {buildHouse} from './house.js'
@@ -651,6 +652,7 @@ function assembleSection(spec){
   leaseFittings(room,api,distance)
   recordsFixtures(room,api)
   if(room.cable)rig(room,api)
+  buildSheet(room,api)
   const special={glasshouse:buildGlasshouse,bowling:buildBowling,promenade:buildPromenade,classrooms:buildClassrooms,enfilade:buildEnfilade,overflow:buildOverflow,cinema:buildCinema,showroom:buildShowroom,banquet:buildBanquet,cloakroom:buildCloakroom,survey:buildSurvey,salon:buildSalon,municipal:buildMunicipal,mall:buildMall,library:buildLibrary,forks:buildForks,house:buildHouse,bathroom:buildBathroom,laundry:buildLaundry,sorting:buildSorting,school:buildSchool,atrium:buildAtrium,ramp:buildRamp,shutter:buildDetour,arcade:buildDetour,undercroft:buildDetour,assembly:buildPlace,cubicles:buildPlace,witness:buildWitness,pool:buildPool,concourse:buildConcourse,hotel:buildHotel,stairs:buildStairs,below:basement}
   if(special[room.kind])special[room.kind](room,api)
   buildDebris(room,api)

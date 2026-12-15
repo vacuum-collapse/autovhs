@@ -35,7 +35,18 @@ A camcorder was left running on 17 October 1996. Each new recording follows a di
 
 Press **M** to hear the recording, **Space** to pause, **S** for tape settings and **F** for fullscreen. Drag to look around. The camera moves on its own. Copy a link from settings to return to a particular moment.
 
-## Recordings
+## At the edge of the frame
+
+These six links start a few steps before something happens. Press **M** to catch the first sound. The operator may keep walking or turn too late. You can drag to follow the action yourself.
+
+- [Across the court]({base}?start=school&seed=12&panic=0&zoom=1&at=22.94)
+- [Through the jetway]({base}?start=gates&seed=6&panic=0&zoom=1&at=22.28)
+- [A wake in the second pool]({base}?start=pool&seed=10&panic=0&zoom=1&at=18.42)
+- [The late shift]({base}?start=atrium&seed=4&panic=0&zoom=1&at=11.38)
+- [A draft by the waiting chairs]({base}?start=columns&seed=15&panic=0&zoom=1&at=2.77)
+- [The lane oiler]({base}?start=bowling&seed=0&panic=0&zoom=1&at=12.37)
+
+## More recordings
 
 - [Riverside Tenpin]({base}?start=bowling&seed=1&panic=0&zoom=1)
 - [The glasshouse after closing]({base}?start=glasshouse&seed=2&panic=0&zoom=1)

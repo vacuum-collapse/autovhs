@@ -126,6 +126,24 @@ export const atriumShader=`
       return;
     }
 #ifdef NTW_ATRIUM
+    // Someone is opening up the gallery on the far side of the well.
+    // The switching runs in banks of three offices. It doubles back one
+    // floor up, leaving a single lit bay behind after the breakers fall.
+    float shift=0.,powerDown=0.;
+    if(background.w>=0.&&abs(P.y-background.y)<2.78&&(kind==70||kind==73||kind==76)){
+      float x=(floor(P.x*.46)+.5)/.46;
+      float zone=(x-background.x)*background.z;
+      float floorNo=floor((P.z+.17)/3.85);
+      if(zone> -8.7&&zone<41.3&&floorNo>=-1.&&floorNo<=1.){
+        float bank=floor((zone+8.7)/6.522);
+        float delay=floorNo==1.?7.51-.49*bank:.31+.938*bank+.71*abs(floorNo);
+        float relay=background.w-delay-.21*hash(vec2(x,floorNo));
+        float cut=background.w-9.63-.23*bank+.29*floorNo;
+        powerDown=smoothstep(.04,.37,cut);
+        shift=smoothstep(.01,.38,relay)*(1.-powerDown);
+        if(floorNo==0.&&zone>24.&&zone<=26.18)shift+=smoothstep(12.1,12.58,background.w);
+      }
+    }
     if(kind==70){
       // Precast concrete, form joints, leaching under parapets.
       vec2 cp=vec2(plane.x,P.z);
@@ -135,6 +153,8 @@ export const atriumShader=`
       float grime=smoothstep(.35,.76,streak)*(.27+.67*pow(fract(cp.y*.26+.15),3.));
       c=vec3(.713+.245*finish.g+.127*dirt.b-.212*grime-.321*gap);
       c*=.93+.166*n.z+.059*n.x;
+      // Amber spill across the deck, underside of the gallery and rail.
+      irradiance+=shift*vec3(.558,.342,.143)*(.27+.67*abs(n.z));
     }else if(kind==72){
       // Buffed composite floor with a shadow band cast by each bay upright.
       vec2 ft=local.xy*1.67;
@@ -161,11 +181,12 @@ export const atriumShader=`
         *smoothstep(.18,.22,k.y)*(1.-smoothstep(.77,.8,k.y));
       float sash=max(line(k.x-.5,.015),line(k.y-.62,.018));
       vec3 glazed=mix(vec3(.037,.053,.064),vec3(.134,.177,.177),seed*.7);
-      float lit=step(.73,seed);
+      float lit=max(step(.73,seed)*(1.-powerDown),shift);
       vec3 warm=mix(vec3(.32,.43,.423),vec3(.609,.477,.252),hash(vec2(seed,.17)));
       float blind=.78+.15*cos(k.y*94.)*(1.-smoothstep(.009,.058,fwidth(k.y)));
       glazed=mix(glazed,warm*blind*(.71+.46*k.y),lit);
       glazed+=vec3(.83,.79,.611)*line(k.y-.699+.045*v.z,.039)*lit;
+      glazed+=vec3(3.54,1.98,.528)*shift*(.82+.38*seed)*blind*(.36+k.y);
       c=mix(vec3(.247,.246,.197)*(.8+.34*finish.r),glazed*(1.-.77*sash),bay);
       c*=1.-.48*smoothstep(.51,1.,k.y);
     }else if(kind==74){
@@ -178,6 +199,7 @@ export const atriumShader=`
       c=vec3(1.+.21*frost-.896*frame);
     }else{
       c=vec3(.69+.19*finish.g+.157*dirt.b+.07*n.z-.081*n.y);
+      irradiance+=shift*vec3(.39,.21,.068);
     }
     // Diffuse roof light dies towards the bottom of the shaft.
     float air=1.-exp(-.0095*max(0.,dist-6.)-.00016*dist*dist);

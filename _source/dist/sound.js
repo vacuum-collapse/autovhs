@@ -1,4 +1,6 @@
 import {marketRain,marketFoley,marketStep} from './promenade-audio.js'
+import {oilerPosition} from './background.js'
+import {sheetPosition} from './loose-sheet.js'
 import {makeFootsteps} from './footsteps.js'
 import {roomResponse,roomDecay} from './reverb.js'
 import {makeOfficeSound,officeFoley} from './office-audio.js'
@@ -450,10 +452,10 @@ export function makeAudio(seed){
       phrase=Math.max(phrase,t+4.4)
       nextDetail=Math.max(nextDetail,t+4.83)
     }
-    const distant=!d.bath&&['choosePath','junction','arch','water','footsteps','echoBell','gym','schoolBell','ramp','vista','atrium','bleachers','dispatch'].includes(kind)
+    const distant=!d.bath&&['choosePath','junction','arch','water','washBack','divider','footsteps','echoBell','gym','schoolBell','ramp','vista','atrium','bleachers','dispatch'].includes(kind)
     const fixed=['crush','footsteps','sleeve'].includes(kind)
     const every=kind==='ring'?3:0
-    const level=d.mechanical?d.level:kind==='lastBell'?3.7:kind==='dispatch'?1.68:kind==='footsteps'?1.26:kind==='crush'?.86:['atrium','gym','ramp'].includes(kind)?1.46:1
+    const level=d.mechanical||d.background?d.level:kind==='lastBell'?3.7:kind==='dispatch'?1.68:kind==='footsteps'?1.26:kind==='crush'?.86:['atrium','gym','ramp'].includes(kind)?1.46:1
     const ear=pan((d.sign||1)*(fixed?.25:.46),distant?far:dry)
     const range=gain(level,ear),tone=filter('lowpass',kind==='dispatch'?1330:6900,page?.67:.36,range),gate=gain(1,d.storage?aisleHorn(d.kind,filter,tone):d.earpiece?poolSpeaker(filter,tone):tone)
     if(d.storage&&['lotVoice','openMic','closeMic'].includes(kind)){
@@ -464,7 +466,7 @@ export function makeAudio(seed){
     }
     if(d.market&&['directoryTone','liftBell'].includes(kind))ear.connect(gain(.37,long))
     const s={...d,id:fixed?null:d.id,ear,range,tone,gate,every,level,cycle:1,next:t+every,start:t,
-      end:t+(d.mechanical?(kind==='queueTone'?2.63:kind==='floorDrag'||kind==='lampStart'?1.84:.92):
+      end:t+(d.background?d.span:d.mechanical?(kind==='queueTone'?2.63:kind==='floorDrag'||kind==='lampStart'?1.84:.92):
         ['pinsetter','moonFlower','ventilator','irrigation','palmGlass','ramp'].includes(kind)?6.62:page&&kind!=='pageReply'?6:kind==='ring'?18:4.6)}
     playing.add(s)
     position(s,listener)
@@ -603,6 +605,9 @@ export function makeAudio(seed){
         stop(s,t,.15)
         continue
       }
+      if(s.kind==='laneOiler')s.x=oilerPosition(s.sign,t-s.start)
+      if(s.kind==='printout')[s.x,s.y]=sheetPosition(s.site,t-s.start)
+      if(s.kind==='washBack')s.y=s.from+s.travel*clamp((t-s.start-.32)/4.92,0,1)
       if(s.kind==='wetSteps'){
         s.origin??=[s.x,s.y]
         const d=.574*clamp(Math.floor((t-s.start-.266)/.661),0,4)
@@ -910,9 +915,12 @@ export function makeAudio(seed){
   // encounter clock survives both, even when no AudioContext existed.
   function joinStop(f,now){
     const type=f.action
+    const room=scene.find(r=>r.id===f.id),bg=room?.background
+    // A turn or an unrelated foreground sound doesn't own this clock.
+    if(bg?.t!=null&&f.t-bg.t<bg.span)joinRoute(bg,f.t-bg.t,now)
     if(!f.aside&&!['dispatch','delivery','board','release','extension','inside','drain',
       'surveillance','ascent','gym','ramp','atrium'].includes(type))return
-    const c=scene.find(r=>r.id===f.id)?.custom
+    const c=room?.custom
     const cue=f.aside||c?.stops?.find(q=>q.type===type&&(type!=='drain'||
       (q.device==='mirror')===!!c.ball?.y))
     if(!cue)return
@@ -933,12 +941,15 @@ export function makeAudio(seed){
       x=c.bleachers.x;y=c.bleachers.y;z=undefined
     }
     if(!(age>=0&&age<(kind==='ramp'?5.72:f.aside?5.62:4.2)))return
-    for(const s of playing)if(s.id===f.id&&s.kind===kind)return
+    joinRoute({id:f.id,kind,x,y,z,theta:cue.theta,sign:cue.sign||c?.sign||1,variant},age,now)
+  }
+  function joinRoute(d,age,now){
+    for(const s of playing)if(s.id===d.id&&s.kind===d.kind)return
     // Do not advance the score or step streams. Draw a noise offset
     // even for skipped contacts so a second mute keeps the same take.
-    const draw=random(seed^Math.imul(f.id+29,0x39183)^kind.charCodeAt(0))
+    const draw=random(seed^Math.imul(d.id+29,0x39183)^d.kind.charCodeAt(0))
     const start=now+.012
-    route({id:f.id,kind,x,y,z,theta:cue.theta,sign:cue.sign||c.sign||1,variant},start-age,{
+    route(d,start-age,{
       uni:(a,b)=>a+(b-a)*draw(),
       ring(at,...args){if(at>=start)ring(at,...args)},
       rush(at,...args){

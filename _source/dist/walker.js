@@ -1,5 +1,6 @@
 import {ground} from './levels.js'
-import {takes} from './scenarios.js'
+import {takes,fixedTake} from './scenarios.js'
+import {advanceBackground} from './background.js'
 import {motionMeter} from './shutter.js'
 import {flightClock} from './flight.js'
 import {flightLine} from './flight-path.js'
@@ -28,6 +29,7 @@ const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-
 // fill the unclaimed stretches without interrupting an encounter.
 export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
   const chooseTake=takes(seed,startId,sequence)
+  const recentBackground=new Map()
   const lens=operatorLens(seed,emit,zoomOverride),escapeClock=flightClock(seed)
   let route=strideLine(),gait=0
   let flee=false,launch=0,fastLine,carry=null,pose=null
@@ -118,7 +120,14 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
         room.custom.wrongWay=!liftSeen
         liftSeen=true
       }
-      director=decisions(room,send,mild,take)
+      director=decisions(room,send,mild,take,!fixedTake(room,seed,startId,sequence))
+      // Several different office layouts can carry the same loose
+      // printout. Leave quiet rooms between repeats, even on a seek.
+      if(room.background){
+        const key=room.background.kind
+        if(id-(recentBackground.get(key)??-Infinity)<5)room.background=undefined
+        else recentBackground.set(key,id)
+      }
       walkAt=walkingLine(room,director.marks,mild)||at
       circuit=null;power.fill(1)
       if((shuffle||room.kind==='glasshouse'||room.kind==='bowling'||room.kind==='promenade'||room.kind==='overflow'||room.kind==='mall'||room.kind==='banquet'||room.kind==='library'||room.kind==='cloakroom'||room.kind==='municipal'||room.kind==='cinema'||room.kind==='showroom'||room.kind==='survey'||room.kind==='enfilade'||room.kind==='salon'||room.kind==='atrium'||room.kind==='ramp')&&id===startId&&id!==0){
@@ -138,6 +147,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     }
     const oldYaw=yaw
     const [ox,oy]=at(room,s)
+    advanceBackground(room.background,room,ox,oy,s,t,send)
     if(flee&&!fastLine)fastLine=flightLine(room)||at
     let cue=director(s,t,flee)
     if(cue.fault)circuit={id,bank:bankOf(cue.fault),at:t,kind:'relay',sign:cue.sign}
@@ -200,6 +210,10 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       if(cue.nearby||room.sight||pit||room.id===0)look=null
       if(section>0)next=Math.max(next,t+4.53)
     }
+    // Don't start a second random head turn in the middle of a glance.
+    // Scripted sounds and anything already happening are free to overlap.
+    const wash=room.background
+    if(wash?.kind==='washBack'&&wash.listen&&wash.t!=null)next=Math.max(next,wash.t+6.84)
     if(!flee&&t>=next&&!cue.exclusive&&!trip&&s<room.length-8)begin(room,ox,oy)
     let targetSpeed=1.26+.084*cos(t*.7)+.148*sin(t*.366)+.06*sin(t*1.41),panic=0,stop=0
     let twist=0,drop=0,blink=0,blackout=0,fx=0,fy=0,focus=0,dropOut=0,hush=0,follow=false,shy=0
@@ -303,6 +317,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       targetSpeed*=room.kind==='shutter'?1.31:room.kind==='hotel'?1:1.18
       if(room.kind==='cubicles'&&cue.ringTime>=0)targetSpeed*=sCurve((cue.ringTime-.29)/.93)*.42+.37
     }
+    if(cue.pace!=null)targetSpeed*=cue.pace
     if(cue.type==='listen'&&oy>49){
       targetSpeed*=1-.56*cue.weight
       panic*=1-cue.weight
@@ -336,12 +351,21 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       targetSpeed*=galleryStair?1-.367*sCurve((Math.abs(grade)-.111)/.273):terraced?1-.367*sCurve((Math.abs(grade)-.014)/.172):room.kind==='mall'?(Math.abs(grade)>.17?.56:.97):room.kind==='promenade'||room.kind==='library'||room.kind==='cinema'?(Math.abs(grade)>.17?.73:.97):room.kind==='sorting'?(Math.abs(grade)>.1?.77:1):room.kind==='stairs'?.89:1.04
       if(!terraced)drop+=clamp(grade*.76,-.38,.19)
     }
+    let checkingWater=false
     if(!flee&&room.kind==='pool'&&!galleryStair&&!cue.type){
       // Check the water's edge from the walkway without standing still.
       const c=room.custom
       const bank=sCurve((oy-1.6)/1.8)*(1-sCurve((oy-6.1)/2.4))
       drop-=.253*bank
       twist+=.4*c.sign*bank
+      // Only a passing check of the second pool. The wave can pass
+      // behind the operator while they're watching the changing rooms.
+      if(wash?.listen&&wash.kind==='washBack'&&wash.t!=null&&!event&&!look){
+        const late=pulse(t-wash.t,1.11,wash.travel>0?6.48:4.83,1.16)
+        checkingWater=late>0
+        drop-=late*.328
+        twist-=late*.584*c.sign
+      }
     }
     if(wet)targetSpeed*=.73
     if(!flee&&room.custom?.damp&&t-shoeAt<2.1){
@@ -428,7 +452,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       drop-=(.182+.052*sCurve((t-3.1)/2.54))*pulse(t,1.6,6.8,1.51)
       feature=pulse(t,1.7,6.6,1.3)
     }else{
-      if(!flee&&!cue.nearby&&!room.custom?.stops&&(!cue.exclusive||id>0)&&t>listen&&run<.02&&!event&&!hide&&!trip&&!room.sight&&!pit){
+      if(!flee&&!checkingWater&&!cue.nearby&&!room.custom?.stops&&(!cue.exclusive||id>0)&&t>listen&&run<.02&&!event&&!hide&&!trip&&!room.sight&&!pit){
         const p=targets(room,cx,cy,heading,0,false,seen)
         if(p){
           if(p.source)seen.add(p.source)
@@ -471,7 +495,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
         }else twist*=.14
       }else twist*=.13
     }
-    if(!flee&&!cue.nearby&&room.roomOdd&&!event&&!look){
+    if(!flee&&!checkingWater&&!cue.nearby&&room.roomOdd&&!event&&!look){
       const o=room.roomOdd,distance=o.s-s
       if(distance<4.56&&distance>1.21&&reach(room,cx,cy,Math.atan2(o.x-cx,o.y-cy))>=Math.hypot(o.x-cx,o.y-cy)){
         const w=pulse(distance,1.21,4.56,1.12)

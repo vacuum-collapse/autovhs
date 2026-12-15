@@ -58,8 +58,8 @@ export function venue(room,api){
   return {block,panel,rod,label,lathe,walls,p}
 }
 
-// A firing time belongs to the actual stop. Do not start an unattended
-// machine just because a later cue fires or an earlier room is drawn.
+// Each machine runs from its own recorded start, even if the operator
+// walks past it or looks away. Nothing starts just because it is drawn.
 export function venueTimes(c,t){
   return c.venueCues.map(name=>c.started[name]==null?-1:t-c.started[name])
 }

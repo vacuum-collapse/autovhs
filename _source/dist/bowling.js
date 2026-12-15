@@ -1,6 +1,7 @@
 // Fourteen maple lanes, seven pairs of scoring terminals and shared returns.
 // Travel runs across the approaches, never along the oiled lane beds.
 import {venue} from './venue.js'
+import {oilerLane} from './background.js'
 
 const pairs=7,pitch=3.3,firstPair=8.1
 const center=i=>firstPair+i*pitch
@@ -98,11 +99,52 @@ function tenpins(g,y,live){
   for(const k of [-1,1])block(17.92,y+k*.553,.866,.06,.053,.89,steel,live?903:40)
 }
 
+// A battery-powered lane conditioner on the return pass. The body
+// spans the maple boards. The guide wheels stay inside the gutters.
+function laneOiler({block,rod}){
+  const y=oilerLane
+  const body=[.712,.603,.394],trim=[.062,.081,.087],blue=[.023,.117,.154]
+  const b=(x,v,z,w,d,h,color,r=0,m=923)=>block(x,y+v,z,w,d,h,color,m,r)
+  const axle=(x,z,v,u,r,color,m=923)=>rod([x,y+v,z],[x,y+u,z],r,color,m,12)
+  b(0,0,.057,.746,1.036,.138,blue,.028)
+  b(.005,0,.19,.729,1.012,.025,trim)
+  b(.014,0,.212,.716,1.017,.122,body,.034)
+  // Squeegee, absorbent roller and two pairs of protective bumpers.
+  axle(-.335,.061,-.502,.502,.058,[.352,.306,.203],925)
+  axle(.324,.078,-.493,.493,.075,trim,925)
+  b(-.377,0,.026,.014,1.008,.074,trim)
+  for(const s of [-1,1]){
+    b(0,.517*s,.098,.657,.029,.064,trim,.012)
+    b(.047,.366*s,.333,.31,.149,.014,blue,.006)
+    for(let i=0;i<8;i++)b(i*.033-.067,.366*s,.347,.015,.122,.003,trim)
+    for(const x of [-.224,.217]){
+      axle(x,.074,s*.468,s*.54,.072,black,925)
+      axle(x,.074,s*.54,s*.546,.038,steel)
+      b(x,.529*s,.158,.15,.046,.03,black,.009)
+    }
+    // Folding chrome handle, here clipped against the cover.
+    b(.21,.249*s,.333,.067,.038,.049,trim,.011)
+    rod([.21,y+.249*s,.368],[-.247,y+.249*s,.411],.013,steel,923)
+    b(-.349,s*.411,.245,.023,.139,.058,trim)
+    b(-.361,s*.411,.244,.007,.121,.056,gold,0,924)
+  }
+  axle(-.247,.411,-.262,.262,.015,steel)
+  axle(-.247,.411,-.14,.14,.023,trim)
+  b(.079,0,.332,.334,.376,.052,trim,.018)
+  b(.118,0,.383,.119,.292,.008,[.021,.151,.107])
+  b(-.352,0,.239,.014,.543,.056,blue)
+  b(-.366,0,.146,.039,.885,.046,rust)
+  for(let j=0;j<6;j++)b(-.045,(j-2.5)*.045,.384,.048,.033,.011,j>3?rust:body)
+  b(.278,0,.334,.065,.223,.043,black)
+  b(.278,0,.374,.064,.209,.071,gold,.013,924)
+}
+
 export function buildBowling(room,api){
   const g=venue(room,api),{block,rod,label,panel,walls}=g
   const {sign,theme,start}=room.custom
   const accent=[rust,[.019,.237,.248],[.421,.138,.047]][theme]
   const second=theme===1?rust:[.063,.192,.189]
+  laneOiler(g)
   walls([.63,.589,.487])
   // A low acoustic lid out over the decks. The mezzanine has an open
   // grid of steel channels and suspended fluorescent trays.
@@ -191,6 +233,11 @@ export function buildBowling(room,api){
 }
 
 export const bowlingVS=`
+  if(kind>=923&&kind<=925){
+    local.y=point.y;
+    P.x+=background.x;
+    if(background.w<-.75)P.z-=1.2;
+  }
   if(kind>=900&&kind<=909){
     local.y=point.y;
     if(kind==901||kind==902||kind==903){
@@ -216,7 +263,18 @@ export const bowlingVS=`
   }`
 
 export const bowlingFS=`
-  if(kind==900||kind==901){
+  if(kind==923||kind==924||kind==925){
+    c=vec3(.69+.19*n.z+.17*finish.g+.12*n.y);
+    if(kind==924){
+      c*=.39+.17*sin(uv.x*72.);
+      spec+=vec3(4.2,.792,.027)*background.z;
+    }else if(kind==925){
+      // Displacement along the board sets roller phase, including coast.
+      c*=.86+.132*cos(24.*atan(n.z,n.x)+background.x*374.);
+    }else{
+      highlight(reflect(-v,n),.094,.18);
+    }
+  }else if(kind==900||kind==901){
     float h=local.z;
     float stripe=min(abs(h-.245),abs(h-.273));
     c=mix(vec3(.94,.918,.81),vec3(.69,.018,.012),1.-smoothstep(.005,.011+fwidth(h),stripe));
@@ -253,4 +311,18 @@ export const bowlingFS=`
     irradiance/=1.+1.06*irradiance;
     c=vec3(.612+.311*cut+.338*grain-.2*joint/(1.+8.*fwidth(timber.y)));
     highlight(reflect(-v,n),.058+.087*grain,.257);
+    if(background.w>=-.5){
+      vec2 q=p-background.xy;
+      float along=q.x*gameBall.w;
+      float oil=smoothstep(.22,.38,along)*(1.-smoothstep(.461,.531,abs(q.y)));
+      float dark=length(max(abs(q)-vec2(.33,.483),0.));
+      float contact=exp(-92.*dark*dark);
+      c*=1.-.84*contact-.168*oil;
+      lobeGain*=1.+oil*.81-contact;
+      lobe.w-=oil*.039;
+      // Amber running lamps in the newly buffed strip.
+      vec2 image=q+.27*v.xy/max(.07,v.z);
+      float bulb=length(vec2((image.x+.36*gameBall.w)*.48,abs(image.y)-.411));
+      spec+=vec3(.91,.219,.022)*exp(-11.*bulb)*background.z;
+    }
   }`

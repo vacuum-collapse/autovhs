@@ -167,6 +167,29 @@ export function installLights(room,api,fit){
     }
   }
 }
+// The roller and mounting straps stay on the trusses. The UV channels
+// carry distance along the roller and height above the weighted hem.
+export function installDivider(api,x){
+  if(!x)return
+  const {box,vert,quad,tube}=api
+  const rail=[.063,.089,.092],strap=[.24,.249,.223]
+  for(const y of [20.64,24.8,28.96,33.12]){
+    box(x-.106,y-.067,6.53,x+.106,y+.067,7.218,404,2,strap)
+    box(x-.239,y-.09,6.362,x+.239,y+.09,6.61,404,2,rail)
+  }
+  tube([x,17.92,6.441],[x,36.08,6.441],.157,403,strap,14)
+  box(x-.191,17.78,6.258,x+.191,18.127,6.643,404,2,rail)
+  box(x-.191,35.873,6.258,x+.191,36.22,6.643,404,2,rail)
+  const n=[-Math.sign(x),0,0]
+  for(let i=0;i<=96;i++)for(let j=0;j<=8;j++){
+    const u=i/96,v=j/8
+    const a=vert([x,18+18*u,6.41-.17*v],n,921,u,v,[.58,.556,.484])
+    if(i&&j)quad(a-10,a-9,a-1,a)
+  }
+  // A steel tube, capped at both ends by the webbing pockets.
+  box(x-.059,18,6.162,x+.059,36,6.247,922,.74,rail)
+}
+
 // Sweep a bent steel channel or a bullnosed maple board. UV.y stores the
 // length of the lever arm for the one hinged seat that can move. The end
 // caps are independent of the smooth normals around each broad edge.

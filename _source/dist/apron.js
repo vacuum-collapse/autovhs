@@ -23,6 +23,21 @@ export const apronFS=`
     float point=length(vec2((fract(sector)-.5)*.008,high+.031+.014*terminal));
     vec3 city=mix(vec3(.58,.316,.171),vec3(.496,.561,.613),step(.72,terminal));
     night+=city*exp(-point*455.)*step(.337,terminal);
+    if(background.w>=0.&&background.z!=0.){
+      // Backlighting finds the edge of a bank of cloud. The channel
+      // stays on the same bearing as the camera passes the uprights.
+      float intensity=abs(background.z);
+      float slope=reach.y/max(.14,abs(reach.x));
+      float bank=exp(-2.39*abs(slope-.792))*smoothstep(-.03,.12,high);
+      vec2 field=vec2(slope,high)*vec2(.42,.91);
+      vec3 vapour=tex(patina,field+.381*cloud.r);
+      float light=.25+bank*(.64+.47*vapour.g+.42*vapour.r);
+      light*=mix(.31,1.,step(.0,reach.x*background.z));
+      float kink=tex(wear,vec2(.37,high*6.4)).r-.414;
+      float channel=abs(slope-.58-.63*high-.092*kink-.038*sin(high*51.));
+      float glowLine=exp(-97.*channel)*smoothstep(.51,.89,intensity);
+      night+=vec3(.48,.622,.94)*(intensity*light+glowLine*.68)*smoothstep(hangar-.011,hangar+.006,high);
+    }
     outColor=vec4(night,1.);
     return;
   }else if(kind==500){
@@ -39,6 +54,7 @@ export const apronFS=`
     float rim=pow(1.-facing,3.);
     spec+=vec3(.04,.053,.064)*wet*rim;
     spec+=vec3(.127,.083,.045)*wet*streak;
+    spec+=vec3(.086,.192,.33)*abs(background.z)*wet;
   }else if(kind==501){
     // Repainted nose, thin pinstripes, oval cabin windows. UV uses
     // distance aft from the radome and height on the actual curved skin.
@@ -83,6 +99,7 @@ export const apronFS=`
     spec+=vec3(.076,.097,.117)*wash+vec3(.417,.403,.368)*glint;
     spec+=vec3(.29,.144,.069)*sodium;
     spec+=vec3(.093,.004,.001)*sweep*exp(-.51*station);
+    spec+=vec3(.296,.471,.728)*abs(background.z)*smoothstep(-.52,.62,n.z);
   }else if(kind==502){
     vec3 ray=reflect(-v,n);
     float dist=edge(.5-box);
@@ -101,6 +118,7 @@ export const apronFS=`
     spec+=vec3(.009,.013,.014)*pow(1.-facing,3.);
     spec+=vec3(.085,.096,.117)*strip*eyeLight*(1.-seal);
     spec+=vec3(.29,.251,.193)*pow(sheen,146.)*(1.-seal);
+    spec+=vec3(.151,.29,.517)*abs(background.z)*(1.-seal);
   }else if(kind==503){
     float angle=6.283185*uv.x+3.61*seconds;
     float beam=pow(max(0.,cos(angle)),7.);
@@ -119,6 +137,7 @@ export const apronFS=`
     float warm=pow(max(0.,light),34.);
     spec+=vec3(.014,.02,.031)*sky;
     spec+=vec3(.082,.069,.052)*warm+vec3(.031,.035,.039)*pow(1.-facing,4.);
+    irradiance+=vec3(.21,.41,.69)*abs(background.z)*(.33+.57*inward);
   }else if(kind==505){
     // The opposite jamb, apron, rail and ceiling reflected at the
     // correct depth, mixed with the bridge's real fluorescent sources.
@@ -144,6 +163,21 @@ export const apronFS=`
     vec3 coat=mix(ghost,vec3(.383,.446,.423),.177+.34*smear);
     float roll=exp(-24.*abs(farZ-2.662))*(.37+.63*step(.28,fract(farY/3.8)));
     coat+=vec3(.179,.167,.105)*roll;
+    if(background.w>=0.){
+      // Beads drag thin, uneven trails down the exterior of each pane.
+      // They catch the outside light long before thunder reaches the pier.
+      float age=background.w,weather=smoothstep(.04,1.55,age);
+      vec2 cell=pane*vec2(14.,2.34);
+      float seed=hash(vec2(floor(cell.x),2.753));
+      vec2 wet=fract(cell+vec2(.0,seed+age*(.07+.36*seed*seed)))-.5;
+      wet.x+=.189*sin(3.2*pane.y+52.*seed)+.061*sin(31.*pane.y+seed);
+      float fine=1.-smoothstep(.016,.047+fwidth(cell.x),abs(wet.x));
+      float trail=fine*(1.-smoothstep(.01,.38,wet.y))*smoothstep(-.053,.0,wet.y)*step(.45,seed);
+      float bead=exp(-111.*dot(wet*vec2(1.,3.2),wet*vec2(1.,3.2)));
+      float rain=weather*(trail+.91*bead);
+      coat+=vec3(.226,.379,.583)*(rain*(.24+abs(background.z))+.29*abs(background.z));
+      frost+=rain*.193;
+    }
     outColor=vec4(coat+.617*glare,clamp(frost+.361*gleam,.038,.65));
     return;
   }else if(kind==508){

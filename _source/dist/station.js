@@ -112,6 +112,19 @@ export const terminalFS=`
     c*=1.-edgeWear*.29;
     c=mix(c,vec3(.368,.27,.11),.61*line(box.x-.395,.0034));
     highlight(reflect(-v,n),.225,.041);
+    if(background.w>=0.&&background.z!=0.){
+      // Project the high cloud light through the real sill, the broken
+      // runs of glazing and the wider bellows of the loading bridge.
+      float reach=1.61-(P.x-background.x)*sign(background.z);
+      float atPane=P.y-background.y+reach*.71;
+      float frame=min(min(abs(atPane-25.67),abs(atPane-27.88)),
+        min(abs(atPane-21.49),min(abs(atPane-20.18),abs(atPane-31.88))));
+      float sleeve=min(abs(atPane-23.13),abs(atPane-30.05));
+      float open=smoothstep(19.43,19.65,atPane)*(1.-smoothstep(32.75,33.,atPane));
+      open*=smoothstep(.0,.143,frame)*smoothstep(.304,.482,sleeve);
+      open*=smoothstep(.87,1.18,.82*reach)*(1.-smoothstep(2.15,2.64,.82*reach));
+      irradiance+=vec3(.923,1.89,3.24)*abs(background.z)*(.19+open);
+    }
   }else if(kind==94||kind==491||kind==492){
     vec3 ray=reflect(-v,n);
     float warm=upkeep.y*.62,clad=1.-smoothstep(.774,.789,P.z);

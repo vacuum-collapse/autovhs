@@ -59,6 +59,8 @@ import {laundryShader} from './laundry.js'
 import {sortingShader,sortingMotion} from './post-finish.js'
 import {hotelFS} from './hotel.js'
 import {venueTimes} from './venue.js'
+import {backgroundState} from './background.js'
+import {sheetVS,sheetFS,sheetContact} from './loose-sheet.js'
 import {glasshouseVS,glasshouseFS} from './glasshouse.js'
 import {bowlingVS,bowlingFS} from './bowling.js'
 import {schoolFS,schoolVS} from './school.js'
@@ -72,7 +74,7 @@ layout(location=2) in vec2 textCoord;
 layout(location=5) in float material;
 layout(location=3) in vec3 energy;
 layout(location=4) in vec4 banks;
-uniform vec4 power,gameBall,tuckedChair,bathTag;
+uniform vec4 power,gameBall,tuckedChair,bathTag,background;
 uniform float encounter,seconds;
 uniform vec2 hatchSlide;
 uniform vec3 story;
@@ -134,6 +136,7 @@ void main(){
   // partition. Removing current changes the direct light and bounced spill.
   float current=clamp(1.-dot(banks,1.-power),0.,1.);
 #ifdef NTW_OFFICE
+  ${sheetVS}
   if(kind==752||kind==753){
     P.xy+=hatchSlide;
     kind=kind==752?745:747;
@@ -166,6 +169,14 @@ void main(){
     float radius=distance(P.xy,splash.xy);
     float t=splash.z-radius*.84;
     if(t>0.)wave+=.009*sin(t*16.)*exp(-t*1.6-.32*radius);
+    if(background.w>=0.){
+      // The rope and its floats ride the same spreading arm of the wake.
+      // Both ends are bolted to the coping and must stay put.
+      float run=abs(background.z),along=(P.y-background.y)*sign(background.z);
+      float lag=(background.w-.32)*run/4.92-along-(abs(P.x-background.x)-.166)/.407;
+      float slack=smoothstep(.04,.79,min(along,run-along));
+      wave+=.046*slack*sin(7.7*lag)*exp(-1.39*abs(lag))*(1.-smoothstep(5.24,7.79,background.w));
+    }
     P.z+=wave;
     kind=kind==114?44:43;
   }
@@ -224,7 +235,7 @@ void main(){
 #ifdef NTW_MALL
   ${mallVS}
 #endif
-  if(tuckedChair.w>0.&&kind>2&&point.z<.96&&distance(point.xy,tuckedChair.xy)<.82)P.xy+=tuckedChair.zw;
+  if(tuckedChair.w>0.&&kind>2&&kind!=926&&point.z<.96&&distance(point.xy,tuckedChair.xy)<.82)P.xy+=tuckedChair.zw;
   vec3 ray=P-eye;
   if(reflected)ray.z=mirrorZ-P.z-eye.z;
   if(backView)ray.xy-=2.*dot(P.xy-cabinet.xy,glassAxis)*glassAxis;
@@ -259,8 +270,9 @@ uniform vec3 tones[6],bulbSize[6];
 uniform float seconds,exposure,blackout,encounter;
 uniform vec3 eye,rt,up,forward;
 uniform vec2 lens;
-uniform vec4 shade,rampEvent,gameBall,imprint;
+uniform vec4 shade,rampEvent,gameBall,imprint,background;
 uniform sampler2D bedMap,bedDepth;
+uniform bool looseSheet;
 uniform bool bath;
 uniform float underTime;
 uniform vec3 story;
@@ -432,6 +444,7 @@ void main(){
     c+=pressed*(.083+.075*nap)*sqr(1.-facing)*vec3(1.,.959,.83);
     float tide=stain.r*(.75+.42*finish.b);
     highlight(reflect(-v,n),.153,tide*.137);
+    ${sheetContact}
 #endif
   }else if(kind==2||kind==730||kind==737){
     ${acousticFinish}
@@ -876,6 +889,7 @@ void main(){
 #endif
 #ifdef NTW_OFFICE
   ${trimFS}
+  ${sheetFS}
   ${surfaces(tableSetFinish)}
   ${dyeFS}
   ${surfaces(ceilingFinish)}
@@ -1542,6 +1556,8 @@ export function createView(canvas,film=readFilm()){
       if(receiver.id===0&&t>=12.94&&t<14.8)gl.uniform4fv(main.power,monitorPower(t))
       else gl.uniform4f(main.power,1,1,1,1)
       gl.uniform1i(main.bath,0);gl.uniform1f(main.encounter,-1);gl.uniform1f(main.underTime,0)
+      gl.uniform4f(main.background,0,0,0,-1)
+      gl.uniform1i(main.looseSheet,0)
       gl.uniform4f(main.gameBall,0,0,0,-1);gl.uniform4f(main.rampEvent,0,0,0,-1)
       gl.uniform4f(main.shade,0,0,0,0)
       gl.uniform4f(main.imprint,0,0,0,-1)
@@ -1633,6 +1649,10 @@ export function createView(canvas,film=readFilm()){
         played&&info?.drumAt!=null?frame.t-info.drumAt:played?1000:-1
       gl.uniform1f(main.offset,r.offset);gl.uniform1f(main.phaseY,r.phaseY)
       gl.uniform1f(main.encounter,age)
+      const ambient=backgroundState(r.background,t,r.offset)
+      gl.uniform1i(main.looseSheet,r.background?.kind==='printout'?1:0)
+      if(ambient)gl.uniform4fv(main.background,ambient)
+      else gl.uniform4f(main.background,0,0,0,-1)
       gl.uniform1i(main.bath,r.kind==='pool'?1:0)
       const print=r.imprint
       if(print)gl.uniform4f(main.imprint,print.x,print.y+r.offset,print.z,t-print.t)

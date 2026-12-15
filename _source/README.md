@@ -11,7 +11,7 @@ Sound starts after the viewer selects **Enable sound** or presses **M**. **Space
 
 ## Alternate takes
 
-Use **S** to select a location and the die next to the seed to roll another take. Under **Shops and leisure** look for the bowling alley and the glasshouse. See the [field notes](TAKES.md) for precise cues, including the empty basketball net and the two different views into the pool.
+Use **S** to select a location and the die next to the seed to roll another take. Under **Shops and leisure** look for the bowling alley and the glasshouse. Some things start out of sight or carry on after the operator passes. The [field notes](TAKES.md) include six short examples, from a winch on the far court to a storm outside the boarding bridge.
 
 ## Panic runs
 Occasionally the walk turns into a run for about a minute. Listen for a sleeve brushing the microphone, then watch the camera bank as the operator pushes off a wall. Most discoveries go unexamined. The operator still opens obstructing doors and slows for short steps. Under **S**, Panic runs controls the frequency. Use `?panic=0` to turn these runs off, `?panic=1` to begin one at five seconds or `?runAt=25.15` to choose the first onset. See [running and recovery](FLIGHT.md) for precise timings and tests.

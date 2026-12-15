@@ -476,6 +476,47 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       for(const a of [1.14,2.14,3.53,3.91,4.19])metal(a,.168,0)
       for(const f of [119,238,357])ping(3.53,f,f*.982,9/f,.362,0,.025)
       break
+    case 'printout':
+      hiss(.026,253,126,.163,2.38,-.16,.313,.68)
+      hiss(.187,2489,913,.142,1.37,.04,.143,1.19)
+      hiss(1.81,446,187,.184,2.51,.037,.302,.77)
+      for(const a of [2.019,2.261,2.39,2.73,2.883,3.019]){
+        hiss(a,3391,862,a===2.883?.279:.126,.172,.12,.02,1.29)
+      }
+      hiss(2.89,817,395,.139,.31,.12,.009)
+      hiss(3.08,2952,1849,.163,1.32,-.11,.116,1.12)
+      break
+    case 'laneOiler':
+      metal(.084,.27,.12)
+      for(const a of [.28,1.03,1.97,2.81,3.8,4.7,5.63,6.53]){
+        const low=a>6?71:96
+        ping(a,a<1?47:96,low,.039,1.59,0,.219)
+        ping(a,a<1?181:295,low*3.1,.014,1.33,-.1,.143)
+        hiss(a,389,288,.189,1.58,.04,.163,1.43)
+        hiss(a+.12,1247,851,.076,1.34,.16,.28,1.18)
+      }
+      ping(6.93,254,64,.041,1.27,0,.17)
+      hiss(7.21,522,148,.227,.793,.02,.146)
+      metal(7.97,.342,-.11)
+      ping(8.43,1267,1267,.021,.096,.027)
+      break
+    case 'divider':
+      // The brake drops out first. The hum winds down under load and
+      // comes back on just one end after the jam.
+      metal(.12,.52,-.3)
+      ping(.22,51,60,.107,4.35,0,.39)
+      for(const a of [.28,1.22,2.06,3.2,4.38]){
+        const p=a>4?.49:a>3?-.43:.08
+        ping(a,127,114,.037,1.38,p,.12)
+        hiss(a,912,393,.196,1.42,p,.19,1.67)
+        hiss(a+.38,304,189,.223,1.061,p,.112)
+      }
+      for(const [a,p] of [[3.04,.45],[4.24,-.48],[5.63,.45]]){
+        metal(a,.81,p)
+        ping(a+.04,81,69,.157,.41,p)
+        hiss(a+.17,1342,461,.147,.74,p,.067)
+      }
+      break
     case 'emptyNet':
       for(const [a,v] of [[1.42,1],[2.47,.53]]){
         ping(a,473,455,.054*v,.67)
@@ -1146,6 +1187,34 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       metal(2.78,.82,-.05)
       for(const f of [621,1244])ping(2.916,f,f*.999,.044,1.46,.06)
       break
+    case 'distantStorm':
+      // Rain on the sheet-metal roof, followed several seconds later
+      // by two distinct fronts of low rolling thunder.
+      for(const a of [.04,1.12,2.84,4.41,6.12,7.44,9.23]){
+        hiss(a,2198,1329,.138,3.41,.03,.476,.58)
+        hiss(a+.37,619,387,.138,2.61,-.19,.512,.59)
+      }
+      for(const [a,vol] of [[4.46,.63],[8.29,1],[9.83,.46]]){
+        hiss(a,168,61,.96*vol,3.71,.11,.14,.77)
+        hiss(a+.193,351,78,.47*vol,1.82,-.18,.054,.64)
+        hiss(a+.51,101,43,.74*vol,3.51,-.08,.61,1.51)
+        ping(a+.61,46,34,.194*vol,2.38,.19,.18)
+      }
+      break
+    case 'lateShift':
+      // Most of the sound is lost on its way across the light well.
+      // The last contactor opens alone, followed by one distant bell.
+      for(const a of [.44,1.38,2.31,3.25,4.19,5.13,6.06,7,9.7,10.43,11.31,12.22]){
+        hiss(a,453,259,.148,.31,.16,.019,2.07)
+        ping(a+.023,139,92,.074,.387,-.26,.012)
+      }
+      for(const a of [.59,2.91,5.65,7.51]){
+        ping(a,118.3,118.3,.044,4.03,.12,.58)
+        hiss(a,926,584,.137,3.27,-.11,.38,1.73)
+      }
+      ping(12.37,533,532,.081,1.49,-.13)
+      ping(12.39,1354,1351,.022,.86,-.13)
+      break
     case 'vista':
       hiss(.05,931,351,.12,3.2,.14,.76,.44)
       break
@@ -1291,6 +1360,22 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       hiss(.036,1210,846,.162,.109,.0,.002,1.11)
       ping(.042,351,306,.069,.174)
       hiss(.063,1553,2322,.037,2.47,.0,.074,1.37)
+      break
+    case 'washBack':
+      // A low push-off, a moving wash and the distinctly later slap
+      // against the far tile. Never a breath or a visible swimmer.
+      hiss(.19,302,119,.423,.96,.04,.067,.71)
+      for(const [j,a] of [.36,1.17,2.04,2.72,3.48,4.27].entries()){
+        const s=j%2?-.18:.18
+        hiss(a,622+33*j,219,.214,1.6,s,.224,.69)
+        hiss(a+.15,1981,753,.093,1.32,-s,.29,.74)
+      }
+      hiss(5.24,573,136,.59,1.47,-.09,.042,.8)
+      hiss(5.39,1358,572,.316,1.22,.11,.09,.73)
+      for(const a of [5.66,6.18,6.88,7.76]){
+        hiss(a,451,257,.152,.7,.08,.063,1.34)
+        ping(a+.132,392,793,.016,.092,-.18,.007)
+      }
       break
     case 'water':
       hiss(.09,374,117,.61,.77,.1,.047,.61)

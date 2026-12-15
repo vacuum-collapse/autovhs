@@ -28,6 +28,10 @@ export function boundRuns({v,i,opaque}){
         if(m===915){travel=dx=.94;dz=2.31}
         if(m===916){travel=dz=2.48;dx=0}
         if(m===917){travel=0;dx=dz=.25}
+        if(m===921||m===922){travel=0;dx=.24;dz=3.81}
+        if(m>=923&&m<=925){travel=0;dx=7.08;dz=1.2}
+        if(m===926){travel=dx=2.14;dz=.69}
+        if(m===114||m===115)dz=.064
         if(m===136){travel=dx=.187;dz=.077}
         if(m>=848&&m<=850){travel=.056;dx=0;dz=.017}
       }

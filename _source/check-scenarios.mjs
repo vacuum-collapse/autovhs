@@ -101,8 +101,8 @@ assert(responded>0)
 assert.equal(cast.size,5)
 assert([...cast.values()].some(p=>p.size===2),'speaker and court always coupled')
 // Both sides of the hall, with practice nets between the camera and
-// the court. Check at the impact and just before the clock flashes.
-for(const [kind,age,seeds] of [['emptyNet',1.75,[0,6]],['scoreFault',3.34,[1,9]]]){
+// the court. On take 6 we only catch the second impact.
+for(const [kind,age,seeds] of [['emptyNet',1.75,[0,31]],['emptyNet',2.76,[6]],['scoreFault',3.34,[1,9]]]){
   for(const seed of seeds)walk('school',seed,{panic:0,drift:1,zoom:1},72,{kind,age})
 }
 // End the run just before the second half of a linked encounter.

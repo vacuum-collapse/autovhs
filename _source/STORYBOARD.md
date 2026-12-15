@@ -4,7 +4,9 @@
 
 Someone with a camcorder is trying to get back to a public part of the building. A school bell means a caretaker might still be on duty. An arriving lift means somebody called it. A moving car would mean there’s a road out. Each is a sensible reason to change direction. The operator keeps finding the equipment that would make a place work and just missing the people who use it.
 
-The camera has one job at a time. Find the source, hold long enough to check it, then show the decision to stay or leave. In the gym the uneasy moment comes **after the ball stops**. In the security room it comes when the viewer recognises a second angle on the chair they just passed.
+Sometimes the operator gets there early. In the gym on the first tape, the uneasy moment comes **after the ball stops**. On another visit the ball is halfway across the court before it enters the frame. On a third, a motor starts behind the doors. The divider at the far end of the gym comes down crooked and stays there. The operator walks on.
+
+Let a sound lead out of one view and into the next. At the airport, light through the jetway windows puts the pattern of the frames on the carpet. By the time the thunder gets here the camera has turned away from the sky. In the [short takes](TAKES.md#at-the-edge-of-the-frame) you can pan back to see what the operator missed.
 
 Each route is a series of framings within a single shot. Use the first link under each heading to follow that sequence. The shorter links start a fresh take at the named location. Times follow the elapsed counter and are approximate. The first three walks use seed **2592** with normal motion. Select **Enable sound** at the start. On refresh without a pinned start, the recording can begin partway down an approach. The layout, the order of later visits and the pauses vary.
 

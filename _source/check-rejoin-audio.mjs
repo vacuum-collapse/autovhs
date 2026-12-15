@@ -19,15 +19,15 @@ function join(start,seed,tests,sequence='full'){
       }while(b.routes.length===size||b.routes.at(-1).kind!==kind)
       last=b.routes.at(-1)
     }
-    const age=()=>f.aside?.age??(kind==='release'?f.screenTime:f.encounter-base)
+    const age=()=>last.background?f.t-last.t:f.aside?.age??(kind==='release'?f.screenTime:f.encounter-base)
     while(age()<gap)f=b.step(false)
     c.trace=[]
     f=b.step()
     const elapsed=age()
     const onset=c.currentTime+.012-elapsed
     const actual=c.trace.filter(d=>d.source.ended&&!d.source.buffer)
-    const expected=[]
-    routeFoley(kind,0,null,{uni:(l,h)=>(l+h)/2,rush(){},
+    const expected=[],bursts=[]
+    routeFoley(kind,0,null,{uni:(l,h)=>(l+h)/2,rush(at){if(at>=elapsed)bursts.push(at)},
       ring(at){if(at>=elapsed)expected.push(at)}},last.variant??0)
     // The flywheels are slightly loose. Join after their variable
     // taps have ceased and verify the PA, release and contactors.
@@ -37,6 +37,10 @@ function join(start,seed,tests,sequence='full'){
       contacts++
     }
     assert(actual.every(q=>q.t>=c.currentTime),kind+' backfilled a missed contact')
+    if(last.background){
+      for(const at of bursts)assert.equal(c.trace.filter(q=>q.source.ended&&q.source.buffer&&approx(q.t-onset,at)).length,
+        bursts.filter(t=>approx(at,t)).length,kind+' missing or duplicated noise at '+at)
+    }
     joins++
     // A genuine pause freezes the tape and keeps scheduled contacts.
     a.active(false);a.active(true)
@@ -69,6 +73,14 @@ join('pool',6,[['palmGlass',2.28]],'')
 join('school',1,[['scoreFault',1.82]],'')
 join('school',0,[['emptyNet',1.53]],'')
 join('narrow',2,[['wetSteps',1.27]],'')
+// The background has its own timestamp, even when the frame has a
+// different encounter clock or no named action at all.
+join('school',12,[['divider',1.49],['divider',4.72]],'')
+join('atrium',4,[['lateShift',3.31],['lateShift',10.23]],'')
+join('pool',10,[['washBack',1.28]],'')
+join('bowling',0,[['laneOiler',3.56]],'')
+join('columns',15,[['printout',.81]],'')
+join('gates',0,[['distantStorm',3.7],['distantStorm',6.49]],'')
 
 // Arriving exactly on the contact tick can submit a fresh event
 // before the listener has been set up. Never schedule it twice.

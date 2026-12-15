@@ -27,13 +27,15 @@ for(const start of ['bowling','glasshouse']){
     const c=room.custom,expected=c.stops.map(q=>q.type)
     variants.add(expected.join(' '))
     assert.deepEqual(venueTimes(c,1000),[-1,-1,-1])
-    for(const runAt of [null,0,9.8]){
+    // The full take frames each contact. In an ordinary take a machine
+    // can start several paces early, or be heard without looking over.
+    for(const [runAt,sequence] of [[null,'full'],[null],[0],[9.8]]){
       const controls=runAt==null?options:{...options,panic:1,runAt}
       const {room,rooms,first}=location(start,seed,controls),c=room.custom
       const events=[],checks=[]
       const op=walker(seed,(key,data)=>{
         if(key==='route'&&c.venueCues.includes(data.kind))events.push(data.kind)
-      },first)
+      },first,false,undefined,sequence)
       let exited=false
       for(let i=0;i<120*72;i++){
         const f=op.advance(1/72,rooms)
@@ -51,14 +53,15 @@ for(const start of ['bowling','glasshouse']){
         if(!f.aside||slot<0)continue
         const age=elapsed[slot]
         assert.equal(age,f.aside.age)
-        if(runAt!=null||Math.abs(age-proof[f.action])>=.00695)continue
+        if(Math.abs(age-proof[f.action])>=.00695)continue
+        checks.push(f.action)
+        if(!sequence)continue
         const {x,y,z}=f.aside,dx=x-f.x,dy=y-f.y,dz=z-f.z
         const dot=(cos(f.pitch)*(sin(f.yaw)*dx+cos(f.yaw)*dy)+sin(f.pitch)*dz)/hypot(dx,dy,dz)
         const hit=ray([f.x,f.y,f.z],[x,y,z])
         leastCos=min(leastCos,dot)
         assert(dot>.93&&(!hit||hit.t>.844),JSON.stringify({start,seed,kind:f.action,dot,hit}))
         seen.add(f.action+' '+c.sign)
-        checks.push(f.action)
         poses++
       }
       assert(exited)

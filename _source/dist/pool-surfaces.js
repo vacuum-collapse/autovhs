@@ -286,6 +286,38 @@ export const poolWaterFS=`
       ripple+=from/radius*impulse*(3.74*fineWake+1.13*sin(17.86*age));
       meniscus+=.58*impulse*exp(-22.*radius);
     }
+    // A pressure wave crosses the unoccupied tank. Two trains of
+    // transverse ripples trail the bow. At the coping their energy
+    // spreads back into the water from a stationary point of impact.
+    float aeration=0.;
+    if(background.w>=0.){
+      vec2 p=q-background.xy;
+      float dir=sign(background.z),run=abs(background.z);
+      float along=p.y*dir;
+      if(along>=0.&&along<=run&&abs(p.x)<3.18){
+        float age=background.w,advance=(age-.32)/4.92;
+        float behind=advance*run-along;
+        float crossStream=p.x+.081*sin(along*1.684)+.03*ripple.x;
+        float width=sqrt(.016+crossStream*crossStream);
+        float ridge=width-.407*behind-.166+.047*ripple.y+.071*swell.y;
+        float alive=smoothstep(.16,.71,age)*(1.-smoothstep(5.24,7.79,age));
+        float tail=smoothstep(-.32,.19,behind)*exp(-.338*max(behind,0.));
+        float bow=alive*tail*(1.-smoothstep(2.19,3.18,width));
+        float crest=exp(-34.*ridge*ridge);
+        float train=sin(21.*ridge)*exp(-4.3*ridge*ridge);
+        float trough=cos(13.45*behind+.31*ripple.x)*exp(-7.3*width*width);
+        vec2 lateral=vec2(crossStream/width,.429*dir);
+        ripple+=bow*(lateral*(4.8*crest+3.1*train)+vec2(.0,dir*trough*4.74));
+        float rim=length(vec2(crossStream,along-run));
+        float phase=(age-5.24)*1.32-rim;
+        float hit=smoothstep(-.09,.22,phase)*exp(-1.91*max(phase,0.)-.49*rim);
+        ripple+=hit*vec2(crossStream,dir*(along-run))/(rim+.01)*sin(20.3*phase)*4.91;
+        float churn=bow*(crest+.35*abs(trough))+.73*hit;
+        float froth=tex(plaster,p*vec2(2.47,1.06)+vec2(.11,-.81*dir)*age).g;
+        aeration=churn*(.031+.503*smoothstep(.421,.769,froth+.184*swell.x+.049*train));
+        wake+=.73*churn;
+      }
+    }
     vec3 wave=normalize(vec3(.044*ripple.x,.042*ripple.y,1.));
     float l=1./gl_FragCoord.w;
     float planeDepth=gl_FragCoord.z;
@@ -315,6 +347,7 @@ export const poolWaterFS=`
     vec3 glint=sheen(reflect(-v,wave),.027);
     vec3 water=sqrt(mix(bed*bed,mirrored*mirrored*vec3(.919,1.,1.029),fresnel));
     water+=.189*glint+.117*pow(mirrored,vec3(7.));
+    water=mix(water,vec3(.814,.959,.972),min(.81,aeration));
     water*=1.-.22*meniscus;
     outColor=vec4(water,1.);return;
   }

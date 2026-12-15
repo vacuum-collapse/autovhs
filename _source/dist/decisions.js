@@ -1,4 +1,6 @@
 import {editStops,asideCue} from './scenarios.js'
+import {timeActivities,noticeActivity} from './activity.js'
+import {backgroundScene} from './background.js'
 import {bathCue,bathTimes} from './learner-story.js'
 import {classTimes,schoolLook} from './class-story.js'
 import {passageCue} from './flight.js'
@@ -127,7 +129,7 @@ export function entryDistance(room,firstStop){
   }
   return best
 }
-export function decisions(room,send,mild,take){
+export function decisions(room,send,mild,take,varyTiming=false){
   const r=random(room.seed^Math.imul(room.id+43,0x5698b))
   let page=0
   let min=.7,active=null,last=null,ring=-1,screen=-1,water=-1,mark=null
@@ -149,6 +151,8 @@ export function decisions(room,send,mild,take){
   }
   const marks=queue.map(q=>q.s)
   queue=editStops(room,queue,take)
+  room.background=varyTiming?backgroundScene(room,queue,mild):undefined
+  if(varyTiming)timeActivities(room,queue)
   function direct(s,t,flee=false){
     if(flee){
       if(ring>=0){ring=-1;send('route',{kind:'silence',id:room.id})}
@@ -172,7 +176,7 @@ export function decisions(room,send,mild,take){
       ring=t
       send('route',{kind:'ring',sign:p.sign,x:p.atX,y:p.atY,id:room.id})
     }
-    if(p&&!active&&distance<.028){
+    if(p&&!active&&distance<(p.activity?.lead??.028)){
       active=queue.shift()
       const {atX:x,atY:y,type:kind,sign}=active
       active.t=t
@@ -182,7 +186,7 @@ export function decisions(room,send,mild,take){
       if(active.aside){
         if(kind==='palmGlass'||kind==='wetSteps')room.imprint={x,y,z:active.theta??active.z,t}
         send('route',{kind,sign,x,y,z:active.z,id:room.id,theta:active.theta})
-        if(!active.fault)send('motor',{duration:.69})
+        if(!active.fault&&!active.activity)send('motor',{duration:.69})
       }else{
         if(kind==='callback')ring=t
         if(kind==='extension'||kind==='projector')mark=t
@@ -233,11 +237,11 @@ export function decisions(room,send,mild,take){
             board:kind==='ticket'?room.custom.board:undefined,
             variant:['family','drain','ceiling','choosePath'].includes(kind)?(room.profile.seed+Math.floor(active.s*63))&127:0})
         }
-        if(!flee&&(room.kind==='enfilade'||room.kind==='classrooms'&&active.zoom>.45||room.kind==='overflow'||room.kind==='promenade'||room.kind==='cinema'||room.kind==='banquet'||['counterpart','swingCard','partCurtain','untuck','pickup','measure','miniature','prediction','claim','leftCase','passport','precinct','develop','bookDrop','readingLight','dateDue','lateEdition','ticket','call','recheck','folio','enfilade','reprise','palier','family','drain','ceiling','spin','recognise','dispatch','delivery','watchdesk','extension','arch','duplicate','board','ring','ascent','recognize','distant','surveillance','camera','awayCup','gym','ramp','atrium'].includes(kind)))send('motor',{duration:.61})
+        if(!flee&&!active.activity&&(room.kind==='enfilade'||room.kind==='classrooms'&&active.zoom>.45||room.kind==='overflow'||room.kind==='promenade'||room.kind==='cinema'||room.kind==='banquet'||['counterpart','swingCard','partCurtain','untuck','pickup','measure','miniature','prediction','claim','leftCase','passport','precinct','develop','bookDrop','readingLight','dateDue','lateEdition','ticket','call','recheck','folio','enfilade','reprise','palier','family','drain','ceiling','spin','recognise','dispatch','delivery','watchdesk','extension','arch','duplicate','board','ring','ascent','recognize','distant','surveillance','camera','awayCup','gym','ramp','atrium'].includes(kind)))send('motor',{duration:.61})
       }
     }
     const a=active?t-active.t:0
-    if(active&&a>active.hold){
+    if(active&&(a>active.hold||active.activity?.passing&&s>active.activity.clear)){
       if(active.type==='callback')ring=-1
       if(active.type==='distant'){
         ring=-1;send('route',{kind:'silence',id:room.id})
@@ -265,13 +269,17 @@ export function decisions(room,send,mild,take){
     if(last?.type==='release')rush=.32*pulse(away,.24,2.65,.78)
     if(last?.type==='duplicate')rush=.61*pulse(away,.18,5.24,.94)
     if(last?.type==='delivery')rush=.48*pulse(away,.34,4.9,1.1)
+    // Neither entering a passing glance nor letting it go should
+    // launch the startled departure from the stationary version.
+    if(active?.activity||last?.activity)rush=0
     const opening=room.id===0
     const nearby=!!active||distance<(opening?.37:4.7)||away<3.41
     const out={nearby,rush,encounter:mark==null?-1:t-mark,touch:-1,ringTime:ring<0||active?.type==='callback'&&a>1.06?-1:t-ring,screenTime:screen<0?-1:t-screen,waterTime:water<0?-1:t-water,
       brake:active?0:distance===Infinity?Infinity:Math.max(.19,Math.sqrt(Math.max(0,distance)*3.75)),
       hold:!!active,limit:active?0:distance,
       exclusive:opening?t>15.88:!!room.custom?.stops||nearby||room.sight||room.kind==='below'||away<6.9}
-    const q=active||(last&&s<last.s+last.back?last:distance<4.7?p:null)
+    if(active?.activity)return noticeActivity(room,active,s,a,out,mild,send)
+    const q=active||(last&&!last.activity&&s<last.s+last.back?last:distance<4.7&&!p?.activity?p:null)
     if(flee&&!passageCue(q)&&room.kind!=='school')return {...out,exclusive:true}
     if(q?.aside&&!flee)return asideCue(q,s,t,active,out,mild,send,room)
     if(room.kind==='municipal'&&last&&!active){

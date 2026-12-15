@@ -1,9 +1,10 @@
 import {awardFinish,baizeFinish} from './gym-silver.js'
 import {doorway,schoolPlate,bulkhead,doorShader} from './gym-door.js'
-import {masonry,courtLight,lockerCatch,installLights,installSeating,installClock,installRebound,installBenches,installFrame,installRearHall} from './gym-hall.js'
+import {masonry,courtLight,lockerCatch,installLights,installSeating,installClock,installRebound,installBenches,installFrame,installRearHall,installDivider} from './gym-hall.js'
 import {pagingHorn} from './horn.js'
 import {schoolCrossings,schoolConnections,schoolPractice} from './gym-circulation.js'
 import {buildGymWing} from './gym-passage.js'
+import {dividerSite} from './background.js'
 // A classroom corridor opens onto the long side of a double-height sports hall.
 // The same centerline, basket positions and arc radii are used by the line painter
 // and by the equipment installer. Dimensions are metres.
@@ -200,6 +201,22 @@ export const schoolVS=`
     uv=vec2(coord.y,coord.z+2.);
     if(code>3.5)kind=404;
   }
+  if(kind==921||kind==922){
+    float u=clamp((point.y-18.)/18.,0.,1.);
+    float drop=mix(background.x,background.y,u);
+    float hem=kind==921?uv.y:1.;
+    float load=smoothstep(.04,1.08,drop);
+    float bow=sin(3.141593*hem)*load;
+    P.z-=hem*drop;
+    P.x+=hem*background.z+bow*(.073+.057*sin(57.*u)+.026*sin(132.*u));
+    if(kind==921){
+      // The seam and stripe pay out from above. Their spacing on the
+      // vinyl never stretches as more of the sheet comes into view.
+      uv=vec2(18.*u,(.17+drop)*(1.-hem));
+      N.y-=N.x*bow*(.181*cos(57.*u)+.191*cos(132.*u));
+      local.y=point.y;
+    }else kind=404;
+  }
   if(kind==920){
     // Cord displacement grows from zero at the twelve fixed hooks.
     // Impulses travel down the braid, then lose energy to the loose hem.
@@ -253,6 +270,21 @@ export const schoolVS=`
   }
 `
 export const schoolFS=`
+  }else if(kind==921){
+    vec2 strip=vec2(uv.x,uv.y);
+    vec3 weave=tex(plaster,strip*vec2(1.13,.77));
+    float seam=abs(fract(strip.x/1.5+.5)-.5);
+    float panel=abs(strip.y-.562);
+    vec3 blue=vec3(.037,.129,.143),cream=vec3(.66,.612,.456);
+    c=mix(blue,cream,smoothstep(.197,.207,strip.y));
+    c=mix(c,blue,1.-smoothstep(.096,.108,panel));
+    c=mix(c,blue,1.-smoothstep(.016,.029,abs(panel-.171)));
+    c*=.93+.16*weave.g+.074*weave.b-.31*line(seam,.013);
+    c*=.91+.108*cos(strip.x*3.167+.32*strip.y)+.062*cos(strip.x*7.33);
+    c*=1.-.25*line(strip.y-.052,.009);
+    // The upper return stays in the shadow of the steel roller.
+    c*=.47+.53*smoothstep(.0,.32,6.36-P.z);
+    highlight(reflect(-v,n),.167,.057);
   }else if(kind==64){
     // The tongue-and-groove strip floor is laid across the length of the
     // building. Each course has its own pack of long and short boards.
@@ -443,6 +475,19 @@ export const schoolFS=`
     float panels=1.-smoothstep(3.76,4.424,abs(crossAt-7.722));
     float rails=1.-.29*exp(-15.*abs(fract((crossAt-4.5)/.8055)-.5));
     spec+=vec3(.181,.291,.371)*lightSlot*panels*rails*streak*(.239+.961*grazing);
+    if(background.w>=0.){
+      // The hung divider screens both the high-bays and the clerestory.
+      float dx=-7.73*gameBall.z+background.z-h.x;
+      float travel=dx/(abs(glint.x)>.001?glint.x:.001);
+      float y=h.y+29.+glint.y*travel;
+      float height=glint.z*travel;
+      float hang=mix(background.x,background.y,clamp((y-18.)/18.,0.,1.));
+      float cover=smoothstep(6.11-hang,6.39-hang,height)*(1.-smoothstep(6.38,6.65,height))
+        *(1.-smoothstep(8.82,9.21,abs(y-27.)));
+      spec*=1.-.94*cover;
+      lobeGain*=1.-.86*cover;
+      c*=1.-.094*exp(-.105*dx*dx)*smoothstep(.2,3.8,hang)*(1.-smoothstep(7.5,10.6,abs(h.y+2.)));
+    }
     float falloff=smoothstep(.33,.979,1.-facing);
     c*=1.-.319*falloff*polish;
     // Occlusion follows the rolling ball.
@@ -1483,6 +1528,7 @@ export function buildSchool(room,api){
   installClock(room,api,fit)
   installRebound(room,api,fit)
   installFrame(room,api,fit)
+  installDivider(api,dividerSite(room.custom))
   installLights(room,api,fit)
   installBenches(room,api,fit)
   // Enamel lettering and emergency lighting use different sources.

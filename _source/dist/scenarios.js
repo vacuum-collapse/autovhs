@@ -2,15 +2,18 @@ import {ground} from './levels.js'
 import {at,random,clamp,classicRooms} from './plan.js'
 import {reach} from './gaze.js'
 
+// Keep the published director's walk available as a continuous take.
+export function fixedTake(room,seed,first,sequence){
+  return room.profile?.classic||sequence==='full'||seed===2592&&room.id-first<3
+}
+
 // A location can have several visits in one tape. Deal without repeating
 // the last treatment, independently of layout, lens and incident dice.
 export function takes(seed,first,sequence){
   const previous=new Map()
-  // Keep the published director's walk available as a continuous take.
-  const published=seed===2592
   return room=>{
     const {id,kind,custom:c}=room
-    if(room.profile?.classic||sequence==='full'||published&&id-first<3)return null
+    if(fixedTake(room,seed,first,sequence))return null
     const name=kind==='assembly'&&c.cctv?'security':kind
     let key=seed^Math.imul(id+47,0x732f5d17)
     // Different entrances can share the same numbered section.
