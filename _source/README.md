@@ -33,17 +33,17 @@ python3 art/cycles/encode.py
 W=1600 SPP=48 STILLS=24,329 python3 art/cycles/study.py
 ```
 
-The CRT lobby uses a fixed seed so its mesh matches the light bake. Rebuild the diffuse pass after changing the walls, light positions, occluders or their vertex ordering. The worker blends the bake into the procedural light field across the doorway. Later rooms, flicker, the live CRT feed, reflections and contact shading remain dynamic. The separate packed Blender file is a lighting study of the lobby with the opening 15 seconds of camera keys at 24 fps. Its monitor uses a rendered still from the far end of that room. It omits the browser's tape processing, audio, moving shadow and generated continuation.
+The CRT lobby uses a fixed seed so its mesh matches the light bake. Rebuild the diffuse pass after changing the walls, light positions, occluders or their vertex ordering. The worker blends the bake into the procedural light field across the doorway. Later rooms, flicker, the live CRT feed, reflections and contact shading remain dynamic. The separate packed Blender file is a lighting study of the lobby with the opening 15 seconds of camera keys at 24 fps. Its monitor uses a rendered still from the far end of that room. It omits the browser's tape processing, audio, corridor blackout and generated continuation.
 
 
 ## Storyboard and generation
 
 Use `?start=lobby` to see the original sequence from the beginning.
 
-1. A red stacking chair stands under a bright fitting. The CRT on a trolley shows the corridor ahead. A shadow crosses its picture, then the picture fails.
+1. A red stacking chair stands under a bright fitting. The CRT on a trolley shows the corridor ahead. Its lights go out one bank at a time, starting at the far end. The picture breaks up.
 2. Footsteps answer the operator's last step. They recoil, turn to look back, then make for the EXIT sign. A steel bar blocks the double doors. The operator studies the padlock, braces the camcorder at their shoulder and looks up at the wired glass. Two pulls rattle the bar below the frame. They back away, retrace the corridor and hear the rattle repeated down a side passage.
 3. Somewhere among the cubicles a telephone rings. It stops as the operator arrives. They crouch, trace the cord to a loose plug and start to leave. It rings behind them.
-4. Someone leans into the light behind wired glass. The operator slips behind a partition and peeks around the edge. The first check sends them back into hiding. The second shows an empty doorway.
+4. A strip of light narrows behind wired glass. The operator slips behind a partition and peeks around the edge. Footsteps pass out of sight. On some takes the light changes again from the other side.
 5. The corridor ends at a four-metre gap. The operator looks down, hears running, backs up, sprints and jumps. The camera clears most of the opening, grazes the opposite lip, slips and hits the machinery floor. It comes to rest on its side. When the operator stirs, they look up through the opening, get their feet under them and take the stairs.
 The next wing depends on the shuffle. In the sorting hall, follow the signs to bay 17 and look back up at the observation window from the floor. A school bell can lead across an empty gym, past a footbath and down to a service landing. The hotel opens onto a glazed bridge over a many-storey atrium and continues into an airport concourse. A live camera in a security booth points at the very desk the operator is standing in front of. Two half-helices lead around the freight shafts to a plant room. See [the shooting script](STORYBOARD.md) for precise timings and starts.
 

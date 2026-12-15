@@ -344,7 +344,7 @@ export const portableFS=`
     // A bad join jumps a whole frame and drags the perforations into
     // the aperture. The next strip has been spliced in emulsion out.
     float splice=story.x;
-    float seam=0.,holes=0.;
+    float seam=0.,holes=0.,end=1.;
     if(splice>=0.){
       float feed=smoothstep(.27,1.93,splice);
       float jump=floor(feed*54.)/54.;
@@ -355,7 +355,16 @@ export const portableFS=`
       projected.x-=slip;
       holes=(1.-smoothstep(.013,.022,abs(projected.x+.032)))*
         (1.-smoothstep(.208,.269,abs(fract(frameLine*7.)-.5)));
-      if(splice>=1.918)projected.x=1.-projected.x;
+      if(splice>=1.918){
+        // The joint catches in the gate. The loop gives a little,
+        // recoils under tension and finally pulls the black leader in.
+        float sag=.217*smoothstep(2.26,2.96,splice)-.052*smoothstep(2.96,3.16,splice)
+          +1.02*smoothstep(3.38,3.796,splice);
+        projected.x=1.-projected.x+.021*sag*k.y;
+        projected.y+=sag*(1.+.113*k.x);
+        end=1.043-projected.y+.091*k.x+.012*(tex(patina,uv*4.2).g-.51);
+        seam=0.;
+      }
     }
     vec3 reel=texture(monitorMap,clamp(projected,.003,.997)).rgb;
     float lum=dot(reel,vec3(.31,.59,.10));
@@ -366,11 +375,14 @@ export const portableFS=`
       *(1.+.11*weave+.18*step(.997,dust)-.184*track);
     if(splice>=0.){
       float reversal=smoothstep(1.89,1.979,splice);
-      vec3 negative=vec3(.714,.871,.941)*max(.029,.912-lum*1.52);
+      // Keep the detail of the reversed hallway through the camcorder's
+      // high-gain shoulder. A strip of old cement catches the gate lamp.
+      vec3 negative=vec3(.322,.406,.442)*max(.021,.803-lum*1.22);
       photo=mix(photo,negative,reversal);
       photo*=smoothstep(-.002,.005,projected.x)*(1.-.88*seam);
       photo+=vec3(.914,.878,.717)*holes;
-      photo*=1.-smoothstep(3.519,3.729,splice-.102*uv.y);
+      photo=mix(photo,photo*vec3(.79,.48,.21)+vec3(.031,.01,.004),1.-smoothstep(.021,.035,end));
+      photo*=smoothstep(-.003,.011,end);
     }
     photo*=1.-.327*bend;
     photo=mix(photo,photo*vec3(1.223,.583,.222)+vec3(.156,.036,.012),amber);

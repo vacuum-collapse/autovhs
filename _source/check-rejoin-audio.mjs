@@ -58,6 +58,9 @@ join('stairs',1,[['lift',1.9],['counterweight',.97,3.44]])
 join('school',2592,[['gym',.11],['bleachers',.45,3.98]])
 join('atrium',2592,[['atrium',1.77]])
 join('ramp',2592,[['ramp',2.16]])
+join('ramp',2,[['ramp',3.91]],'')
+join('security',6,[['channelHunt',1.18]],'')
+join('projection',6,[['badSplice',1.6]],'')
 // Optional stops have their own clock. Restart the microphone after
 // first contact and match the exact remaining notes of each device.
 join('bowling',1,[['houseBall',1.31],['pinsetter',2.3],['lastFrame',1.78]],'')

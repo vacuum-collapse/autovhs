@@ -5,7 +5,7 @@ import {gateMix,gatePanels,gateFloor} from './gate-audio.js'
 import {poolMix,poolPanels} from './pool-audio.js'
 import {theatreMix,theatrePanels,theatreFloor} from './cinema-audio.js'
 import {houseMix,housePanels} from './house-audio.js'
-import {rampHeight} from './ramp.js'
+import {rampHeight,rampLights} from './ramp.js'
 import {localSound,localMix,localPanels,localFloor} from './partition-sound.js'
 
 const unit=x=>Math.min(1,Math.max(0,x))
@@ -20,10 +20,8 @@ export function shaftSource(s,f,c){
   const t=Math.max(0,f.encounter??0)
   if(s.kind==='atrium'||s.kind==='guideShoes')
     return {...s,z:-4.15+5.4*fade(t,.04,2.81)}
-  const travel=1-Math.max(0,1-t/2.56)**1.54
-  const a=(7.9*travel-6.85)/4.86
-  return {...s,x:c.centerX+c.sign*4.86*Math.sin(a),y:c.centerY-4.86*Math.cos(a),
-    z:-5.32-.075*Math.sin(6.7*t)-.027*Math.sin(14*t)}
+  const [along,z]=rampLights(t),a=along/4.86
+  return {...s,x:c.centerX+c.sign*4.86*Math.sin(a),y:c.centerY-4.86*Math.cos(a),z}
 }
 
 // The listener is inside the glazed bridge. Light from a distant

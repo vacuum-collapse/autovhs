@@ -24,7 +24,7 @@ import {silverPlan,silverTarget,silverFS,throughCamera} from './silver.js'
 import {visibilityFS,ambientTarget} from './obscurance.js'
 import {surveyVS,surveyFS} from './survey.js'
 import {reflectionPlan,reflectiveFloor,varnishFS} from './varnish.js'
-import {exposureWindow,monitorShot,officeAttention} from './exposure.js'
+import {exposureWindow,monitorShot,monitorPower,officeAttention} from './exposure.js'
 import {hasPrinting,finishSource} from './palette.js'
 import {glassShader} from './gym-door.js'
 import {banquetVS,banquetFS} from './banquet.js'
@@ -64,7 +64,7 @@ import {bowlingVS,bowlingFS} from './bowling.js'
 import {schoolFS,schoolVS} from './school.js'
 import {poolVS,poolFS,poolWaterFS} from './pool-surfaces.js'
 import {atriumShader} from './atrium.js'
-import {rampShader} from './ramp.js'
+import {rampShader,rampLights} from './ramp.js'
 const vs = `#version 300 es
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 norm;
@@ -245,7 +245,6 @@ in vec2 uv;
 flat in int kind;
 uniform sampler2D wallpaper,carpet,ceiling,wear,patina,mirrorMap,monitorMap,plaster,crt,diffuser,glyphAtlas,brocade;
 uniform bool recording;
-uniform vec3 signalShadow;
 uniform bool reflected,backView;
 uniform vec4 cabinet,aperture;
 uniform vec2 glassAxis;
@@ -543,6 +542,15 @@ void main(){
     float haze=tex(plaster,plane*1.47).r;
     float lamp=1.-smoothstep(.0,1.08,length((uv-vec2(.67,.87))*vec2(.59,1.11)));
     c=vec3(.39+.59*lamp+.113*haze+.071*finish.b-.137*muck);
+    if(shade.z>0.){
+      // The frosting diffuses the edge of the light, especially towards
+      // the sill. The wire and the reflection on our side stay sharp.
+      float along=(P.x-shade.x)*shade.w+.092*(P.z-1.3)+.043*(haze-.5);
+      float blur=.176+.204*(1.-uv.y);
+      float gap=along-mix(-1.06,.98,shade.z);
+      float dim=1.-smoothstep(-blur,blur,gap);
+      c*=1.-dim*vec3(.86,.826,.763)*(.61+.39*lamp);
+    }
     c*=(.46+.54*border)*(1.-.33*max(wire.x,wire.y));
     highlight(reflect(-v,n),.192+.075*finish.r,.015);
   }else if(kind==47){
@@ -908,64 +916,20 @@ void main(){
     float lit=flash*max(.04,dot(n,beam)*inversesqrt(d2+.001));
     irradiance+=vec3(.89,.253,.023)*lit*max(0.,1.-d2/10.)/(.41+d2);
   }
-  if(recording&&P.y>signalShadow.y&&signalShadow.z>.0){
-    // Occlude the hall on the security camera only. Screen coordinates
-    // are fixed to the frame, independent of the handheld camera.
-    vec2 q=gl_FragCoord.xy/vec2(384.,288.);
-    float stepTime=seconds*10.9;
-    float x=(q.x-.49-.30*sin((seconds-13.84)*1.61))*1.13;
-    float y=(q.y-.448)*.94-.004*cos(2.*stepTime);
-    if(signalShadow.x>0.){
-      // A person who only exists on the recording walks towards the
-      // tripod. Enlarge the angular size as the distance falls.
-      float a=signalShadow.x;
-      float approach=smoothstep(.86,3.78,a);
-      float distanceScale=mix(1.26,.237,approach);
-      x=(q.x-.501-.18*(1.-approach)-.014*sin(stepTime*.52))*distanceScale;
-      y=(q.y-.437)*distanceScale-.004*cos(2.*stepTime);
-    }
-    x-=.017*y+.004*sin(y*31.);
-    float a=length(vec2(x-.009,(y-.09)*.802))-.013;
-    float b=length(vec2(x-.065*y,(y-.031)*.39))-.022;
-    float depth=clamp((-y+.012)/.101,0.,1.);
-    float stride=.031*sin(stepTime)*depth;
-    float thigh=abs(x-stride-.007*sin(depth*3.14))-.0095+.0045*depth;
-    float calf=abs(x+stride+.009*sin(depth*3.14))-.0095+.0045*depth;
-    float legs=max(min(thigh,calf),abs(y+.058)-.055);
-    float arms=max(abs(x+.019-.16*y+.014*sin(stepTime)*smoothstep(.0,.08,.063-y))-.006,abs(y-.022)-.046);
-    float sh=1.-smoothstep(-.003,.009,min(min(a,b),min(legs,arms)));
-    float glimpse=signalShadow.x>0.?1.:smoothstep(.243,.38,q.x)*(1.-smoothstep(.543,.666,q.x));
-    irradiance*=1.-sh*.962*signalShadow.z*glimpse;
-  }
-  // Light from the service passage catches an incomplete shadow between
-  // the door leaves. Its feet remain on the skirting when the head moves.
-  if(shade.z>.001&&abs(P.x-shade.x)<1.07){
-    float dy=shade.y-P.y;
-    float x=(P.x-shade.x)*sign(shade.w);
-    float lean=abs(shade.w)-1.;
-    if(abs(dy)<.048&&P.z<2.31){
-      float z=P.z+.069*lean*lean;
-      float sway=.013*sin(seconds*2.7)+.007*cos(seconds*4.13);
-      float bend=smoothstep(.71,1.79,z);
-      float u=x-(lean*.285+sway)*bend;
-      float head=length(vec2((u-.031-.042*lean)*1.13,(z-1.742)*.84))-.128;
-      float throat=max(abs(u-.02)-.081,abs(z-1.58)-.12);
-      float shoulder=length(vec2((u+.014)*.78,(z-1.426+.124*u)*1.48))-.19;
-      float ribs=max(abs(u-.021*sin(5.4*z))-.167-.036*smoothstep(1.09,1.41,z),abs(z-1.154)-.354);
-      float arm=max(abs(abs(u+.023)-.216-.035*(1.3-z))-.056,abs(z-1.142-.19*u)-.306);
-      float lower=1.-smoothstep(.15,.83,z);
-      float foot=max(abs(abs(x+.047*lower)-.087-.064*lower)-.083+.033*lower,z-.89);
-      float body=min(min(shoulder,ribs),min(head,throat));
-      float shape=min(body,min(arm,foot));
-      float penumbra=.027+.027*z;
-      float shadeEdge=1.-smoothstep(-penumbra,penumbra+.012,shape);
-      float shadow=.82*shadeEdge+.16*(1.-smoothstep(-.096,.18,shape));
-      irradiance*=1.-shadow*shade.z;
-    }else if(dy>0.&&dy<1.32&&P.z<.016){
-      float v=length(vec2(x+.1*dy,dy*.26));
-      irradiance*=1.-.56*shade.z*(1.-smoothstep(.026,.31,v));
+#ifdef NTW_OFFICE
+  if(shade.z>0.&&P.z<.026){
+    // The thin light under the door is cut off by the same edge.
+    float reach=shade.y-P.y;
+    float along=(P.x-shade.x)*shade.w;
+    if(reach>0.&&reach<.91&&abs(along)<.8){
+      float gap=along-mix(-1.06,.98,shade.z)-.121-.094*reach;
+      float spread=.129+.29*reach;
+      float dim=1.-smoothstep(-spread,spread,gap);
+      irradiance*=1.-dim*(kind==20?.85:.32)*(1.-smoothstep(.545,.8,abs(along)))
+        *(1.-smoothstep(.085,.91,reach));
     }
   }
+#endif
   if(imprint.w>0.&&imprint.w<22.&&!bath&&abs(P.z)<.027&&n.z>.97){
     // Shoe treads are in world metres. Successive left and right wet
     // prints darken the actual flooring, then lose the film of water.
@@ -1569,15 +1533,14 @@ export function createView(canvas,film=readFilm()){
         const h=Math.hypot(dx,dy),d=Math.hypot(h,dz)
         gl.uniform3f(main.eye,X,Y,Z);gl.uniform3f(main.forward,dx/d,dy/d,dz/d)
         gl.uniform3f(main.rt,dy/h,-dx/h,0);gl.uniform3f(main.up,-dx*dz/(h*d),-dy*dz/(h*d),h/d)
-        gl.uniform2f(main.lens,feedView.lesson?.974:1.52,feedView.lesson?1.299:2.027)
+        const focus=camera.zoom??1
+        gl.uniform2f(main.lens,feedView.lesson?.974:1.52*focus,feedView.lesson?1.299:2.027*focus)
       }
-      const signal=receiver.signalTime==null?-1:t-receiver.signalTime
-      if(signal>(camera?.622:1.886)&&signal<3.81)gl.uniform3f(main.signalShadow,signal,camera?camera.y+.29:-1,
-        Math.min(1,(signal-.622)*3.11,(3.81-signal)*7.4))
-      else gl.uniform3f(main.signalShadow,0,3.8,receiver.id===0&&t<14.77?Math.min(1,Math.max(0,(t-12.91)*2.7)):0)
       gl.uniform1f(main.exposure,camera?1.54:1.04);gl.uniform1f(main.seconds,t)
       gl.uniform1f(main.offset,0);gl.uniform1f(main.phaseY,feed.phaseY)
-      gl.uniform1f(main.blackout,0);gl.uniform4f(main.power,1,1,1,1)
+      gl.uniform1f(main.blackout,0)
+      if(receiver.id===0&&t>=12.94&&t<14.8)gl.uniform4fv(main.power,monitorPower(t))
+      else gl.uniform4f(main.power,1,1,1,1)
       gl.uniform1i(main.bath,0);gl.uniform1f(main.encounter,-1);gl.uniform1f(main.underTime,0)
       gl.uniform4f(main.gameBall,0,0,0,-1);gl.uniform4f(main.rampEvent,0,0,0,-1)
       gl.uniform4f(main.shade,0,0,0,0)
@@ -1681,6 +1644,7 @@ export function createView(canvas,film=readFilm()){
       const water=info?.waterCue
       const lift=info?.focal?.scene==='lift'
       if(info?.type==='overflow')gl.uniform3f(main.story,info.grid[2],info.skylights?info.daylight:0,info.columnPaint)
+      else if(r.kind==='ramp'&&age>=0&&age<5.96)gl.uniform3f(main.story,...rampLights(age))
       else if(water)gl.uniform3f(main.story,info.finish+4*info.trim,info.sign,
         16+(info.night?1:0)+(info.retiled?2:0)+(info.roof.kind==='low'?0:4)+(info.board?8:0))
       else if(info?.focal)gl.uniform3f(main.story,info.wrongWay?1:0,-1,lift?2:3)

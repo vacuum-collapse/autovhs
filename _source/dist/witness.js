@@ -1,5 +1,5 @@
 // Coordinates are measured across the lane, positive towards the hiding place.
-// The sightline is a wired glass service door, not a figure facing the lens.
+// The sightline ends at a wired glass service door.
 const glassY=17.64
 export function buildWitness(room,{box,face,tube}){
   const {x,sign:h,variant}=room.sight
@@ -90,11 +90,23 @@ function pose(t){
   return [coord(1),coord(2),coord(3),coord(4)]
 }
 
+// A door further down the passage interrupts the borrowed light. Its
+// closer catches, coasts and comes to rest. On some takes the light
+// changes again from the opposite side, in time with the returning steps.
+function passageLight(t,style){
+  if(t<4.6)return .536*ease(.08,1.14,t)+.108*ease(1.38,2.24,t)-.644*ease(2.59,4.52,t)
+  if(style==='cut')return 0
+  if(t<9)return .413*ease(5.04,6.51,t)+.51*ease(6.56,7.36,t)-.923*ease(7.7,8.94,t)
+  if(style==='answer'||style==='interrupt'){
+    const hold=style==='answer'?12.61:11.87
+    return .69*(ease(10.78,11.67,t)-ease(hold,hold+1.24,t))
+  }
+  return 0
+}
+
 export function witness(room,mild,send,style){
   const {x,sign:h,variant}=room.sight
   const from=style==='answer'?h:variant===1?-h:h
-  // The passing footfall is not a loop. The figure hears the operator move,
-  // comes closer to the glass on the first check, then walks out of earshot.
   const pace=[1,1.104,.952][variant]||1
   const contacts=[
     [.273,.84], [2.51,1.14], [2.965,1.78], [3.301,1.56], [3.621,.98],
@@ -103,7 +115,7 @@ export function witness(room,mild,send,style){
   const motors=[[.47,.89],[2.12,.55],[6.055,.5],[7.395,.36],[11.27,.75],[12.89,.71]]
   const duration=steps.at(-1)[0]
   let t=0
-  send('incident',{kind:'sight',sign:-from,span:duration*pace})
+  send('incident',{kind:'sight',sign:-from,span:duration*pace,pace})
   function advance(dt){
     const was=t
     t+=dt/pace
@@ -135,21 +147,9 @@ export function witness(room,mild,send,style){
       -.087*hold(13.13,13.49,13.57,14.18))-.021*from*first
     const drop=.035*first+.072*peek+.054*clear-.182*cover-.129*seekCover
       -.115*hold(7.28,7.62,7.66,8.16)+.134*listen
-    const show=hold(.07,.97,2.31,4.52),near=hold(4.62,6.95,7.48,8.43)
-    const lean=.074+.862*show+.976*near+.145*hold(1.32,1.83,1.99,2.3)
-    const root=-.996+.324*show+.359*near
-    // Sometimes it has already gone on the second peek. Sometimes it
-    // returns from the opposite end just as the operator stands.
     const returns=style==='answer'||style==='interrupt'
     if(returns&&cross(10.49))send('route',{id:room.id,kind:'heelPair',x:x-from,y:glassY,z:.12,sign:from})
-    const reverse=returns&&t>9
-    const visible=reverse?hold(10.81,11.31,12.27,12.68):
-      style==='cut'?hold(.01,.4,3.54,4.12):hold(.01,.4,8.47,8.89)
-    const side=reverse?-from:from
-    // Cross the clear part of the window on the way back. The normal
-    // resting pose is fully occluded by the steel stile at this time.
-    const across=reverse?-.974+1.923*ease(10.52,12.92,t):root
-    const shade=[x+side*across,glassY,.962*visible,side*(1+lean)]
+    const shade=[x,glassY,passageLight(t,style),t>9?-from:from]
     const phase=t<2.12?'listen':t<3.86?'duck':t<5.24?'hold':t<7.4?'peek':
       t<10.21?'shrink':t<13.21?'recheck':'release'
     return {dx:u*h,dy,height,twist,drop,rot:h*bank,peeking,cover,shade,phase,

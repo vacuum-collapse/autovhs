@@ -86,6 +86,29 @@ export function planRamp({entry,sign,r,wall,node,depth,W}){
   return {exit,door:2.4,custom}
 }
 
+const startDrop=3.28,travelTime=1.08,fallPower=1.53,travelZ=2.72,slat=.289
+// Each successive link runs through the guide a little sooner.
+export const grilleContacts=Array.from({length:Math.floor(travelZ/slat)+1},(_,i)=>
+  startDrop+travelTime*(i*slat/travelZ)**(1/fallPower))
+export const grilleImpact=startDrop+travelTime
+
+// Travel along the well in metres, height of the paired beams and
+// projected height of the grille lip. Evaluate once for both the wall
+// and the moving sound source. Braking pitches the suspension forward
+// and it settles before the latch drops.
+export function rampLights(t){
+  const remaining=Math.max(0,1-t/2.56)
+  const travel=1-remaining**1.54
+  const road=(.069*Math.sin(6.7*t)+.029*Math.sin(14*t))*remaining
+  const pitch=cap((t-2.19)/.37)
+  const rest=Math.max(0,t-2.56)
+  const dip=.186*pitch*pitch*(3-2*pitch)*Math.cos(10*rest)*Math.exp(-4.3*rest)
+  const drop=cap((t-startDrop)/travelTime)
+  const hit=Math.max(0,t-grilleImpact)
+  const bounce=.135*Math.abs(Math.sin(18*hit))*Math.exp(-6.6*hit)
+  return [7.9*travel-6.85,-5.32-road-dip,-3.54-travelZ*drop**fallPower+bounce]
+}
+
 export const rampShader=`
   }else if(kind>=77&&kind<=79){
     vec2 p=plane;
@@ -108,21 +131,12 @@ export const rampShader=`
     if(kind==79&&rampEvent.w>=0.&&rampEvent.w<5.96){
       vec2 q=P.xy-rampEvent.xy;
       float time=rampEvent.w;
-      float drive=1.-pow(max(0.,1.-time/2.56),1.54);
       float t=atan(q.x*rampEvent.z,-q.y)*4.86;
-      float h=P.z+5.32+.075*sin(time*6.7)+.027*sin(time*14.);
-      // As the engine stops, two separate shadows of a pedestrian
-      // grow together on the cast wall. Pipework in the well still
-      // occludes that wall. The two beams then go out independently.
-      float lead=t+6.85-7.9*drive;
-      float timeOnFoot=clamp(time-2.46,0.,1.932);
-      float phase=timeOnFoot*6.502;
-      float pass=smoothstep(.0,1.932,timeOnFoot);
-      float toward=smoothstep(4.21,5.46,time);
-      float z=P.z+6.24+.043*cos(2.*phase)-.069*toward;
-      float stride=sin(phase)*smoothstep(.0,.37,timeOnFoot)*(1.-smoothstep(1.43,1.932,timeOnFoot));
-      float size=1.+.281*toward;
-      float v0=z/size;
+      float lead=t-story.x;
+      float h=P.z-story.y;
+      // The grille is between the lamps and the opposite bay. Its
+      // lower rail comes down first. Slots above it leak two displaced
+      // pools of light, still broken up by the real pipes on the wall.
       float light=0.;
       for(int j=0;j<2;j++){
         float side=float(2*j-1);
@@ -130,23 +144,14 @@ export const rampShader=`
         float lamp=exp(-2.87*offset*offset-5.31*h*h);
         float spread=exp(-.421*offset*offset-1.21*h*h);
         float power=smoothstep(.04,.67,time)*(1.-smoothstep(5.36,5.54,time-.273*float(j)));
-        float flash=smoothstep(4.363,4.608,time)*(1.-smoothstep(5.23,5.43,time));
-        float x=(t+2.17-3.04*pass-side*(.32-.266*pass)-.04*stride)/size;
-        float head=length(vec2(x+.035-.104*toward,(v0-1.728)*.826))-.131;
-        float shoulders=length(vec2(.73*x,(v0-1.441)*1.063))-.199;
-        float chest=max(abs(x)-.176-.044*smoothstep(.92,1.44,v0),abs(v0-1.154)-.363);
-        float neck=max(abs(x-.047*toward)-.092,abs(v0-1.58)-.12);
-        float shadow=min(min(head,neck),min(chest,shoulders));
-        float down=max(.0,1.48-v0);
-        float armX=.19+(.141+.19*stride)*down-.163*max(0.,down-.34);
-        float arm=max(abs(abs(x-.025)-armX)-.069,abs(v0-1.13)-.336);
-        float kneeBend=.093*stride*(1.-smoothstep(.0,.42,abs(v0-.438)));
-        float spreadFoot=(.068+.29*stride)*max(.0,.926-v0);
-        float leg=max(abs(abs(x-kneeBend)-.082-spreadFoot)-.073-.041*v0,abs(v0-.444)-.502);
-        shadow=min(shadow,min(arm,leg));
-        float edge=.043+.043*v0+.081*(1.-pass);
-        float shadowMask=(1.-smoothstep(-edge,edge+.028,shadow))*smoothstep(2.46,2.77,time);
-        light+=power*(1.-.98*shadowMask)*(1.73*lamp+(.45+flash*1.38)*spread);
+        float rail=P.z-story.z+.028*side+.013*offset*(1.-offset);
+        float width=.039+.013*abs(offset)+.66*fwidth(rail);
+        float row=abs(fract((rail-.252)/${slat}+.5)-.5)*${slat};
+        float seam=abs(fract((t+.297*side)/1.13)-.5)*1.13;
+        float slot=(1.-smoothstep(.056-width,.056+width,row))*smoothstep(.021,.11,seam);
+        float through=1.-smoothstep(-width,width,rail);
+        through+=.79*slot*smoothstep(.133,.216,rail);
+        light+=power*(.043+.957*through)*(1.78*lamp+.56*spread);
       }
       irradiance+=vec3(1.,.809,.522)*light;
     }

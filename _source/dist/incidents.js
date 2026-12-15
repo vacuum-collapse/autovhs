@@ -1,3 +1,5 @@
+import {grilleContacts,grilleImpact} from './ramp.js'
+
 // Direction is supplied by the walker. Pitch is positive toward the ceiling.
 // Keep the camera reactions beside the sound cues so they can be tuned together.
 const cue = (yaw,pitch,hold,surge) => ({yaw,pitch,hold,surge})
@@ -1127,16 +1129,16 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       ping(.015,91,157,.092,2.96,0,1.27)
       hiss(.07,153,387,.43,2.6,.01,1.05)
       hiss(2.44,4407,871,.35,.85,.05,.043)
-      metal(3.28,1.19,-.04)
-      metal(3.43,.34,.08)
-      for(let j=0;j<4;j++){
-        const a=2.731+j*.483,p=-.33+j*.14
-        hiss(a,277,113,.294,.219,p)
-        hiss(a+.094,1304,531,.094,.174,p)
+      metal(grilleContacts[0],.72,-.04)
+      hiss(grilleContacts[0],281,913,.183,1.13,0,.63,2.1)
+      for(const a of grilleContacts){
+        hiss(a,1678,744,.103,.124,-.07)
+        ping(a+.009,573,563,.012,.146,.11)
       }
-      metal(4.36,.27,.11)
-      ping(4.41,58,87,.064,.911,0,.142)
-      for(const a of [5.36,5.633])metal(a,.51,a<5.52?-.13:.13)
+      metal(grilleImpact,.91,.11)
+      metal(grilleImpact+Math.PI/18,.21,-.08)
+      ping(grilleImpact+.012,87,58,.061,.91)
+      for(const a of [5.36,5.633])metal(a,.32,a<5.52?-.13:.13)
       break
     case 'atrium':
       ping(.027,61,97,.083,3.21,.04,.31)

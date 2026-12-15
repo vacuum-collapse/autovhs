@@ -73,8 +73,8 @@ The atrium lift stays across the void. The lift in the service lobby is close en
 | 00:24 | Move diagonally back across the booth. Only in the last few steps does the lens lift towards the camera over the second door. Hold there for about 2½ seconds. | A rising whirr ends in a click. The ceiling camera points straight at the space the operator just occupied. |
 | 00:27 | Slip through the second door into the same corridor. Hasten past long rows of cream labels on black tapes. | How many nights are on those shelves? |
 | 00:46 | Follow the curve of the descending road around a central shaft. Keep the inner edge of the road close. The lower deck comes into sight as the road drops a storey. | A vehicle would be a way out. |
-| 01:11 | At the landing, pause for the sweep of paired headlights on the level below. Zoom towards the bend. | A motor revs. Air brakes hiss at 2.4 seconds. The camera jerks at the heavy clank a second later. |
-| 01:15 | Cross the bay, then climb out around the second curve. Leave the vehicle out of sight. | The operator never catches up with it. |
+| 01:11 | At the landing, pause for the sweep of paired headlights on the level below. Zoom towards the bend. The beams dip, spring back and settle. | A motor revs. Air brakes hiss at 2.4 seconds. A latch releases a second later. |
+| 01:15 | A grille cuts the beams into strips. Watch the two lamps go out separately. Cross the bay and climb out around the second curve. | The links rattle faster all the way down. There is a faint second knock when the bottom rail bounces. |
 | 01:54 | A low boxed duct fills the passage. Check the lip, duck and work through to the other side. | A scrape at the microphone puts the sound close to the body again. |
 | 02:05 | Stop at the spinning extractor behind wire mesh. Follow the service pipes around the obstruction and between the piers. | The fan explains some of the low mechanical sound. It cannot explain the headlights. |
 

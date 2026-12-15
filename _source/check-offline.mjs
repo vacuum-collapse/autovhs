@@ -21,7 +21,12 @@ const html=process.argv[2]?readFileSync(process.argv[2],'utf8'):pack()
 const src=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 const script=new Script(src+'\n;globalThis.state=()=>({ready,frame,rooms})')
 const noop=()=>{}
-for(const [start,expected] of [
+for(const [start,expected,seed=2592] of [
+  ['lobby',['lobby','shutter']],
+  ['hide',['witness','below'],4],
+  ['projection',['assembly','arcade'],6],
+  ['security',['assembly','ramp'],6],
+  ['ramp',['ramp','undercroft'],2],
   ['glasshouse',['glasshouse','gallery','library']],
   ['bowling',['bowling','promenade','cinema']],
   ['promenade',['promenade','cinema']],
@@ -90,7 +95,7 @@ for(const [start,expected] of [
     }
     postMessage(data){requests.push(()=>this.run({data}))}
   }
-  const ctx={Math,Worker,window:{},location:{search:'?start='+start+'&seed=2592'+(start==='school'?'&transfer=potato':'')},
+  const ctx={Math,Worker,window:{},location:{search:'?start='+start+'&seed='+seed+(start==='school'?'&transfer=potato':'')},
     document:{body:node(),documentElement:{},getElementById:element,querySelector:element,
       createElement:element,addEventListener:noop},console:{error:e=>{throw e}},
     addEventListener:noop,requestAnimationFrame:f=>{tick=f;return 1},clearTimeout,
@@ -126,5 +131,5 @@ for(const [start,expected] of [
   assert(images>=10&&images<=10+seen.size+3&&draws>0&&overlays>0)
   if(['mall','cinema'].some(s=>seen.has(s)))assert(images>10)
   if(multi&&start==='mall')assert(groups>0)
-  console.log('Offline OK',start,[...seen],{images,draws,overlays,...(multi?{groups}:{})})
+  console.log('Offline OK',start,seed,[...seen],{images,draws,overlays,...(multi?{groups}:{})})
 }

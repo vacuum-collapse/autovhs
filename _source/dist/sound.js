@@ -852,9 +852,13 @@ export function makeAudio(seed){
         rush(t+.06,140,51,.7,.56,.14,.65,.38)
         if(d.kind==='fall'){knock(t+.44,.9,.03);rush(t+.43,139,70,.85,1.09,.02,.46,.05);relay(t+.48,.53,.26)}
       }else if(d.kind==='sight'){
-        rush(t+.04,806,304,1.5,.117,.42,2.53,p,far)
-        ring(t+.24,85,54,.068,3.8,p,far,.42)
-        rush(t+1.93,1464,378,.97,.135,.17,.71,.13)
+        // A closer bleeding off pressure, then the small catch in its
+        // travel. Leave space for the footsteps beyond the partition.
+        const k=d.pace??1
+        rush(t+.08*k,806,304,1.5,.103,.38*k,2.07*k,p,far)
+        ring(t+.37*k,373,409,.014,.96*k,p,far,.24*k)
+        rush(t+1.38*k,1464,378,1.8,.086,.092*k,.72*k,p,far)
+        ring(t+2.18*k,297,282,.024,.22,p,far)
       }else if(d.kind==='flicker'){
 
         rush(t+.16,2280,617,6,.053,.015,.52,p)

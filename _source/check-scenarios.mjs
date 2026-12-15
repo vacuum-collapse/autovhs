@@ -10,6 +10,7 @@ import {decisions} from './dist/decisions.js'
 import {takes} from './dist/scenarios.js'
 import {readControls} from './dist/profile.js'
 import {routeFoley} from './dist/incidents.js'
+import {reach} from './dist/gaze.js'
 
 const samples=+process.argv[2]||24
 let frames=0,walks=0,visited=0,responded=0
@@ -29,7 +30,12 @@ function walk(start,seed,controls={panic:0},hz=24,shot){
     frames++
     assert(Number.isFinite(f.x+f.y+f.z+f.yaw+f.pitch+f.zoom+f.speed))
     if(i%hz===0)checks.push([f.action,f.x,f.y,f.yaw,f.pitch,f.zoom,f.t])
-    if(f.hiding==='recheck'&&f.shade[2]>.5&&Math.abs(f.shade[0]-room.sight.x)<.4)second=true
+    if(f.hiding==='recheck'&&f.shade[2]>.5&&f.peeking>.5){
+      const [x,y]=f.shade
+      assert.equal(x,room.sight.x)
+      const d=Math.hypot(x-f.x,y-f.y)
+      if(reach(room,f.x,f.y,Math.atan2(x-f.x,y-f.y),f.z)>=d-.2)second=true
+    }
     if(f.aside){
       assert(Number.isFinite(f.aside.x+f.aside.y+f.aside.z+f.aside.age))
       if(shot&&f.action===shot.kind&&f.aside.age>=shot.age){
@@ -57,9 +63,9 @@ function walk(start,seed,controls={panic:0},hz=24,shot){
   assert(exited,JSON.stringify({seed,start}))
   assert(!shot,JSON.stringify({seed,shot}))
   if(start==='hide'&&calls.includes('heelPair')){
-    assert(second,'second shadow hidden')
+    assert(second,'no view of the returning light change behind the glass')
     responded++
-  }
+  }else if(start==='hide')assert(!second,'unexpected return at the glass')
   if(start==='school'){
     const key=['gym','emptyNet','shortWhistle','scoreFault'].filter(t=>calls.includes(t))
     assert(key.length<=1)

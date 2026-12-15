@@ -744,9 +744,9 @@ export function decisions(room,send,mild,take){
       if(arriving)weight*=ease((2.5-d)/2.03)
       const pan=ease((age-.18)/2.16)
       atX+=sign*(-3.71+4.62*pan)*ease((age+.36)/.93)
-      Z+=.223*pulse(age,2.51,5.96,.79)
+      Z+=.168*pulse(age,2.81,4.36,.63)-.102*pulse(age,4.12,5.8,.47)
       zoom=(.69+.94*ease((age-2.58)/1.07))*pulse(age,.36,6.12,.91)
-      kick=-.066*pulse(age,3.28,3.66,.14)+.058*pulse(age,5.53,5.91,.17)
+      kick=-.031*pulse(age,3.28,3.66,.14)+.024*pulse(age,4.36,4.76,.17)
       out.hush=.831*pulse(age,.39,5.98,.82)
     }else if(type==='surveillance'){
       zoom=1.26*pulse(age,.16,3.32,.82)

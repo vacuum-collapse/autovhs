@@ -64,6 +64,30 @@ export function officeAttention(frame,rooms){
     focalRate:frame.focalRate+Math.log(scale/prior)*72}
 }
 
+// The lobby tube loses the far rows first, then the fitting above the
+// lens. Use the actual lighting circuits of the corridor in the feed.
+export function monitorPower(t){
+  return [14.14,13.69,13.32,12.94].map(at=>1-step((t-at)/.11))
+}
+
+// When the channel settles, a motorised head searches the far wall and
+// comes back to the operator's mark. The tape shows the space unoccupied.
+// The fixed mount, handedness and mark belong to the same security room.
+function retune(room,camera,age){
+  const mark=room.custom.stops.find(q=>q.type==='surveillance')
+  const {x,y,lookX,lookY,lookZ}=camera
+  const aim=Math.atan2(lookX-x,lookY-y)
+  const sweep=step((age-.66)/.91)
+  const lock=step((age-1.79)/1.34)
+  const settle=lock+.021*(step((age-2.85)/.28)-step((age-3.13)/.24))
+  const turn=aim+.534*room.custom.mirror*sweep*(1-settle)
+    +(Math.atan2(mark.x-x,mark.y-y)-aim)*settle
+  const distance=Math.hypot(lookX-x,lookY-y)*(1-lock)+Math.hypot(mark.x-x,mark.y-y)*lock
+  const zoom=1+.512*step((age-2.22)/1.01)
+  return {...camera,lookX:x+distance*Math.sin(turn),lookY:y+distance*Math.cos(turn),
+    lookZ:lookZ+(mark.z-lookZ)*lock,zoom}
+}
+
 // A monitor may use a second mesh beyond the main camera's field.
 export function monitorShot(frame,rooms){
   const {x,y,t}=frame
@@ -84,7 +108,17 @@ export function monitorShot(frame,rooms){
   const receiver=rooms.find(r=>r.id===frame.id&&(r.kind==='assembly'||r.custom?.photo&&frame.encounter>=192||r.custom?.focal?.scene==='booth'))||
     rooms.find(r=>r.props.some(p=>p.type==='monitor'&&Math.hypot(p.x-x,p.y+r.offset-y)<17))
   if(!receiver||receiver.id===0&&t>14.8&&t<28.9)return
-  const camera=receiver.custom?.cctv
+  let camera=receiver.custom?.cctv
+  if(receiver.kind==='assembly'&&receiver.id===frame.id){
+    // Once the last scan line is dark or the leader fills the aperture,
+    // discard the secondary pass and its demand on the streaming queue.
+    // Leave the entire roll-off, including the low edge, on the screen.
+    const age=receiver.signalTime==null?-1:t-receiver.signalTime
+    if(camera){
+      if(age>=4.07||age<0&&frame.encounter>=2.83)return
+      if(age>.66)camera=retune(receiver,camera,age)
+    }else if(age>=3.81||frame.screenTime>=1.32)return
+  }
   const feed=camera?receiver:rooms.find(q=>q.id===receiver.id+1)||receiver
   return {receiver,camera,feed}
 }
