@@ -6582,7 +6582,429 @@ function sameBay(room,x,y,X,Y){
 }
 
 return {officeLights,emergencyPower}})();
-const {planOverflow,overflowDirection,overflowTimes,bayLight,bayTint}=(()=>{
+const {auctionPlan,bayAddress}=(()=>{
+// Borough Disposals. Work in the six-metre survey grid, measuring the
+// real walking line before assigning a single load. A bay is centred
+// halfway between two grid lines. The load can be smaller than this
+// footprint. A stack or a piece of working plant cannot be bigger.
+
+const {min,max,abs,floor,round,ceil,hypot}=Math
+const sides=[-1,1]
+// The shed is 54 m deep. The integer pair fits in one property key.
+const bayAddress=(u,y)=>64*(u+1236)+y
+const styles=['transfer','yards','underpass','rostrum','records','ribbon','galleries']
+const catalogues=[
+  ['PUBLIC  WORKS',1,4],['SCHOOL  CLEARANCE',2,2],['ESTATE  SALE',0,3],
+  ['OFFICE  CLOSURE',4,1],['HOUSEHOLD',3,0],['UNCLAIMED',5,5]
+]
+
+// A run can go either way along the shed. Crossings use outside lanes,
+// a slant across a cleared block, or the narrower row between two pens.
+function setOut(q,p){
+  const r=random(p.seed^0x2ca773d0)
+  const one=a=>a[floor(r()*a.length)]
+  const k=floor(r()*styles.length)
+  q.style=styles[k]
+  const g=q.gate=one([0,0,-12,-6,6,12]),end=q.other=one([0,0,-6,6,-12,12])
+  const span=6*round(6.134+1.13*p.complexity+2.476*p.scale+2.47*r())
+  const short=6*(3+floor(2.93*r()))
+  const a=one([12,12,18]),b=one([36,42,42])
+  const v=one([24,30])
+  const knots=[]
+  function go(u,y,bend){
+    if(knots.length&&abs(knots.at(-1)[0]-u)+abs(knots.at(-1)[1]-y)<.01)return
+    knots.push([u,y,bend??(1.278+.608*r())])
+  }
+  if(k===0){
+    // The long consignment, with independently shifted transfer lanes.
+    go(g,a)
+    let u=max(g,end)+span
+    go(u,a)
+    const run=v===24?24:30
+    if(r()<.66){
+      go(u,run)
+      u+=one([-18,-6,6,12])
+      go(u,run)
+    }
+    go(u,b)
+    go(end,b)
+  }else if(k===1){
+    // Two sales on opposite sides of the collection point. A crane road
+    // joins them in the middle. The outer run can turn a second time.
+    const left=min(g,end)-short,right=max(g,end)+span-18
+    go(g,a);go(left,a);go(left,v)
+    if(r()<.48&&v===24){
+      go(0,v)
+      go(12,30,2.153)
+      go(right,30)
+    }else go(right,v)
+    go(right,b);go(end,b)
+  }else if(k===2){
+    // The gallery on the way in has been roofed over. The accessible
+    // end of the building lies in a neighbouring aisle.
+    const west=g-short,far=max(g,end)+short
+    go(g,24);go(west,24)
+    if(r()<.57){
+      go(west,12);go(far,12)
+    }else{
+      go(west,30);go(far,30)
+    }
+    go(far,b);go(end,b)
+  }else if(k===3){
+    // An open floor in front of the rostrum. Cross the stands at an angle.
+    const far=max(g,end)+short+6
+    go(g,12)
+    if(r()<.5){go(g+12,12);go(g+24,24,2.118)}
+    else go(g+12,24,2.267)
+    go(far,24);go(far,b)
+    go(end+6,b)
+    if(b===36&&r()<.693)go(end,42,2.189)
+    else go(end,b)
+  }else if(k===4){
+    // Repositories alternate with open cages. The short ends share a
+    // transfer road. A service return points back towards the entrance.
+    const U=max(g,end)+span-6
+    go(g,18);go(g+18,18);go(g+18,12)
+    go(U,12);go(U,v)
+    let t=U-short
+    if(t<end+12)t=end+12
+    go(t,v);go(t,36);go(end,36)
+  }else if(k===5){
+    // Three breaks in the stock. A direct path reaches the office
+    // through the middle instead of following a rectilinear gangway.
+    const u=one([-12,-18,-24])+g
+    go(g,12);go(u,18,2.091);go(u,24)
+    const mid=max(g,end)+one([6,12])
+    go(mid,24)
+    go(mid+12,36,2.146)
+    go(end,42,2.057)
+  }else{
+    // Start at the far edge. Come south under a second bridge before
+    // crossing the whole depth of the building on the other side.
+    const far=g+short,west=min(g,end)-short
+    go(g,30);go(far,30);go(far,a)
+    go(west,a);go(west,42);go(end,42)
+  }
+  return knots
+}
+
+// Doors into the two collecting offices. A wide office can have its
+// outside and inside doors on opposite ends of the same wall run.
+function service(ctx,c,q,dir,u,x0){
+  const {depth,wall}=ctx
+  const x=c.cx+c.sign*u,y=dir>0?c.south:c.north
+  const base=dir>0?0:c.north,top=base+6
+  const X=s=>c.cx+s*c.half
+  const outer=dir>0?0:depth
+  const wide=q.style==='rostrum'||q.style==='records'
+  const l=min(x,x0)-(wide?2.524:1.398),h=max(x,x0)+(wide?2.174:1.398)
+  const e=y-dir*.231
+  wall(l-.162,base,l,top,0,2.76)
+  wall(h,base,h+.162,top,0,2.76)
+  wall(l,outer,x0-1.27,outer+dir*.168,0,2.76)
+  wall(x0+1.27,outer,h,outer+dir*.168,0,2.76)
+  wall(x-1.287,e,X(-1),y,0,c.h)
+  wall(x+1.287,e,X(1),y,0,c.h)
+  wall(x-1.287,e,x+1.287,y,2.634,c.h)
+  const n=ceil((h-l)/3.91)
+  for(let i=0;i<n;i++)for(const v of [1.65,4.367])c.lights.push([l+(i+.5)*(h-l)/n,base+v,.782])
+  q.ports.push({dir,x,y,x0,l,h,wide,base})
+}
+
+function auctionPlan(ctx,c){
+  const p=ctx.profile,{entry,sign,node,wall,depth}=ctx
+  const {density,complexity,decoherence,weirdness}=p
+  const r=random(p.seed^0x71f6101b),draw=random(p.seed^0x4d71efa2)
+  const one=a=>a[floor(r()*a.length)]
+  const cx=c.cx=c.centerX=min(8.196,max(-8.196,entry))
+  c.grid[0]=cx
+  const X=u=>cx+sign*u
+  // The first aisle stays at 12 in lighting coordinates. Its name and
+  // position in the actual walk are independent of the fixture grid.
+  const q=c.auction={ports:[],lots:[],stations:[],bridges:[],covers:[],empty:{},low:{},pillars:{},goods:{}}
+  const knots=setOut(q,p)
+  const {style,gate,other}=q
+  const E=sign*(entry-cx)
+  q.catalogue=one(catalogues)
+  q.adjacent=catalogues[(p.edition+2+floor(r()*4))%catalogues.length]
+  q.room=1+floor(r()*18)
+  q.emptyHours=draw()<.127+.172*(1-density)*(1-weirdness)
+  q.shortage=r()<.068+.413*decoherence+.314*weirdness
+  q.colour=(p.edition+floor(r()*4))%4
+  q.turn=one([-1,1])
+  const open=style==='rostrum'||style==='ribbon'
+  const pens=style==='records'||style==='underpass'
+  const exit=min(6,max(-6,cx+sign*one([-5.42,-3.76,0,2.113,5.741])))
+  service(ctx,c,q,1,gate,entry)
+  service(ctx,c,q,-1,other,exit)
+  for(const s of sides)wall(cx+s*c.half,c.south,cx+s*(c.half+.211),c.north,0,c.h)
+  const path=[[E,0]],crossings=c.crossings=[gate,other]
+  const run=(u,v,r=1.262)=>{
+    const [a,b]=path.at(-1)
+    if(hypot(u-a,v-b)<.03)return
+    path.push([u,v,r])
+    node(X(u),v,r)
+  }
+  const office=([a,b],y)=>{run(a,y,1.051);run(b,y,1.069)}
+  office([E,gate],2.936)
+  run(gate,5.362)
+  const rows=[]
+  for(const [u,y,d] of knots){
+    const [a,b]=path.at(-1)
+    const n=hypot(u-a,y-b)
+    if(y===b&&n>=12){
+      const dir=u>a?1:-1
+      const row={from:a,to:u,y,n,dir,sites:[]}
+      // The straight between the two rounded corners can hold a cabinet
+      // on either side. Preserve a tangent through each possible mark.
+      for(let i=3;i<n;i+=6)row.sites.push(a+dir*i)
+      rows.push(row)
+    }else if(a===u&&!crossings.includes(u))crossings.push(u)
+    run(u,y,d)
+  }
+  run(other,48.719)
+  const end=sign*(exit-cx)
+  office([other,end],50.968)
+  run(end,depth-.946,.484)
+  q.west=min(gate,other,...knots.map(t=>t[0]))
+  q.east=max(gate,other,...knots.map(t=>t[0]))
+  q.runs=rows
+  q.route=knots
+  const floorLine=roundPath([...path,[end,depth]])
+  // Grow the path by the swept envelope of a whole pallet. This also
+  // catches a diagonal between two pens and the inside of a round turn.
+  const samples=[]
+  for(let s=.018;s<floorLine.length;s+=.191){
+    const [u,y]=at(floorLine,s)
+    if(y<5.5||y>48.5)continue
+    samples.push({s,u,y})
+    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+      const x=6*round(u/6)+3*i,v=6*round(y/6)+3*j
+      if(abs(x-u)<2.946&&abs(v-y)<2.509)q.empty[bayAddress(x,v)]=1
+    }
+    const x=12*round(u/12),v=9+12*round((y-9)/12)
+    if(abs(x-u)<1.223&&abs(v-y)<1.527)q.pillars[bayAddress(x,v)]=true
+  }
+  function nearest(u,y){
+    let distance=1e6,where=0
+    for(const p of samples){
+      const d=(p.u-u)**2+(p.y-y)**2
+      if(d>=distance)continue
+      distance=d
+      where=p.s
+    }
+    return where
+  }
+  const room=(u,y)=>!q.empty[bayAddress(u,y)]&&!q.goods[bayAddress(u,y)]
+  const book=(u,y,what)=>{q.goods[bayAddress(u,y)]=what}
+  c.firstAisle=rows.find(a=>a.n>=18)?.y??rows[0].y
+  c.secondAisle=rows.at(-1).y
+  c.home=rows.at(-1).from
+  c.turn=rows[0].to
+  c.jogs=[]
+  c.walkBlocks=[]
+  for(const port of q.ports)if(abs(port.x-port.x0)>5.276){
+    const x=port.x0+.442*(port.x-port.x0),y=port.y-port.dir*1.021
+    port.counter={x,y}
+    c.walkBlocks.push({x:x-1.308,y:y-.494,X:x+1.308,Y:y+.494,z:0,Z:1.426})
+  }
+  const occupied=(u,y,w,d,z=0,h=3.168)=>{
+    c.walkBlocks.push({x:X(u)-w/2,y:y-d/2,X:X(u)+w/2,Y:y+d/2,z,Z:z+h})
+  }
+  const ordered=[]
+  function mark(type,u,y,target,sign,dir){
+    ordered.push({type,x:X(u),y,atX:target.x,atY:target.y,z:target.z,sign,dir,at:nearest(u,y)})
+  }
+  const long=rows.filter(row=>row.n>=18)
+  // A stack can reappear on the way out. Both copies use the same poses
+  // and the clearance ticket stays on the side that the lens can see.
+  function cabinet(row,back){
+    if(!row)return
+    const {dir,y}=row
+    const places=row.sites.slice(1,-1)
+    if(back)places.reverse()
+    const preferred=draw()<.712?(back?-1:1):(back?1:-1)
+    for(const u of places)for(const side of [preferred,-preferred]){
+      const v=y+3*side
+      if(!room(u,v))continue
+      const item={u,y:v,side,back}
+      q.lots.push(item);book(u,v,'cabinet')
+      if(density>0)c.practicals.push([X(u)+.463*side,v-.363*side,1.613,.54,1.44,.801,.327,.15,.15])
+      if(!q.emptyHours&&draw()<(back?.841:.774)){
+        mark(back?'clearance':'contents',u-dir*1.53,y,
+          {x:X(u-dir*.079),y:v-1.166*side,z:1.273},sign*dir,dir)
+      }
+      return
+    }
+  }
+  if(density===0||draw()<(pens?.694:.859))cabinet(long[0],false)
+  if(q.lots.length&&long.length>1&&draw()<(q.shortage?.937:.726))cabinet(long.at(-1),true)
+  const call=long[0]||rows[0]
+  c.pa={x:X(call.to+call.dir*one([42,48,60,66])),y:call.y,z:c.h-1}
+  if(!q.emptyHours&&call.n>=18&&draw()<.572)mark('lotNumber',call.to-call.dir*3,call.y,c.pa,sign*call.dir,call.dir)
+  ordered.sort((a,b)=>a.at-b.at)
+  c.stops=ordered
+  // Start in an office on some tapes and already in the long nave on
+  // others. Keep a little lead time before the first optional inspection.
+  const intro=nearest(gate,6.27)-one([.29,1.472,2.913,5.071])
+  c.intro=max(.443,min(intro,ordered[0]?.at-3.437||1e6))
+  const quiet=q.emptyHours
+  const working=!quiet&&draw()<.512+.273*weirdness+.077*complexity
+  const stage=(kind,row,u,side,active=false)=>{
+    const y=row.y+3*side
+    if(!room(u,y))return
+    const item={kind,u,y,side,dir:row.dir,seed:floor(r()*4294967295),active}
+    q.stations.push(item);book(u,y,kind)
+    if(kind==='cage'||kind==='office'||kind==='rostrum'||kind==='shutter')
+      c.practicals.push([X(u),y-1.346*side,2.746,.496,.96,1.038,1.11,.769,.186])
+    return item
+  }
+  // Select a clear bay beside a real, straight run, close enough to
+  // hear in passing. The drive always moves inside its own fenced area.
+  const candidate=rows.filter(a=>a.n>=18)
+  if(working&&candidate.length){
+    const i=floor(r()*candidate.length)
+    const faces=random(p.seed^0x4353ab75)()<.5?sides:[1,-1]
+    const kind=one(pens?['shutter','shutter','trolley','hoist']:['trolley','trolley','hoist','shutter'])
+    seek:for(let j=0;j<candidate.length;j++){
+      const row=candidate[(j+i)%candidate.length],sites=row.sites.slice(1,-1)
+      const k=floor(r()*sites.length)
+      for(let l=0;l<sites.length;l++)for(const side of faces){
+        const u=sites[(l+k)%sites.length]
+        if(ordered.some(p=>p.type!=='lotNumber'&&abs(p.x-X(u))<6.29&&abs(p.y-row.y)<.1))continue
+        const o=stage(kind,row,u,side,true)
+        if(!o)continue
+        const near=nearest(u,row.y)
+        const shutter=kind==='shutter',trolley=kind==='trolley'
+        const trigger=near-(shutter?7.58+4.79*r():4.382+r()*3.478)
+        c.background={kind:shutter?'divider':trolley?'wheelSkip':'chainSet',
+          x:X(u),y:o.y-side*(shutter?1.636:trolley?1.144:.69),z:shutter?1.983:trolley?.42:2.36,
+          trigger:max(c.intro+.146,trigger),span:shutter?7.36:2.87,level:shutter?1.513:1.927,sign:row.dir*sign}
+        break seek
+      }
+    }
+  }
+  // Build a secure passage a cell at a time. Leave the crossing lanes
+  // intact, even where an aisle comes back across its own approach.
+  // The two booths face across X and share a low canopy. A missing
+  // booth leaves that side open to the high roof.
+  const dispatch=random(p.seed^0x64cdbb95)
+  const passage=(gate,rows,paired)=>{
+    const hand=dispatch()<.5?-1:1
+    for(const y of rows){
+      let n=0
+      for(const side of paired?sides:[hand]){
+        const u=gate+3*side
+        if(!room(u,y))continue
+        const kind=dispatch()<(style==='records'?.757:.324)?'booking':'holding'
+        const o={u,y,kind,side,seed:floor(dispatch()*4294967295)}
+        q.stations.push(o)
+        book(u,y,kind)
+        n++
+      }
+      if(n===2){
+        const b={u:gate,y,w:2.173,d:3.658,z:2.985}
+        q.covers.push(b)
+        c.practicals.push([X(gate),y,b.z-.155,.442,1.131,1.206,1.081,.57,.153])
+      }
+    }
+  }
+  if(style==='underpass')passage(gate,dispatch()<.51?[9,15]:[9,15,21],true)
+  if(style==='records')passage(gate,[9,15],dispatch()<.351)
+  if(style==='galleries')passage(gate,[9,15,21],false)
+  if((pens||style==='galleries')&&dispatch()<.48)passage(other,[45],true)
+  // The public sale needs room for its lectern and seats, even on a
+  // day when all the wagons have gone. Clusters repeat along one side.
+  const centre=rows.reduce((a,b)=>b.n>a.n?b:a)
+  const sale=open||r()<.556
+  if(sale){
+    const first=one([-1,1])
+    const sites=centre.sites.slice()
+    if(sites.length>2)sites.push(sites.shift())
+    sale:for(const side of [first,-first])for(const u of sites){
+      if(!stage('rostrum',centre,u,side))continue
+      if(density>0){
+        const chairs=stage('seating',centre,u+6*centre.dir,side)
+        if(chairs)chairs.toward=-centre.dir*sign*side
+        const front=stage('seating',centre,u,-side)
+        if(front)front.toward=0
+      }
+      break sale
+    }
+  }
+  const target=(pens?5:2)+round(3*complexity)+floor(r()*3)+min(q.covers.length,2)
+  const range=pens?['cage','cage','office','shutter','desks']:['desks','office','files','cage','seating','sofas']
+  if(density>0)for(let i=0;i<target*5&&q.stations.length<target;i++){
+    const row=one(rows),u=one(row.sites),side=one(sides),kind=one(range)
+    if(!stage(kind,row,u,side))continue
+    if((pens||r()<.56)&&q.stations.length<target)stage(kind,row,u+6*row.dir,side)
+  }
+  // A suspended service bridge may span a long aisle or follow an
+  // entrance. Reserve shorter stock directly below it. The remaining
+  // high stacks can rise to the full height of the shed.
+  function bridge(u,y,across,span){
+    const [w,d]=across?[span,2.412]:[2.412,span]
+    if(q.bridges.some(b=>abs(b.u-u)<(w+b.w)*.5+.519&&abs(b.y-y)<(d+b.d)*.5+.519))return
+    const z=3.797+r()*.737
+    const cells=[]
+    for(let x=q.west-21;x<=q.east+21;x+=6)for(let v=9;v<48;v+=6){
+      if(abs(x-u)>=w*.5+2.357||abs(v-y)>=d*.5+1.921)continue
+      if(q.goods[bayAddress(x,v)]==='cabinet')return
+      cells.push(bayAddress(x,v))
+    }
+    for(const i of cells)q.low[i]=true
+    const gallery={u,y,z,w,d,across}
+    q.bridges.push(gallery)
+    // The access ladder and its handholds land in a free bay, never
+    // in the crossing or through a desk. Open a gap in the rails here.
+    if(!q.shortage||dispatch()<.618){
+      const hand=dispatch()<.5?-1:1
+      for(const end of [hand,-hand]){
+        const a=end*(span*.5-(across?6:3))
+        const x=across?u+sign*a:u,v=across?y:y-a
+        if(!room(x,v))continue
+        book(x,v,'ladder')
+        gallery.ladder={a,side:dispatch()<.5?-1:1}
+        break
+      }
+    }
+    for(let j=3;j<span;j+=6)
+      c.practicals.push([X(u+(across?j-span*.5:0)),y+(across?0:j-span*.5),z-.203,.318,.941,1.015,1.136,.594,.129])
+  }
+  if(style==='underpass'||style==='galleries'||r()<.396)
+    bridge(gate,one([9,15]),true,one([18,30,42]))
+  if(style==='galleries'||pens||r()<.427){
+    const row=one(rows)
+    bridge(one(row.sites),min(36,max(18,row.y)),false,24)
+  }
+  // Leave wagons in districts, with broad cleared aprons in front of
+  // the sale and strips of empty floor along one or two outer walls.
+  q.sector=one([12,18,24,36])
+  q.bare=one([9,15,27,33,39,45])
+  for(let u=q.west-9;u<=q.east+9;u+=6)for(let y=9;y<48;y+=6){
+    const i=bayAddress(u,y),what=q.goods[i]
+    if(!what&&(q.empty[i]||open&&y===q.bare&&r()<.815||q.shortage&&u<0&&y===9)){
+      q.empty[i]=1
+      continue
+    }
+    if(!what&&density===0)continue
+    occupied(u,y,4.59,3.714)
+    if(what==='shutter'||what==='cage'||what==='holding'||what==='ladder')c.walkBlocks.at(-1).metal=true
+  }
+  for(let u=q.west-12;u<=q.east+12;u+=6)for(let y=9;y<48;y+=12){
+    if(u%12||!u||crossings.includes(u)||q.pillars[bayAddress(u,y)])continue
+    occupied(u,y,.501,.506)
+  }
+  for(let u=q.west-12;u<=q.east+12;u+=6)for(let y=12;y<=42;y+=6){
+    const type=bayLight(c,u,y)
+    if(!type)continue
+    c.practicals.push([X(u),y,c.grid[2],type===1?2.16:1.923,...bayTint(type),.32,.32])
+  }
+  return {custom:c,exit,door:2.54}
+}
+
+return {auctionPlan,bayAddress}})();
+const {bayLight,bayTint,planOverflow,overflowDirection,overflowTimes}=(()=>{
 // Lots 417 and 417. The 54 m passage across the wing opens onto a 2.4 km
 // auction floor. Measure the two introductions to the same stack from
 // opposite ends of two different aisles.
@@ -6591,7 +7013,8 @@ const ease=t=>(t=max(0,min(1,t)),t*t*(3-2*t))
 const pulse=(d,a,b,r)=>ease((d-a)/r)*ease((b-d)/r)
 const overflowTimes={contents:[6.72,.99,0],lotNumber:[7.42,1.02,96],clearance:[6.88,1.16,192]}
 
-function planOverflow({entry,sign,node,r,ri,wall,depth,profile}){
+function planOverflow(ctx){
+  const {entry,sign,node,r,ri,wall,depth,profile}=ctx
   const {complexity,scale,wear,warmth}=profile
   const cx=entry,X=u=>cx+sign*u,turn=6*round(6+3*scale+1.12*complexity+.853*r())
   const h=8.51+2.27*scale+.551*r()
@@ -6602,6 +7025,7 @@ function planOverflow({entry,sign,node,r,ri,wall,depth,profile}){
     noAuto:true,stops:[],lights:[],practicals:[],centerX:cx,centerY:firstAisle,walkMargin:.326,
     bulbTone:.24*warmth+.13*r(),daylight:scale*.42+.38*r(),skylights:r()>.4*wear,
     columnPaint:ri(0,2),number:ri(3,14),batchSeed:profile.seed^0x21c024a7}
+  if(!profile.original)return auctionPlan(ctx,c)
   const stop=(type,u,y,v,Y,z)=>c.stops.push({type,x:X(u),y,atX:X(v),atY:Y,z,sign})
   const walk=(d,y,curve)=>node(X(d),y,curve)
   walk(0,5.51,1.03)
@@ -6700,6 +7124,7 @@ function overflowDirection(room,s,xy,out,q,active,t,mild){
     return {...out,type,atX,atY,Z,weight,zoom:weight*zoom,sign,lower:0,lean:0,kick:0,hush:.41*weight}
   }
   if(!q||ahead&&q.s-s>3.18){
+    if(c.auction)return out
     if(y>6.774&&y<13&&u<4.2)return glance('openingAisle',X(21.3),12,2.81,
       .787*pulse(y,6.771,15,3.8)*ease((4.194-u)/2.62))
     if(y<13&&u>13.873&&u<turn-6.53){
@@ -6734,7 +7159,7 @@ function overflowDirection(room,s,xy,out,q,active,t,mild){
   if(type==='lotNumber'){
     // Let the eye acquire the vanishing point before the zoom runs up.
     const search=pulse(age,.94,7.13,1.84)
-    atX=c.pa.x;atY=12
+    atX=c.pa.x;atY=c.pa.y
     Z=2.19+search*(c.h-3.34)
     zoom=(1.68+1.067*ease((age-2.83)/1.44))*search
     lean=.091*search
@@ -6744,7 +7169,7 @@ function overflowDirection(room,s,xy,out,q,active,t,mild){
     const study=pulse(age,.145,6.314,1.71)
     const read=pulse(age,repeat?1.044:.491,repeat?5.916:3.413,1.021)
     const higher=repeat?0:pulse(age,3.471,6.56,1.232)
-    atX+=sign*(repeat?-1:1)*(.083*read+.088*higher)
+    atX+=(q.dir??(repeat?-1:1))*sign*(.083*read+.088*higher)
     Z+=.295*(1-study)-.151*read+1.233*higher
     lean=.19*study;lower=.151*read
     zoom=(repeat?1.118:.621)*read+.213*study
@@ -6754,7 +7179,7 @@ function overflowDirection(room,s,xy,out,q,active,t,mild){
   return {...out,type,sign,weight,atX,atY,Z,lean,zoom,kick,lower}
 }
 
-return {planOverflow,overflowDirection,overflowTimes,bayLight,bayTint}})();
+return {bayLight,bayTint,planOverflow,overflowDirection,overflowTimes}})();
 const {vacated}=(()=>{
 // Ordinary rooms leave traces of a specific failure. Start at a
 // missing ceiling tile, a desk or the mouth of a filing cabinet.
@@ -26586,7 +27011,7 @@ function advanceBackground(scene,room,x,y,s,t,send){
   if(!scene||scene.t!=null)return
   if(scene.local&&s<scene.trigger)return
   if(scene.kind==='printout'&&s<scene.site.trigger)return
-  if(scene.kind==='divider'&&y<15.26)return
+  if(!scene.local&&scene.kind==='divider'&&y<15.26)return
   if(scene.kind==='lateShift'&&y<room.custom.mid-7.3)return
   if(scene.kind==='laneOiler'&&(scene.trigger==null?y<9.91:s<scene.trigger))return
   if(scene.kind==='distantStorm'&&y<19.63)return
@@ -81954,6 +82379,9 @@ function boundRuns({v,i,opaque}){
         if(m===1042){dx=travel=0;dz=1.099}
         if(m===1035||m===1036){travel=dx=1.437;dz=.681}
         if(m===1038){travel=dx=0;dz=.819}
+        if(m===1043||m===1044){travel=0;dx=2.874;dz=.237}
+        if(m===1045){travel=dx=0;dz=2.274}
+        if(m===1046){travel=0;dx=.047;dz=1.104}
         if(m===992)dz=1.045
         if(m===995){travel=.041;dz=.976}
         if(m===996){travel=1.33;dx=1.18;dz=.541}
@@ -84820,7 +85248,7 @@ const sets=[
   ['SHOWROOM',[1019,...Array.from({length:20},(_,i)=>340+i)]],
   ['SURVEY',[1026,1027,1028,1029,...Array.from({length:15},(_,i)=>190+i)]],
   ['EQUIPMENT',[1006,...Array.from({length:20},(_,i)=>420+i)]],
-  ['OVERFLOW',[620,639],true],
+  ['OVERFLOW',[1043,1044,1045,1046,...Array.from({length:20},(_,i)=>620+i)]],
   ['FLAT',[660,679],true],
   ['PROMENADE',[1020,1021,...Array.from({length:20},(_,i)=>680+i)]],
   ['BOWLING',[590,591,592,593,900,901,902,903,904,905,906,907,908,909,923,924,925]],
@@ -86645,10 +87073,10 @@ function chalk(f,b,c,span,base,h,observer){
 
 
 return {chalk,slateSize,schoolPart}})();
-return {H,W,across,advanceBackground,apartmentHeight,apronFS,at,atriumShader,atriumVS,attendBoxes,attendLift,backgroundScene,backgroundState,banquetCue,banquetFS,banquetVS,basement,bathroomShader,bayLight,bayTint,belowFloor,boothProjector,boundRuns,bowlingFS,bowlingVS,buildAtrium,buildBanquet,buildBathroom,buildBowling,buildCloakroom,buildConcourse,buildDetour,buildFerry,buildForks,buildGlasshouse,buildHotel,buildHouse,buildLaundry,buildMunicipal,buildPlace,buildPool,buildRamp,buildSalon,buildSchool,buildSheet,buildShowroom,buildSorting,buildStairs,buildStudio,buildSurvey,buildWitness,busMotion,carMotion,carpetUnderlay,caseworkShader,ceilingLamp,centrePoint,chalk,checkTread,cinemaCeiling,cinemaCue,cinemaHeight,cinemaTimes,civicVS,clamp,classTimes,classicProfile,classicRooms,climb,cloakFS,cloakLook,cloakVS,clothGrid,coffeeBody,contentsFS,cornice,crossingAt,cuePosition,deskLight,deskTelephone,domesticSeed,drawContents,drumFS,drumVS,duplex,dyeBook,dyeFS,ferryFS,ferryVS,filmTin,finishMask,finishSource,fitting,flapsShader,flatDirection,flatDivider,flatTimes,flightLine,foliage,folioArc,footprint,formsShader,frameCut,garniture,gateMotion,glassShader,glasshouseFS,glasshouseVS,glyphSheet,grilleContacts,grilleImpact,hallEdges,hasPrinting,hatchSide,hearth,hearthFS,hotelFS,hotelVS,housePoint,houseShader,hueNames,joinSection,kitchenPlan,kitchenTube,lampShader,landingMotion,laundryRoute,laundryShader,lensPlanes,libraryCeiling,libraryDirection,libraryGrade,libraryHeight,libraryPalette,libraryPoint,libraryShop,libraryWing,lightPlan,listings,localPoint,locationDirector,locationTime,looseDoorVS,mallCeiling,mallDirection,mallHeight,mallRise,marbleClock,materialCapacity,materialNames,mediaShader,mediaVS,municipalShader,names,newLobby,nozzle,officeCasework,officeDyes,officeEquipmentShader,officeHulls,officeKinds,officeStock,oilerPosition,onFace,openingRooms,outward,overflowDirection,overflowTimes,paintKey,paperPrint,parlorPlan,pictureShader,pictureTube,plantShader,pleatedWing,poolCeiling,poolHeight,portLines,pottedPlant,printUV,profileKeys,promenadeDirection,promenadeFS,promenadeHeight,promenadeLight,promenadeTimes,promenadeVS,railTravel,raised,rampHeight,rampLights,rampShader,random,reach,readControls,receiverShader,remoteControl,resolutionGovernor,returningBall,roofHeight,roomProfile,roundPath,routeBuffers,salonFS,salonVS,schoolFS,schoolLook,schoolPart,schoolVS,sealedStair,seatRest,seatSite,seatingShader,sectionSpec,serviceTimes,sheers,sheetContact,sheetFS,sheetPosition,sheetVS,shopFS,showroomCue,showroomFS,showroomVS,shuttersMotion,sideboardPlan,slateSize,slingVS,sortingHeight,specification,sprayFS,sprayVS,stackVHS,stacksCeiling,stacksHeight,stacksReflection,stacksZone,stalls,stallsAt,standingLamp,stationVS,stoneStock,studioFS,studioVS,suitePanels,suiteVolume,surveyCue,surveyDolly,surveyFS,surveyVS,swell,tableMail,tableSet,tableSetHulls,takeupVS,takeupWater,targets,television,terryFS,thickness,threshold,tipAngle,transport,trimFS,tubeStyle,upholsteredPiece,vaultShape,venueTimes,vintageChair,visibleRuns,walkingLine,wallPoint,washCart,washerShader,witness,workshop,yardPoint}
+return {H,W,across,advanceBackground,apartmentHeight,apronFS,at,atriumShader,atriumVS,attendBoxes,attendLift,backgroundScene,backgroundState,banquetCue,banquetFS,banquetVS,basement,bathroomShader,bayAddress,bayLight,bayTint,belowFloor,boothProjector,boundRuns,bowlingFS,bowlingVS,buildAtrium,buildBanquet,buildBathroom,buildBowling,buildCloakroom,buildConcourse,buildDetour,buildFerry,buildForks,buildGlasshouse,buildHotel,buildHouse,buildLaundry,buildMunicipal,buildPlace,buildPool,buildRamp,buildSalon,buildSchool,buildSheet,buildShowroom,buildSorting,buildStairs,buildStudio,buildSurvey,buildWitness,busMotion,carMotion,carpetUnderlay,caseworkShader,ceilingLamp,centrePoint,chalk,checkTread,cinemaCeiling,cinemaCue,cinemaHeight,cinemaTimes,civicVS,clamp,classTimes,classicProfile,classicRooms,climb,cloakFS,cloakLook,cloakVS,clothGrid,coffeeBody,contentsFS,cornice,crossingAt,cuePosition,deskLight,deskTelephone,domesticSeed,drawContents,drumFS,drumVS,duplex,dyeBook,dyeFS,ferryFS,ferryVS,filmTin,finishMask,finishSource,fitting,flapsShader,flatDirection,flatDivider,flatTimes,flightLine,foliage,folioArc,footprint,formsShader,frameCut,garniture,gateMotion,glassShader,glasshouseFS,glasshouseVS,glyphSheet,grilleContacts,grilleImpact,hallEdges,hasPrinting,hatchSide,hearth,hearthFS,hotelFS,hotelVS,housePoint,houseShader,hueNames,joinSection,kitchenPlan,kitchenTube,lampShader,landingMotion,laundryRoute,laundryShader,lensPlanes,libraryCeiling,libraryDirection,libraryGrade,libraryHeight,libraryPalette,libraryPoint,libraryShop,libraryWing,lightPlan,listings,localPoint,locationDirector,locationTime,looseDoorVS,mallCeiling,mallDirection,mallHeight,mallRise,marbleClock,materialCapacity,materialNames,mediaShader,mediaVS,municipalShader,names,newLobby,nozzle,officeCasework,officeDyes,officeEquipmentShader,officeHulls,officeKinds,officeStock,oilerPosition,onFace,openingRooms,outward,overflowDirection,overflowTimes,paintKey,paperPrint,parlorPlan,pictureShader,pictureTube,plantShader,pleatedWing,poolCeiling,poolHeight,portLines,pottedPlant,printUV,profileKeys,promenadeDirection,promenadeFS,promenadeHeight,promenadeLight,promenadeTimes,promenadeVS,railTravel,raised,rampHeight,rampLights,rampShader,random,reach,readControls,receiverShader,remoteControl,resolutionGovernor,returningBall,roofHeight,roomProfile,roundPath,routeBuffers,salonFS,salonVS,schoolFS,schoolLook,schoolPart,schoolVS,sealedStair,seatRest,seatSite,seatingShader,sectionSpec,serviceTimes,sheers,sheetContact,sheetFS,sheetPosition,sheetVS,shopFS,showroomCue,showroomFS,showroomVS,shuttersMotion,sideboardPlan,slateSize,slingVS,sortingHeight,specification,sprayFS,sprayVS,stackVHS,stacksCeiling,stacksHeight,stacksReflection,stacksZone,stalls,stallsAt,standingLamp,stationVS,stoneStock,studioFS,studioVS,suitePanels,suiteVolume,surveyCue,surveyDolly,surveyFS,surveyVS,swell,tableMail,tableSet,tableSetHulls,takeupVS,takeupWater,targets,television,terryFS,thickness,threshold,tipAngle,transport,trimFS,tubeStyle,upholsteredPiece,vaultShape,venueTimes,vintageChair,visibleRuns,walkingLine,wallPoint,washCart,washerShader,witness,workshop,yardPoint}
 }
 function tapeWorker(){
-const {dyeBook,printUV,random,names,chalk,slateSize,wallPoint,localPoint,footprint,schoolPart,pottedPlant,yardPoint,outward,fitting,kitchenTube,nozzle,hearth,marbleClock,stoneStock,garniture,tableMail,domesticSeed,clothGrid,onFace,thickness,pleatedWing,sheers,raised,threshold,ceilingLamp,standingLamp,television,pictureTube,stackVHS,remoteControl,upholsteredPiece,carpetUnderlay,coffeeBody,listings,frameCut,duplex,sealedStair,flatDivider,at,flightLine,walkingLine,reach,paperPrint,officeStock,classicRooms,bayLight,bayTint,hallEdges,portLines,mallRise,foliage,roofHeight,workshop,across,centrePoint,promenadeLight,seatSite,seatRest,stalls,housePoint,stallsAt,boothProjector,filmTin,officeDyes,materialCapacity,libraryPalette,libraryGrade,libraryPoint,libraryShop,hatchSide,specification,clamp,glyphSheet,officeKinds,tableSet,officeCasework,deskTelephone,drawContents,washCart,deskLight,routeBuffers,buildShowroom,buildCloakroom,buildGlasshouse,buildFerry,buildStudio,buildBowling,buildSurvey,finishMask,buildBanquet,buildSalon,buildMunicipal,cornice,joinSection,lightPlan,buildSheet,buildHouse,buildForks,buildBathroom,boundRuns,buildLaundry,buildSorting,buildSchool,buildAtrium,buildRamp,buildDetour,buildPlace,buildWitness,officeHulls,vintageChair,buildStairs,buildHotel,buildConcourse,buildPool,basement,tableSetHulls,H,W}=tapeBuildings();
+const {dyeBook,printUV,random,names,chalk,slateSize,wallPoint,localPoint,footprint,schoolPart,pottedPlant,yardPoint,outward,fitting,kitchenTube,nozzle,hearth,marbleClock,stoneStock,garniture,tableMail,domesticSeed,clothGrid,onFace,thickness,pleatedWing,sheers,raised,threshold,ceilingLamp,standingLamp,television,pictureTube,stackVHS,remoteControl,upholsteredPiece,carpetUnderlay,coffeeBody,listings,frameCut,duplex,sealedStair,flatDivider,at,flightLine,walkingLine,reach,paperPrint,officeStock,classicRooms,bayLight,bayTint,bayAddress,hallEdges,portLines,mallRise,foliage,roofHeight,workshop,across,centrePoint,promenadeLight,seatSite,seatRest,stalls,housePoint,stallsAt,boothProjector,filmTin,officeDyes,materialCapacity,libraryPalette,libraryGrade,libraryPoint,libraryShop,hatchSide,specification,clamp,glyphSheet,officeKinds,tableSet,officeCasework,deskTelephone,drawContents,washCart,deskLight,routeBuffers,buildShowroom,buildCloakroom,buildGlasshouse,buildFerry,buildStudio,buildBowling,buildSurvey,finishMask,buildBanquet,buildSalon,buildMunicipal,cornice,joinSection,lightPlan,buildSheet,buildHouse,buildForks,buildBathroom,boundRuns,buildLaundry,buildSorting,buildSchool,buildAtrium,buildRamp,buildDetour,buildPlace,buildWitness,officeHulls,vintageChair,buildStairs,buildHotel,buildConcourse,buildPool,basement,tableSetHulls,H,W}=tapeBuildings();
 const {teachingPaint,schoolFitting,ash,brass,tin,steel,ink,ivory,tone,seal,cream,paper,deep,warm,up,hues,down,dye}=(()=>{
 
 const up=[0,0,1],down=[0,0,-1]
@@ -98196,6 +98624,538 @@ function lotProfile(stack,id){
 }
 
 return {shedKit,lotProfile}})();
+const {disposalYards}=(()=>{
+// Collection office, public rostrum, machinery and galleries. The
+// auction plan reserves a complete bay for each downstairs installation.
+// Loaded moving parts stay inside that footprint through their full run.
+
+const {PI,min,max,abs,floor,round,sin,cos}=Math
+const pair=[-1,1],steel=[.383,.39,.362],iron=[.072,.083,.082],black=[.022,.019,.017]
+const cream=[.723,.69,.527],card=[.493,.307,.149],kraft=[.644,.424,.216]
+const wood=[.282,.136,.052],brass=[.611,.412,.151],brown=[.167,.077,.029]
+const red=[.447,.046,.019],amber=[.819,.433,.051],paper=[.829,.771,.669]
+const white=[1.351,1.382,1.257],lit=[2.271,2.573,2.314],green=[.036,.198,.157]
+const coatings=[[.116,.254,.207],[.279,.089,.052],[.113,.217,.277],[.38,.261,.061]]
+
+// Uniform lighting per small assembly belongs to the same overhead bay
+// as its contents. Draw straight lengths of stock without tessellating
+// the whole surface at the scale of the smallest fitting.
+function yard(api,x,y,nx,ny,z=0,light=[.894,.918,.846]){
+  const f=fitting({...api,light:()=>light},x,y,nx,ny,z)
+  const energy=(c,m)=>m===21?c:c.map((v,i)=>v*(light[i]+.021))
+  function block(u,d,h,w,b,H,c,m=623){
+    const a=f.at(u-w*.5,d-b*.5,h),p=f.at(u+w*.5,d+b*.5,h+H)
+    api.box(min(a[0],p[0]),min(a[1],p[1]),a[2],max(a[0],p[0]),max(a[1],p[1]),p[2],m,4096,energy(c,m))
+  }
+  function rod(a,b,r,c,m=623,n=7){
+    api.tube(f.pos(a),f.pos(b),r,m,energy(c,m),n)
+  }
+  function bill(key,u,d,h,w,H,flat=false){
+    const at=(s,t)=>{
+      const v=flat?f.at(u+w*(s-.5),d+(t-.5)*H,h):f.at(u+w*(s-.5),d,h+(.5-t)*H)
+      return api.vert(v,flat?[0,0,1]:f.vec([0,1,0]),601,...printUV(key,s,t),energy([1.171,1.171,1.111]))
+    }
+    api.quad(at(0,0),at(1,0),at(0,1),at(1,1))
+  }
+  function placard(text,u,d,h,w,H,c=green){
+    block(u,d,h-H/2,w,.041,H,c)
+    for(const s of pair)block(u,d+.024,h+s*(H/2-.026),w-.031,.016,.014,cream)
+    f.text(text,u,d+.029,h,.507*H,white,w-.139,{emissive:true,tracking:.121})
+  }
+  function station(key,u,d,h,a,id=.412){
+    if(!f.store||f.empty&&['archive-box','flip-radio','travel-alarm'].includes(key))return
+    const item=lotsByName[key],at=f.at(u,d,h)
+    const axes=lotBasis.spin([0,0,(ny===1?PI:ny===-1?0:nx*PI*.5)+a])
+    const colour=item.colors[floor(id*item.colors.length)]
+    f.store.place(item,at,axes,colour,light,id,.94)
+    const [w,b]=item.size
+    const c=abs(cos(a)),s=abs(sin(a))
+    f.contact(u,d,h,w*c+b*s,b*c+w*s,.106,.461)
+  }
+  return Object.assign(f,{block,rod,bill,placard,station})
+}
+function office(api,c,p){
+  const {l,h,dir,x,y,x0,base,counter}=p
+  const q=c.auction,coat=coatings[q.colour]
+  const gate=yard(api,x,y-dir*.231,0,-dir)
+  const label=dir>0?'VIEWING':'COLLECTION'
+  gate.placard(label,0,.063,2.472,1.986,.271,coat)
+  for(const s of pair){
+    const u=s*1.242
+    gate.block(u,.076,.046,.047,.166,2.263,coat)
+    gate.block(u,.153,.571,.058,.071,.673,amber)
+    for(const h of [.662,.893,1.124])gate.block(u,.19,h,.061,.023,.066,iron)
+    const f=yard(api,s<0?l:h,base+3,-s,0)
+    f.block(0,.028,.02,5.621,.051,.166,iron)
+    f.block(0,.036,1.271,5.66,.072,.063,coat)
+    f.block(0,.041,2.528,5.606,.071,.228,coat)
+    f.block(0,.061,2.514,5.592,.045,.021,brass)
+    if(s*dir>0){
+      f.block(0,.068,1.084,1.693,.074,1.146,brown)
+      f.block(0,.108,1.134,1.591,.013,1.044,card)
+      for(const [i,name] of ['lotDanger','docket','collection'].entries()){
+        const u=(i-1)*.486
+        f.bill(name,u,.118,1.548,.428,i===1?.586:.293)
+        f.disc(u,.119,i===1?1.817:1.673,.017,red,623,7)
+      }
+      f.placard('BOROUGH  DISPOSALS',0,.124,2.031,1.638,.285,coat)
+    }else{
+      f.block(0,.043,.019,1.722,.098,2.322,brown)
+      for(const t of pair){
+        f.block(.404*t,.103,.037,.791,.046,2.224,coat)
+        f.block(.404*t,.126,.041,.791,.048,.183,steel)
+        f.block(.404*t,.132,1.349,.223,.052,.613,black)
+        f.block(.404*t,.159,1.366,.184,.02,.578,[.086,.143,.136])
+        f.block(.404*t,.177,.939,.647,.06,.037,brass)
+        for(let j=-1;j<=1;j++)f.block(.404*t+j*.047,.174,1.366,.004,.01,.576,steel)
+      }
+      f.placard('STAFF',0,.133,2.384,.946,.236)
+    }
+  }
+  if(counter){
+    const f=yard(api,counter.x,counter.y,0,-dir)
+    f.block(0,0,.014,2.472,.833,.899,coat)
+    f.block(0,.418,.032,2.458,.036,.143,iron)
+    f.block(0,0,.892,2.543,.942,.068,wood)
+    f.block(0,.472,.912,2.532,.019,.023,brass)
+    for(let j=-6;j<=6;j++)f.block(j*.179,.418,.183,.014,.014,.651,brown)
+    f.placard(dir>0?'CATALOGUES':'RECEIPTS',0,.452,.581,1.436,.261,green)
+    f.bill('docket',.231,.12,.962,.304,.424,true)
+    for(let j=0;j<6;j++)f.block(-.732+.033*sin(j),.043,.964+j*.029,.503,.613,.028,paper)
+    f.bill('borough',-.742,.043,1.139,.472,.316,true)
+    f.turn(.796,.01,.961,[[.121,0],[.121,.03],[.089,.039],[.072,.123],[.024,.14],[.024,.171]],brass,623,14)
+    f.turn(.796,.01,1.122,[[.031,0],[.032,.021],[.002,.029]],black,623,10)
+    f.contact(0,0,0,2.47,.846)
+    const back=yard(api,counter.x,p.y-dir*.235,0,-dir)
+    back.block(0,.008,1.242,2.474,.091,1.067,iron)
+    back.block(0,.059,1.291,2.363,.034,.961,black)
+    back.text(q.catalogue[0],0,.083,2.017,.143,cream,2.146,{emissive:true})
+    back.text('LOT   '+c.lot,0,.081,1.66,.323,white,1.922,{emissive:true})
+    back.block(0,.082,1.881,2.171,.022,.012,brass)
+  }
+}
+
+// Suspended walkways share the pitch of the roof steel. A second
+// transfer in the opposite direction has its own colour and sign.
+function gallery(api,c,o,index){
+  const {u,y,z,w,d,across}=o
+  const len=max(w,d),half=len*.5
+  const x=c.cx+c.sign*u,q=c.auction
+  const colour=coatings[(q.colour+index)%4]
+  const f=yard(api,x,y,across?0:-1,across?-1:0,z)
+  f.block(0,0,.103,len,2.283,.103,steel)
+  for(const t of pair){
+    const v=t*1.124
+    f.block(0,v,0,len,.137,.316,colour)
+    f.block(0,v,.019,len,.198,.032,iron)
+    f.block(0,v,.251,len,.173,.061,amber)
+    const gap=o.ladder?.side===t?o.ladder.a:null
+    const bars=gap==null?[[-half,half]]:[[-half,gap-.415],[gap+.415,half]]
+    for(const [l,r] of bars)for(const h of [.574,.791,1.22])
+      f.block((l+r)/2,v,h,r-l,.043,.051,h>1?amber:colour)
+    for(let a=-half;a<=half;a+=1.51)if(gap==null||abs(a-gap)>.452)
+      f.block(a,v,.201,.038,.046,1.053,colour)
+    if(gap!=null){
+      const d=t*1.514
+      for(const s of pair){
+        const a=gap+s*.414
+        f.block(a,d,-z+.019,.064,.083,z+.391,steel)
+        f.block(a,d,-z+.009,.099,.116,.129,black)
+        f.block(a,(d+v)/2,.072,.069,.433,.136,iron)
+        f.block(a,v,.201,.054,.059,1.061,colour)
+        f.rod([a,d,.363],[a,v,1.235],.032,amber)
+      }
+      const n=round(z/.305)
+      for(let i=1;i<=n;i++)f.block(gap,d,.159-z+i*z/n,.852,.067,.044,i===n?amber:steel)
+    }
+    f.block(half-.018,v,.198,.042,.042,1.069,colour)
+    for(let j=0;j<4;j++)f.block(t*(half-.026),0,.251+j*.321,.053,2.216,.072,j===3?amber:colour)
+  }
+  for(let a=-half+3;a<half;a+=6){
+    f.block(a,0,.012,.126,2.413,.097,iron)
+    for(const t of pair){
+      const v=t*1.16
+      f.block(a,v,.037,.097,.084,c.h-z-.042,steel)
+      f.block(a,v,.078,.217,.116,.283,iron)
+      f.block(a,v,c.h-z-.634,.256,.149,.632,iron)
+      if(a<half-3.01)f.rod([a,v,.268],[a+6,v,c.h-z-.338],.026,steel)
+    }
+    f.block(a,0,-.122,.361,1.786,.151,iron)
+    f.block(a,0,-.163,.293,1.734,.044,cream)
+    for(const s of pair)f.block(a+s*.079,0,-.209,.043,1.671,.049,lit,21)
+  }
+  for(const s of pair){
+    const face=yard(api,x,y,across?0:s,across?s:0,z)
+    const label=['SALEROOM','DISPATCH','LOT  '+c.lot,'COLLECTION'][(q.room+index+(s>0?0:1))%4]
+    for(const a of [-1,1])face.block(1.71*a,1.241,-.381,.053,.047,.619,steel)
+    face.placard(label,0,1.289,-.244,3.653,.641,colour)
+    face.block(0,1.324,.074,3.713,.136,.084,iron)
+    face.block(0,1.349,.041,3.622,.083,.029,white,21)
+  }
+}
+
+function rostrum(f,c,o){
+  const q=c.auction,coat=coatings[q.colour]
+  f.block(0,-.144,.018,4.285,2.886,.519,coat)
+  f.block(0,-.144,.52,4.32,2.941,.063,wood)
+  for(const a of pair){
+    const v=1.543*a
+    for(let i=0;i<3;i++){
+      f.block(v,1.621-i*.173,.014,1.027,.229,.174*(i+1),wood)
+      f.block(v,1.729-i*.173,.174*(i+1)-.016,1.031,.032,.026,amber)
+    }
+    f.block(v,-1.414,.551,.111,.126,2.348,brown)
+    f.block(v,-1.417,2.416,.407,.179,.67,iron)
+    for(let j=0;j<7;j++)f.block(v,-1.327,2.452+j*.09,.347,.042,.025,steel)
+    f.block(a*2.062,-.43,.557,.068,.077,.966,brass)
+    f.block(a*2.062,-1.427,.557,.068,.077,.966,brass)
+    f.block(a*2.062,-.921,1.513,.068,1.141,.069,brass)
+  }
+  f.block(0,-1.482,1.201,2.729,.094,1.728,brown)
+  f.block(0,-1.422,1.273,2.612,.044,1.587,black)
+  f.text(q.catalogue[0],0,-1.393,2.604,.17,cream,2.362,{emissive:true})
+  f.text('LOT',-.84,-1.39,1.982,.223,white,.729,{emissive:true})
+  const n=String(c.lot)
+  for(let i=0;i<3;i++){
+    const u=-.166+.532*i
+    f.block(u,-1.373,1.581,.477,.072,.765,iron)
+    f.text(n[i],u,-1.327,1.98,.476,paper,.387,{emissive:true})
+    f.block(u,-1.324,1.973,.483,.012,.021,black)
+  }
+  f.block(0,.434,.584,1.519,.706,.931,brown)
+  f.block(0,.434,1.467,1.686,.821,.082,wood)
+  f.block(0,.822,1.418,1.597,.04,.026,brass)
+  f.placard('AUCTIONEER',0,.818,1.188,1.366,.292,coat)
+  f.bill('docket',-.301,.452,1.552,.314,.426,true)
+  f.turn(.491,.558,1.549,[[.083,0],[.087,.022],[.02,.044]],black,623,10)
+  f.rod([.491,.558,1.589],[.491,.558,1.904],.013,steel)
+  f.rod([.491,.558,1.904],[.223,.416,2.04],.011,steel)
+  f.rod([.233,.421,2.032],[.171,.368,2.071],.039,black,623,9)
+  // Gavel on its sounding block.
+  f.turn(.177,.678,1.552,[[.104,0],[.099,.028],[.002,.03]],wood,623,13)
+  f.rod([.147,.61,1.616],[.147,.729,1.616],.036,brown,623,9)
+  f.rod([.149,.669,1.616],[.376,.672,1.563],.013,brass)
+  f.station('tube-stack',0,-.384,.584,0,.621)
+  f.contact(0,-.144,0,4.311,2.898,.127,.687)
+}
+
+function pen(f,c,o){
+  const rand=domesticSeed(o.seed),shutter=o.kind==='shutter',office=o.kind==='office'
+  const colour=coatings[(c.auction.colour+(office?1:2))%4]
+  for(const s of pair){
+    const x=s*2.096
+    f.block(x,-.063,.008,.094,3.478,.117,iron)
+    f.block(x,-.063,2.934,.113,3.482,.212,colour)
+    for(const t of pair){
+      const y=t*1.643
+      f.block(x,y,.027,.133,.146,3.086,colour)
+      f.block(x,y,.014,.239,.247,.05,black)
+      f.block(x,y,.341,.139,.154,.831,amber)
+      f.contact(x,y,0,.24,.247)
+    }
+    if(shutter||office){
+      f.block(x,-.062,.038,.052,3.391,2.977,colour)
+      for(let j=-6;j<=6;j++)f.block(x+s*.023,j*.231,.031,.033,.054,2.973,steel)
+    }else{
+      for(let i=-9;i<=9;i++)f.block(x,i*.163,.049,.019,.019,2.94,steel)
+      for(let j=1;j<=6;j++)f.block(x,.017,.441*j,.035,3.331,.022,colour)
+    }
+  }
+  f.block(0,-.013,3.016,4.281,3.432,.116,iron)
+  f.block(0,-1.694,.044,4.163,.113,3.037,colour)
+  f.block(0,-1.617,.819,4.096,.037,2.043,steel)
+  f.block(0,1.61,2.631,4.129,.141,.483,iron)
+  f.block(0,1.129,2.937,2.341,.264,.076,white,21)
+  const no=c.number+round(abs(o.u)/6)
+  if(office){
+    f.block(0,1.104,.013,4.055,.931,.953,colour)
+    f.block(0,1.097,.962,4.106,1.014,.065,wood)
+    f.block(0,1.573,.923,4.117,.104,.073,brass)
+    f.placard('RECEIPTS   '+no,0,1.696,2.866,3.147,.381,colour)
+    f.bill('docket',.193,1.281,1.028,.286,.411,true)
+    f.bill('lotDanger',-1.327,1.586,.564,.811,.539)
+    f.bill('collection',0,-1.585,1.882,2.796,.717)
+    for(const x of [-1.643,-.692,.692,1.643])f.block(x,1.177,1.014,.049,.053,1.673,steel)
+    f.block(0,1.177,2.09,4.131,.051,.046,steel)
+    for(const s of pair){
+      f.station('tube-stack',s*.866,-.242,.001,0,.451)
+      f.station('card-file',s*1.663,-1.228,.001,0,.283)
+      for(let j=-2;j<=2;j++){
+        const u=s*1.182+j*.127,h=.243+.083*rand()
+        f.block(u,.948,1.028,.121,.212,h,j%2?colour:cream)
+        f.block(u,1.058,1.073,.094,.011,.143,paper)
+        f.disc(u,1.069,1.097,.021,black,623,7)
+      }
+    }
+  }else if(!shutter){
+    f.placard('WITHDRAWN',0,1.698,2.861,2.79,.382,colour)
+    for(let j=-9;j<=9;j++)f.block(j*.202,1.544,.033,.021,.021,2.707,steel)
+    for(const z of [.038,.474,1.051,1.666,2.283])f.block(0,1.549,z,4.085,.037,.021,colour)
+    for(const x of [-1.91,-.058,.058,1.91])f.block(x,1.568,.036,.066,.083,2.656,colour)
+    f.block(0,1.617,1.041,.31,.062,.111,iron)
+    f.block(.031,1.691,.947,.108,.083,.136,amber)
+    f.bill('lotDanger',-.882,1.598,1.448,.791,.521)
+    for(let j=-2;j<=2;j++)f.station('card-file',j*.611,-.948,.001,0,.332+.069*j)
+    if(rand()<.44)f.station('scroll-settee',-.099,.441,.001,.12,.511)
+    else for(let j=-2;j<=2;j++)f.station('tube-stack',j*.762,.477,.001,j*.124,.573)
+  }else{
+    f.placard('STORE   '+no,0,1.697,2.873,2.771,.381,colour)
+    for(const s of pair){
+      f.block(s*1.983,1.626,.013,.182,.149,2.767,iron)
+      f.block(s*1.941,1.719,.049,.083,.051,2.571,steel)
+    }
+    const m=o.active?1045:623,first=o.active?0:floor(rand()*17)
+    for(let i=first;i<22;i++){
+      const z=.026+.119*i
+      f.block(0,1.617,z,3.866,.052,.12,i===first?amber:steel,m)
+      f.block(0,1.639,z+.103,3.874,.039,.016,i===first?iron:colour,m)
+    }
+    f.block(0,1.619,.015+.119*first,3.867,.099,.039,black,m)
+    f.block(0,1.672,.059+.119*first,.476,.068,.04,iron,m)
+    for(let i=-3;i<=3;i++)f.station('card-file',i*.539,-.342,.001,0,.477+i*.067)
+    for(const s of pair)f.station('tube-stack',s*1.144,.81,.001,0,.697)
+    f.bill('sold'+c.lot,0,-1.577,1.863,1.61,1.071)
+  }
+  f.contact(0,0,0,4.184,3.392,.169,.413)
+}
+// Ticket windows and secure property stores at right angles to the
+// other pens. The path at their ends is a real crossing aisle.
+function receiving(f,c,o){
+  const r=domesticSeed(o.seed),window=o.kind==='booking'
+  const colour=coatings[(c.auction.colour+(window?0:1))%4]
+  const number=String(c.number+floor(o.y/6))
+  for(const s of pair){
+    const u=s*1.73
+    f.block(u,.011,.013,.106,4.139,2.992,colour)
+    f.block(u,.019,.013,.147,4.176,.191,iron)
+    f.block(u,.019,1.27,.124,4.136,.067,amber)
+    f.block(u,2.011,.026,.137,.137,2.987,iron)
+    for(const z of [.633,.863,1.093])f.block(u,2.082,z,.132,.019,.09,amber)
+  }
+  f.block(0,-1.987,.013,3.409,.18,3.017,colour)
+  f.block(0,0,2.991,3.607,4.124,.118,iron)
+  f.block(0,2.004,2.472,3.557,.147,.538,colour)
+  f.block(0,2.061,2.946,3.562,.203,.063,steel)
+  f.block(0,.654,2.9,1.747,.333,.111,steel)
+  f.block(0,.654,2.872,1.652,.261,.033,lit,21)
+  f.placard((window?'CASHIER  ':'BONDED  ')+number,0,2.089,2.726,2.342,.401,window?green:brown)
+  if(window){
+    f.block(0,1.594,.01,3.401,.886,.983,wood)
+    f.block(0,1.617,.936,3.332,1.027,.071,brown)
+    f.block(0,1.982,.281,3.342,.119,.589,colour)
+    f.block(0,2.126,.955,3.37,.026,.029,brass)
+    // Sash with a posting slot. A number of the windows have had their
+    // slatted blinds pulled down and are waiting for the next sale.
+    for(const s of pair){
+      f.block(1.071*s,1.856,1.012,.046,.054,1.536,steel)
+      f.block(.443*s,1.856,1.012,.046,.054,1.536,steel)
+      f.station('card-file',1.237*s,-1.372,.001,0,.319)
+    }
+    f.block(0,1.861,1.184,3.404,.043,.039,steel)
+    f.block(0,1.861,2.077,3.404,.043,.039,steel)
+    const shut=c.auction.emptyHours||r()<.272
+    const count=shut?18:2+floor(6*r())
+    for(let i=0;i<count;i++)f.block(0,1.721,2.424-i*.077,3.335,.064,.067,cream)
+    f.block(0,1.721,2.412-count*.077,3.354,.079,.082,colour)
+    f.bill('docket',-.083,1.553,1.01,.349,.493,true)
+    f.bill('lotDanger',-.91,2.051,.556,.782,.526)
+    f.bill('borough',0,-1.874,1.902,2.807,.71)
+    f.station('wire-shell',.254,.44,0,-.161,.411)
+    f.station('bank-lamp',-1.172,1.433,1.007,.216,.427)
+    f.station('flip-radio',.828,1.314,1.007,0,.49)
+    f.station('travel-alarm',.444,1.452,1.007,-.18,.38)
+    if(shut)f.placard('CLOSED',0,1.911,1.573,.917,.26,red)
+  }else{
+    for(let i=-9;i<=9;i++)f.block(i*.167,1.962,.081,.019,.023,2.449,steel)
+    for(let j=0;j<=5;j++)f.block(0,1.977,.073+j*.479,3.381,.031,.022,steel)
+    for(const s of pair){
+      f.block(s*.042,1.984,.013,.051,.072,2.498,colour)
+      f.block(s*.837,1.983,.011,1.636,.082,.172,colour)
+    }
+    f.block(0,2.031,1.166,.344,.071,.109,iron)
+    f.block(.057,2.089,1.087,.102,.057,.123,amber)
+    f.bill('lotDanger',-.827,2.015,1.416,.813,.543)
+    if(r()<.6){
+      for(let j=0;j<3;j++){
+        f.block(0,-1.183,.101+j*.682,3.332,.946,.065,steel)
+        for(let i=-2;i<=2;i++)f.station('archive-box',.641*i,-1.067,.166+j*.682,.117*r(),r())
+      }
+      for(const s of pair)for(const t of pair)f.block(s*1.593,-1.164+t*.456,.013,.062,.063,1.917,iron)
+      f.station('scroll-settee',.024,.72,.001,.067,.316)
+    }else{
+      for(const d of [-1.224,-.131,1.27])for(let i=-2;i<=2;i++)
+        f.station('card-file',i*.531,d,.001,.047*r(),.319)
+    }
+  }
+  f.contact(0,0,0,3.449,4.092,.144,.427)
+}
+
+function canopy(api,c,b){
+  const f=yard(api,c.cx+c.sign*b.u,b.y,0,-1,b.z)
+  f.block(0,0,0,b.w,b.d,.069,steel)
+  for(const s of pair){
+    f.block(0,1.781*s,-.176,b.w,.104,.216,iron)
+    f.block(0,1.808*s,-.156,b.w,.071,.031,amber)
+    f.block(.911*s,0,-.087,.124,b.d,.111,coatings[c.auction.colour])
+  }
+  f.block(0,0,-.126,.436,1.762,.131,iron)
+  for(const s of pair)f.block(s*.093,0,-.151,.067,1.621,.052,lit,21)
+}
+
+function regiment(f,c,o){
+  const rand=domesticSeed(o.seed)
+  const reversed=c.auction.shortage&&rand()<.77
+  const back=reversed?PI:0
+  if(o.kind==='files'){
+    for(let i=-3;i<=3;i++)for(const d of [-1.16,.026,1.149])
+      f.station('card-file',i*.568,d,0,back,.128+rand()*.74)
+  }else if(o.kind==='seating'){
+    const n=o.toward?5:4+floor(rand()*3)
+    for(let j=-1;j<=1;j++)for(let k=0;k<n;k++){
+      const u=(k+.5-n*.5)*(o.toward?.786:.657)
+      const a=o.toward!=null ? .713*o.toward : j===0&&reversed?0:back
+      f.station('tube-stack',u,j*.922,0,a+.057*(rand()-.5),.69)
+    }
+  }else if(o.kind==='desks'){
+    for(const x of [-1.393,0,1.393])for(const j of [-1,1]){
+      f.station('writing-desk',x,j*.803+.346,0,back,.366)
+      f.station('tube-stack',x,j*.803-.381,0,back,.54)
+    }
+  }else{
+    for(const s of pair){
+      f.station('futon-bench',s*.89,-1.148,0,0,.474)
+      f.station('chestnut-club',s*1.485,.131,0,-.187*s,.621)
+    }
+    f.station('scroll-settee',0,1.198,0,back,.218)
+  }
+}
+
+function hoist(f,c){
+  const colour=coatings[c.auction.colour],m=1046
+  for(const s of pair){
+    f.block(1.871*s,.683,.036,.133,.173,3.072,colour)
+    f.block(1.871*s,.683,.013,.344,.497,.053,black)
+    f.rod([1.871*s,.683,2.036],[1.077*s,.683,3.039],.041,steel)
+    for(const t of pair)f.rod([1.871*s,.683,.926],[1.871*s,.683+.972*t,.054],.037,steel)
+    f.contact(1.871*s,.683,0,.39,2.041)
+  }
+  f.block(0,.683,2.988,4.133,.216,.241,amber)
+  for(const z of [2.968,3.224])f.block(0,.683,z,4.149,.339,.046,iron)
+  f.block(0,.683,2.823,.774,.427,.182,colour)
+  f.placard('SWL   1 T',0,.913,2.941,.857,.218,red)
+  for(const s of pair){
+    f.rod([s*.061,.683,1.642],[s*.061,.683,2.939],.026,iron,m)
+    f.rod([s*.079,.71,1.648],[s*.079,.71,2.939],.009,steel,m)
+    for(const t of pair)f.rod([s*.991,.683+t*.47,.294],[s*.054,.683,1.688],.017,steel,m)
+  }
+  f.block(0,.683,1.614,.207,.153,.164,red,m)
+  for(const s of pair)f.block(s*.932,.683,.083,.133,1.119,.146,brown,m)
+  for(let j=-4;j<=4;j++)f.block(j*.244,.683,.212,.226,1.211,.086,wood,m)
+  for(const s of pair){
+    const x=s*.417
+    f.block(x,.683,.292,.784,.839,.547,kraft,m)
+    f.block(x,.683,.799,.812,.857,.046,card,m)
+    f.block(x,.683,.844,.668,.661,.316,card,m)
+    f.block(x,.683,1.147,.687,.679,.039,kraft,m)
+    f.block(x,1.107,.411,.432,.014,.204,paper,m)
+    for(let j=-3;j<=3;j++)f.block(x+.043*j,1.119,.454,.009,.009,.115,iron,m)
+    for(const j of pair)f.block(x+.224*j,.683,.292,.03,.877,.57,iron,m)
+  }
+  f.contact(0,.683,0,2.52,1.449,.297,.481)
+}
+function trolley(api,f,c,o,light){
+  const {sign}=c.background
+  const x=c.background.x-sign*1.3125
+  const cart=yard(api,x,c.background.y,0,-o.side,0,light)
+  const m=1043,colour=coatings[c.auction.colour]
+  for(const side of pair){
+    f.block(0,1.144+side*.348,.003,4.467,.052,.012,iron)
+    f.block(side*2.151,1.144,.012,.081,.887,.171,iron)
+    for(let j=-2;j<=2;j++)f.block(j*.846,1.144+side*.409,.004,.023,.077,.008,steel)
+    const u=side*.539
+    cart.block(u,0,.144,.189,.722,.123,steel,m)
+    for(const d of pair){
+      const D=.337*d
+      const [X,Y]=cart.at(u,D,.126)
+      // Store the true offset from each axle in world coordinates. The
+      // tyre, hub and inspection dot all turn at the running speed.
+      const api0={...api,vert:(p,n,M,a,b,col)=>api.vert(p,n,M,p[0]-X,p[2]-.126,col)}
+      const wheel=yard(api0,X,Y,0,-o.side*d,.126,light)
+      for(let j=0;j<16;j++){
+        const rim=(i,l)=>{
+          const a=i*PI/8,r=.113,U=cos(a),h=sin(a)
+          return wheel.put([r*U,l*.043,r*h],[U,0,h],black,1044,0,0)
+        }
+        api.quad(rim(j,-1),rim(j,1),rim(j+1,-1),rim(j+1,1))
+      }
+      wheel.disc(0,.043,0,.113,iron,1044,16)
+      wheel.disc(0,.047,0,.074,steel,1044,14)
+      wheel.disc(0,.05,0,.022,black,1044,9)
+      wheel.disc(.052,.051,.0,.019,amber,1044,7)
+    }
+  }
+  cart.block(0,0,.241,1.484,.88,.121,amber,m)
+  cart.block(0,0,.348,1.442,.85,.061,wood,m)
+  for(const d of pair)cart.block(0,.443*d,.259,1.382,.016,.041,iron,m)
+  for(const d of pair){
+    const u=-.671*o.side*sign
+    cart.rod([u,.346*d,.256],[u,.346*d,1.326],.024,colour,m)
+    cart.rod([u,.346*d,.657],[u+.294*o.side*sign,.346*d,.376],.019,steel,m)
+    if(d===1)cart.rod([u,-.353,1.324],[u,.353,1.324],.029,black,m)
+  }
+  for(const s of pair){
+    const u=.299*s
+    cart.block(u,0,.411,.566,.661,.441,card,m)
+    cart.block(u,0,.807,.577,.684,.052,kraft,m)
+    cart.block(u,.334,.528,.33,.022,.166,paper,m)
+    cart.block(u,.349,.603,.224,.013,.031,black,m)
+  }
+  cart.block(0,0,.862,.792,.571,.344,kraft,m)
+  cart.block(0,0,1.167,.808,.588,.06,card,m)
+  for(const s of pair)cart.block(.197*s,0,.856,.032,.613,.383,iron,m)
+  cart.block(0,.291,.942,.311,.037,.149,paper,m)
+  cart.block(0,.317,.993,.246,.023,.04,red,m)
+  // An actual contact shadow translates with the cart. Keep the high
+  // bay illumination in the main floor shader fixed in the building.
+  const corner=(a,b)=>api.vert(cart.at((a-.5)*1.846,(b-.5)*1.181,.002),
+    [0,0,1],m,a,b+2,[.17,.19,-.561])
+  api.decal(corner(0,0),corner(1,0),corner(0,1),corner(1,1))
+  // Two shelves of waiting cases at the back of the goods lift.
+  for(let j=0;j<3;j++){
+    f.block(0,-1.164,.144+j*.781,3.868,1.012,.074,steel)
+    for(let i=-2;i<=2;i++){
+      const u=i*.721,z=.218+j*.781
+      f.block(u,-1.164,z,.644,.824,.479,card)
+      f.block(u,-1.164,z+.436,.663,.841,.06,kraft)
+      f.block(u,-.748,z+.161,.326,.021,.14,cream)
+      f.block(u,-.732,z+.204,.235,.014,.044,black)
+    }
+  }
+  for(const s of pair)for(const d of [-1.608,-.697])f.block(1.911*s,d,.001,.061,.062,2.451,colour)
+}
+
+function disposalYards(room,api,store,swatch){
+  const c=room.custom,q=c.auction
+  for(const p of q.ports)office(api,c,p)
+  for(const [i,b] of q.bridges.entries())gallery(api,c,b,i)
+  for(const b of q.covers)canopy(api,c,b)
+  for(const o of q.stations){
+    const {u,y,side,kind}=o
+    const light=swatch(c,u,y,1.641)
+    const across=kind==='holding'||kind==='booking'
+    const f=yard(api,c.cx+c.sign*u,y,across?-c.sign*side:0,across?0:-side,0,light)
+    f.store=room.profile.density>0?store:null
+    f.empty=room.profile.clutter===0
+    if(across)receiving(f,c,o)
+    else if(kind==='rostrum')rostrum(f,c,o)
+    else if(kind==='cage'||kind==='shutter'||kind==='office')pen(f,c,o)
+    else if(kind==='hoist')hoist(f,c)
+    else if(kind==='trolley')trolley(api,f,c,o,light)
+    else regiment(f,c,o)
+  }
+}
+
+return {disposalYards}})();
 const {buildOverflow}=(()=>{
 // The Depository. The service passages, the long axes of the floor
 // and the transfer aisles belong to the same 6 metre setting-out grid.
@@ -98219,47 +99179,73 @@ function lotField(room,visit){
   const {profile:p,custom:c}=room
   const {cx,sign,turn,half,batchSeed:key}=c
   const r=random(key+19),hero=lotBurial(settleBay(key,p,{hero:true}))
-  const n=19+round(17*p.complexity)
+  const q=c.auction
+  // A stock of low, nearly square loads fits under the service bridges.
+  // Group the rest by source along each lane. The catalogue can change
+  // halfway down the warehouse and again in a different direction.
+  const n=q?16+round(15*p.complexity):19+round(17*p.complexity)
+  const sets=[[],[],[],[]],squares=[]
   const stock=Array.from({length:p.density>0?n:0},(_,i)=>{
     const height=3.478+2.78*r()
-    const stack=lotBurial(settleBay(key^imul(2203+i,1779033703),p,{height}))
+    const options={height}
+    if(q){
+      const sector=i%4
+      const label=sector<2?q.catalogue:q.adjacent
+      options.type=label[1+i%2]
+      if(i%5===0){
+        Object.assign(options,{w:3.48,d:3.48,height:2.516,limit:18,tips:2})
+        squares.push(i)
+      }else sets[sector].push(i)
+    }
+    const stack=lotBurial(settleBay(key^imul(2203+i,1779033703),p,options))
     return {stack,skin:lotProfile(stack,i)}
   })
   const end=max(turn,...c.crossings)
   let near=0,distant=0,poses=0,repeated=0,total=0
   for(let u=-half+3;u<half;u+=6)for(let y=9;y<48;y+=6){
-    const first=u===9&&y===15,back=u===15&&y===33
+    const address=bayAddress(u,y)
+    if(q&&(q.empty[address]||q.goods[address]&&q.goods[address]!=='cabinet'))continue
+    const tag=q?.goods[address]?q.lots.find(o=>o.u===u&&o.y===y):null
+    const first=q?tag?.side===1:u===9&&y===15,back=q?tag?.side===-1:u===15&&y===33
     const special=first||back
-    const dist=max(0,-u,u-end)
+    const dist=q?max(0,q.west-u,u-q.east):max(0,-u,u-end)
     const h=(imul(15489+u,0x68bc21eb)^imul(32+y,0x2cab4675))^key
     const rng=random(special?key^381357:h)
-    const aisle=y===9||y===15||y===33||y===39
+    const aisle=q?abs(y-c.firstAisle)===3||abs(y-c.secondAisle)===3:y===9||y===15||y===33||y===39
     const leave=aisle?.119:.19
     // Occasional stretches of floor have been cleared. The line of a
     // former load can be followed for several consecutive bays.
     const local=random(key^imul(floor((u+y)/24),4458017)^imul(y,578791))()
     if(!special&&(!stock.length||rng()<leave*(1.06-p.density)+.012||
       local<.024+.18*(1-p.density)&&!aisle))continue
-    const {stack,skin}=special?{stack:hero}:stock[floor(rng()*n)]
+    let source,across=false
+    if(!special&&q){
+      const row=floor((y-9)/6)
+      const sector=(q.turn*floor(u/q.sector)+row+q.colour)&3
+      across=!!q.low[address]||rng()<(q.shortage?.242:.107)
+      const list=across?squares:sets[sector]
+      source=stock[list[floor(rng()*list.length)]]
+    }
+    const {stack,skin}=special?{stack:hero}:source||stock[floor(rng()*n)]
     if(!stack.length)continue
-    const a=first?0:back?PI:((rng()<.5?0:1)*PI+.035*(rng()-.5))
+    const a=first?0:back?PI:((rng()<.5?0:1)*PI+(across?PI/2:0)+.035*(rng()-.5))
     const R=spin([0,0,a])
     const pos=[cx+sign*u,y,0]
     const base=swatch(c,u,y,1)
     total+=stack.length
-    if(dist>112&&skin){
+    if(dist>(q?89:112)&&skin){
       visit(skin,pos,R,'#ffffff',base,rng(),1,null,dist)
       distant++;poses++
       continue
     }
-    if(dist>112)continue
+    if(dist>(q?89:112))continue
     near++
     if(special)repeated++
     for(const b of stack){
       const {item,axes,origin,shade}=b
       const tint=item.colors[floor(rng()*item.colors.length)]
       const id=.01+.98*rng()
-      if(dist>63&&max(...item.size)<.54)continue
+      if(dist>(q?43:63)&&max(...item.size)<.54)continue
       const at=plus(pos,rotate(R,origin))
       const light=swatch(c,sign*(at[0]-cx),at[1],b.com[2])
       if(special&&p.density>0){
@@ -98277,7 +99263,7 @@ function lotField(room,visit){
 function buildOverflow(room,api){
   const {face,box,tube,vert,quad,letter}=api
   const {custom:c,profile,depth}=room
-  const {cx,sign,south,north,half,grid,turn,h,pa}=c
+  const {cx,sign,south,north,half,grid,turn,h,pa,auction}=c
   const X=u=>cx+sign*u
   const k=2**(2.6*(profile.lighting-.5))
   const energize=(a,val=1)=>a.map(v=>v*val*k)
@@ -98331,8 +99317,16 @@ function buildOverflow(room,api){
   for(const dir of [-1,1]){
     const out=dir===1
     const y=out?south:north,t=out?0:north
-    face([cx-1.287,t,0],[2.574,0,0],[0,6,0],up,625,.231)
-    face([cx-1.295,t,2.76],[2.59,0,0],[0,6,0],down,2,.246)
+    const port=auction?.ports[out?0:1]
+    const cx=port?.x??c.cx
+    if(port){
+      // Offset collecting offices share the same world-space slab as the shed.
+      face([port.l,t,0],[port.h-port.l,0,0],[0,6,0],up,620,.231)
+      face([port.l,t,2.76],[port.h-port.l,0,0],[0,6,0],down,2,.246)
+    }else{
+      face([cx-1.287,t,0],[2.574,0,0],[0,6,0],up,625,.231)
+      face([cx-1.295,t,2.76],[2.59,0,0],[0,6,0],down,2,.246)
+    }
     const map=(v)=>y+dir*v
     const beam=(x,a,z,X,b,Z,color)=>box(x,min(map(a),map(b)),z,X,max(map(a),map(b)),Z,623,4096,color)
     const enamel=energize(span,.827)
@@ -98340,9 +99334,10 @@ function buildOverflow(room,api){
       const x=cx+1.273*s
       beam(x-.041,-.279,0,x+.041,.047,2.647,enamel)
       beam(x-.044,-.087,0,x+.044,.026,.357,iron)
-      const x0=s===1?x:cx-half,x1=s===1?cx+half:x
+      const x0=s===1?x:c.cx-half,x1=s===1?c.cx+half:x
       beam(x0,-.013,0,x1,.033,.162,iron)
       beam(x0,-.016,1.321,x1,.026,1.369,enamel)
+      if(port)continue
       const q=cx+1.279*s
       beam(q-.022,-5.996,0,q+.022,-.288,.134,iron)
       beam(q-.032,-5.996,1.325,q+.032,-.288,1.359,enamel)
@@ -98380,7 +99375,7 @@ function buildOverflow(room,api){
   const short={...truss,id:'truss-end',size:[.223,6,1.079]}
   const Yend=[[1,0,0],[0,.5,0],[0,0,1]]
   for(let u=-half+6;u<half;u+=6){
-    const x=X(u),edge=max(-u,u-turn-24)
+    const x=X(u),edge=auction?max(auction.west-u,u-auction.east):max(-u,u-turn-24)
     for(let y=12;y<=42;y+=6){
       const type=bayLight(c,u,y)
       stream.place(highBay,[x,y,grid[2]],undefined,type?bayTint(type):'#3a3b36',
@@ -98393,6 +99388,7 @@ function buildOverflow(room,api){
     }
     if(!u||c.crossings.includes(u))continue
     for(let y=9;y<48;y+=12){
+      if(auction?.pillars[bayAddress(u,y)])continue
       stream.place(upright,[x,y,0],undefined,steel,[.791,.807,.742])
       if(edge>50)continue
       shade(x,y,.001,.922,1.221)
@@ -98413,7 +99409,7 @@ function buildOverflow(room,api){
     for(const [d,z,r,tone] of [[.18,.988,.057,frame],[0,1.033,.036,energize([.213,.043,.028])],[-.256,.907,.027,zinc]]){
       tube([X(-174),y+d,h-z],[X(222),y+d,h-z],r,623,tone,7)
     }
-    for(let u=-60;u<turn+78;u+=6){
+    for(let u=(auction?auction.west:0)-60;u<(auction?.east??turn)+78;u+=6){
       const x=X(u)
       for(const dy of [-.357,.37])tube([x,y+dy,h],[x,y+dy,h-1.111],.012,623,frame,5)
       box(x-.024,y-.383,h-1.132,x+.024,y+.383,h-1.092,623,2,zinc)
@@ -98446,15 +99442,17 @@ function buildOverflow(room,api){
       shadow(pos,R,a,.044+.24*a.z,.556/(1+7*a.z),0,0,soft?.466:.164)
     }
   })
+  if(auction)disposalYards(room,api,stream,swatch)
   room.lots=stream.finish()
   // A board of cream card projects from the handle. A stamped copy
   // replaces it in the return aisle.
-  for(const s of [-1,1]){
-    const x=X(s===1?9:15),y=s===1?15:33
+  const labels=auction?.lots??[{u:15,y:33,side:-1,back:true},{u:9,y:15,side:1}]
+  for(const {u,y,side:s,back} of labels){
+    const x=X(u)
     const a=y-s*1.406,z=1.124
     const b=a+s*.005
     box(x-.185,min(a,b),z-.123,x+.185,max(a,b),z+.123,623,1,light(.478))
-    sheet((s===1?'lot':'sold')+c.lot,x,a-s*.0006,z,.368,.245,-s,light(.903))
+    sheet((back?'sold':'lot')+c.lot,x,a-s*.0006,z,.368,.245,-s,light(.903))
     for(const d of [-1,1]){
       const w=x+d*.043
       const p=y-s*1.38
@@ -106282,6 +107280,7 @@ for(const m of [
   953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,977,978,979,
   796,797,798,799,901,902,903,905,906,907,910,912,914,915,916,917,920,921,922,923,924,925,926,
   1000,1001,1018,1019,1020,1021,
+  1043,1044,1045,1046,
   1010,1011,
   1012,1013,
   1023,1024,1025,
@@ -110262,6 +111261,592 @@ function turnedPassage(room,{vert,quad,tube,light,letter},q){
 }
 
 return {turnedPassage}})();
+const {sectionKit}=(()=>{
+// Working dimensions inside the masonry sleeve of a service return.
+// +x is to the visitor's right, +y points into the adjoining office.
+// Keep the folds 48 mm in from the side walls for the existing dado.
+const {plus,scale,rotate}=lotBasis
+const {min,max,abs,hypot,sin,cos,ceil,sqrt}=Math
+const out=[0,-1,0]
+
+function sectionKit(room,api,q){
+  const {vertical,at,a,b,thick,sill,h,recess:{side,depth,tilt}}=q
+  const p=room.profile,r=random(p.seed^Math.imul(q.edge,0x778f2bc1))
+  const half=(b-a)*.5,W=half-.048,D=depth+thick*.5-.06,H=h-sill-.08
+  const middle=(a+b)*.5,front=at-side*(thick*.5-.008)
+  const dir=([x,y,z])=>vertical?[y*side,-x*side,z]:[x*side,y*side,z]
+  const base=vertical?[front,middle,sill+.04]:[middle,front,sill+.04]
+  const world=v=>plus(base,dir(v))
+  const wood=p.material==='wood'||p.material==='auto'&&p.style>.57
+  const trim=wood?741:742
+  const number=301+q.edge%97
+  const grade=2**(2.6*(p.lighting-.5))
+  const lamps=[]
+  const cool=r()<.64-p.warmth*.29
+  const tube=cool?[.797,.956,1]:[1,.877,.663]
+  const glow=(pos,power=.6,radius=.46,colour=tube)=>lamps.push({pos,power,radius,colour})
+  const spill=[]
+  for(const x of [-W*.88,0,W*.88])spill.push(api.light(...world([x,0,H*.54]),dir(out)))
+
+  // The casing shields the inner floors from the public lighting grid.
+  // Blend the banked aisle light into steady lamps carried on each fold.
+  // Coordinates and normals here are in the actual curved room.
+  function paint(pt,n,m,colour){
+    const [x,y,z]=pt
+    if(m===21)return scale(colour||tube,grade)
+    const centre=spill[1],outer=spill[x<0?0:2]
+    const edge=min(1,abs(x)/(.88*W))
+    const weight=(.34+.37*max(0,-n[1]))/(1+3.35*y*y)
+    const side=min(W-abs(x),z,H-z)
+    const air=.175+.049*n[2]-.054*n[1]+.122*min(1,max(0,side)*5)
+    let red=air,green=air*.941,blue=air*.822
+    for(const lamp of lamps){
+      const {pos,power,radius,colour:c}=lamp
+      const u=pos[0]-x,v=pos[1]-y,w=pos[2]-z
+      const d=u*u+v*v+w*w
+      const incidence=max(0,n[0]*u+n[1]*v+n[2]*w)/Math.sqrt(d+.001)
+      const add=(.17+.83*incidence)*power/(1+d/(radius*radius))
+      red+=add*c[0];green+=add*c[1];blue+=add*c[2]
+    }
+    // No extra source is added to the aisle exposure. Limit the fill
+    // where several fixtures would otherwise wash out the next storey.
+    const fill=.87*grade/(1+.91*green)
+    const aisle=weight*(1-edge),jamb=weight*edge
+    const l=[red,green,blue].map((v,i)=>(fill*v+centre[i]*aisle+outer[i]*jamb)*(colour?.[i]??colour??1))
+    if(centre.banks){
+      const a=aisle*centre[1],b=jamb*outer[1],sum=max(.001,fill*green+a+b)
+      l.banks=centre.banks.map((v,i)=>(v*a+outer.banks[i]*b)/sum)
+    }
+    return l
+  }
+  function put(pt,n,m,u,v,colour){
+    return api.vert(world(pt),dir(n),m,u,v,paint(pt,n,m,colour))
+  }
+  // Draw real returns on the jambs, slab edges, desks and monitor
+  // housings. Only faces pointing directly away from the aperture can
+  // safely be dropped for every position of the viewer.
+  function panel(pt,u,v,n,m,col,steps=1,rows=1){
+    if(n[1]>.99999)return
+    const w=m<3?hypot(...u):1,h=m<3?hypot(...v):1
+    for(let j=0;j<=rows;j++)for(let i=0;i<=steps;i++){
+      const x=i/steps,y=j/rows
+      const k=put(plus(pt,plus(scale(u,x),scale(v,y))),n,m,w*x,h*y,col)
+      if(i&&j)api.quad(k-steps-2,k-steps-1,k-1,k)
+    }
+  }
+  function frame(origin=[0,0,0],bend=0,yaw=0){
+    const u=cos(bend),v=sin(bend),c=cos(yaw),s=sin(yaw)
+    const axes=[[u*c,u*s,v],[-s,c,0],[-v*c,-v*s,u]]
+    const normal=p=>rotate(axes,p)
+    const map=(x,y,z)=>plus(origin,normal([x,y,z]))
+    function box(x,X,y,Y,z,Z,m,col){
+      const spans=[X-x,Y-y,Z-z]
+      const start=map(x,y,z)
+      const dirs=axes.map((n,k)=>scale(n,spans[k]))
+      for(let k=0;k<3;k++){
+        const u=dirs[(k+1)%3],v=dirs[(k+2)%3],n=axes[k]
+        panel(start,u,v,scale(n,-1),m,col)
+        panel(plus(start,dirs[k]),u,v,n,m,col)
+      }
+    }
+    function front(x,X,y,z,Z,m,col){
+      panel(map(x,y,z),scale(axes[0],X-x),scale(axes[2],Z-z),normal(out),m,col)
+    }
+    function mark(label,x,y,z,size,width,ink){
+      const pt=map(x,y,z),n=normal(out)
+      api.letter(label,world(pt),dir(n),size,paint(pt,n,20,ink),width,{up:dir(axes[2]),emissive:true})
+    }
+    function shadow(x,y,w,d,alpha,radius=0){
+      // Follow the actual front edge of a rolled floor underneath the
+      // feet. The 3 mm lift clears the chords used for the carpet.
+      const count=radius?ceil(w/.073):1
+      for(let i=0;i<=count;i++)for(const j of [0,1]){
+        const u=i/count,l=x+w*(u-.5)
+        const z=radius?radius-sqrt(radius*radius-l*l)+.003:.00083
+        const id=api.vert(world(map(l,y+d*(j-.5),z)),dir(axes[2]),15,u,j,[.25,.27,-alpha])
+        if(i&&j)api.decal(id-3,id-2,id-1,id)
+      }
+    }
+    return {box,front,mark,shadow}
+  }
+  // A swept profile has a separate normal at each sample. Distances
+  // run continuously around a bend so the broadloom doesn't restart.
+  function strip(steps,position,normal,m,col,rows=1){
+    let along=0,prev
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,n=normal(t)
+      const a=position(t,0),b=position(t,1)
+      if(prev)along+=hypot(a[0]-prev[0],a[1]-prev[1],a[2]-prev[2])
+      const span=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])
+      for(let j=0;j<=rows;j++){
+        const k=put(j?j===rows?b:position(t,j/rows):a,n,m,along,span*j/rows,col)
+        if(i&&j)api.quad(k-rows-2,k-rows-1,k-1,k)
+      }
+      prev=a
+    }
+  }
+  const {box,front:finish}=frame()
+  function reveal(){
+    const d=thick+.069
+    box(-half,half,.003,d,-.04,-.004,747)
+    box(-half,half,.003,d,H+.004,H+.04,trim)
+    finish(-half,half,0,-.04,.011,747)
+    finish(-half,half,0,H-.011,H+.04,trim)
+    for(const s of [-1,1]){
+      const x=s*(W+.026),u=s*(W+.012)
+      finish(u-.036,u+.036,0,.011,H-.011,trim)
+      box(x-.022,x+.022,.003,d,-.004,H+.004,trim)
+      box(u-.018,u+.018,.012,.036,.018,H-.017,wood?744:747)
+      box(u-.021,u+.021,.041,.051,0,H,743)
+      for(const z of [.328,H-.328])box(u-.022,u+.022,d-.082,d-.031,z,z+.084,744)
+    }
+    for(const y of [.035,.058,.081])box(-W,W,y,y+.008,0,.004,743)
+  }
+  return {p,r,W,D,H,tilt,trim,number,tube,frame,panel,strip,reveal,glow}
+}
+
+return {sectionKit}})();
+const {sectionDoor,sectionLamp,sectionDesk}=(()=>{
+// Mount at the local floor or ceiling. A doorway and a second, tiny
+// version of it carry the same paint, handle, plate and room number.
+const {max,sqrt}=Math
+const ink=[.036,.039,.033],bone=[.72,.69,.58],fern=[.123,.235,.226]
+const cloth=[[.104,.178,.202],[.241,.066,.059],[.094,.178,.129],[.217,.165,.077]]
+
+function sectionDoor(k,{box,front,mark},w,h){
+  const b=w*.5,e=w*.054
+  box(-b,b,-e*.46,0,0,h,743)
+  box(-b+e,b-e,-e*.76,-e*.45,0,h-e,k.trim===741?742:741)
+  for(const x of [-b+e*.5,b-e*.5])box(x-e*.5,x+e*.5,-e,0,0,h-e,k.trim)
+  box(-b,b,-e,0,h-e,h,k.trim)
+  box(-w*.32,w*.32,-e*.93,-e*.75,h*.566,h*.863,743)
+  front(-w*.291,w*.291,-e,h*.582,h*.847,745)
+  box(-w*.198,w*.198,-e,-e*.75,h*.435,h*.511,744)
+  mark(k.number,0,-e*1.027,h*.473,h*.045,w*.349,ink)
+  box(w*.316,w*.383,-e,-e*.75,h*.361,h*.496,747)
+  box(w*.323,w*.381,-e*2.04,-e,h*.438,h*.459,744)
+  box(w*.221,w*.38,-e*2.55,-e*2.04,h*.438,h*.459,744)
+  front(-b+e,b-e,-e*.78,h*.009,h*.083,747)
+}
+
+function sectionLamp(k,{box},w,d){
+  const x=.5*w,y=.5*d,t=.066*w
+  box(-x,x,-y,y,-t,0,747)
+  box(-x*.94,x*.94,-y*.932,y*.932,-1.071*t,-t,743)
+  for(const s of [-1,1]){
+    const u=s*x*.433
+    box(u-x*.347,u+x*.347,-y*.86,y*.86,-1.39*t,-1.071*t,21,k.tube.map(v=>v*1.817))
+  }
+}
+
+function sectionDesk(k,f,w,station,radius=0){
+  const {p}=k
+  if(!p.density)return
+  const seat=cloth[(p.family>>>8)&3],sign=station%2?1:-1
+  const box=(x,X,y,Y,z,Z,m=20,c)=>f.box(x*w,X*w,y*w,Y*w,z*w,Z*w,m,c)
+  const front=(x,X,y,z,Z,m,c)=>f.front(x*w,X*w,y*w,z*w,Z*w,m,c)
+  // The slim feet touch the actual cylindrical floor. Keep the desktop,
+  // typewriter and chair rigid in the tangent frame.
+  const foot=x=>radius?(radius-sqrt(max(0,radius*radius-x*x*w*w)))/w:0
+  f.shadow(0,.023*w,1.21*w,.783*w,.32,radius)
+  for(const x of [-.407,.407]){
+    const z=foot(x)
+    f.shadow(x*w,0,.184*w,.65*w,.5,radius)
+    box(x-.024,x+.024,-.226,.226,z,z+.038,743)
+    box(x-.019,x+.019,-.104,.111,z+.038,.482,747)
+  }
+  box(-.48,.48,.174,.198,.211,.482,742)
+  box(.196,.407,-.204,.171,.283,.482,747)
+  for(const z of [.291,.384]){
+    box(.201,.4,-.217,-.204,z,z+.084,742)
+    box(.254,.347,-.231,-.217,z+.05,z+.064,743)
+  }
+  box(-.5,.5,-.24,.24,.482,.518,741)
+  box(-.5,.5,-.24,.24,.518,.529,20,bone)
+  const x=sign*.144
+  if(station%4===1){
+    box(x-.205,x+.205,-.149,.097,.529,.568,747)
+    box(x-.201,x+.201,-.031,.123,.568,.632,742)
+    box(x-.197,x+.197,.028,.067,.632,.674,743)
+    for(const y of [-.115,-.079,-.043])box(x-.138,x+.138,y,y+.019,.568,.583,743)
+    if(p.clutter>.21)front(x-.118,x+.118,.043,.674,.816,20,bone)
+  }else{
+    box(x-.177,x+.177,-.062,.203,.529,.589,20,bone)
+    box(x-.133,x+.133,.022,.171,.589,.759,742)
+    box(x-.164,x+.164,-.049,.041,.599,.881,20,bone)
+    front(x-.141,x+.141,-.051,.64,.86,743)
+    front(x-.123,x+.123,-.054,.651,.848,station%3?20:21,station%3?ink:[.157,.811,.745])
+    front(x+.069,x+.112,-.054,.614,.628,747)
+    front(x-.129,x-.112,-.054,.614,.628,21,[.997,.47,.107])
+    if(!(station%3))for(const z of [.714,.742,.769])front(x-.091,x+.051,-.057,z,z+.009,21,[.464,1.44,1.18])
+    box(x-.171,x+.171,-.198,-.096,.529,.549,20,bone)
+  }
+  if(p.clutter>.14){
+    const u=-sign*.294
+    box(u-.08,u+.08,-.19,.067,.529,.565,20,bone)
+    box(u-.08,u+.08,-.19,.067,.565,.574,20,fern)
+  }
+  // Drawn back from the keyboard on one side, leaving the monitor
+  // visible even when the visitor sees several ranks head on.
+  const u=-sign*.203
+  f.shadow(u*w,-.495*w,.523*w,.452*w,.42,radius)
+  box(u-.126,u+.126,-.513,-.462,foot(u),foot(u)+.034,743)
+  box(u-.019,u+.019,-.611,-.333,foot(u),foot(u)+.037,743)
+  box(u-.029,u+.029,-.515,-.46,foot(u)+.034,.277,747)
+  box(u-.165,u+.165,-.63,-.32,.277,.332,20,seat)
+  box(u-.022,u+.022,-.639,-.61,.277,.52,747)
+  box(u-.164,u+.164,-.658,-.611,.443,.638,20,seat)
+  box(u-.019,u+.019,-.666,-.638,.303,.536,747)
+  front(u-.039,u+.039,-.667,.487,.558,743)
+}
+
+return {sectionDoor,sectionLamp,sectionDesk}})();
+const {typingPool}=(()=>{
+// A single roll of carpet continues from the typing pool, around the
+// return wall and back over the operator's head. The first and last
+// stations are flat. Each station between them has its own plumb line.
+const {min,max,ceil,cos,sin,PI}=Math
+
+function typingPool(k){
+  const {W,D,H,r,tilt:s,p,strip,frame,panel,glow}=k
+  const R=H*.5,C=W-R,straight=W+C
+  const {box,front}=frame()
+  const lightCount=ceil(D/1.3)
+  const lamps=[]
+  for(let i=0;i<lightCount;i++){
+    const y=D*(i+.5)/lightCount
+    lamps.push(y)
+    glow([s*(.41-W),y,R],1.38,.882)
+  }
+  glow([s*(W-.83),D*.267,R],.83,1.13)
+  const point=(a,y,d=0)=>[s*(C+(R-d)*sin(a)),y,R-(R-d)*cos(a)]
+  const inward=t=>[-s*sin(t*PI),0,cos(t*PI)]
+  const ring=(y,a,b,m,c)=>strip(32,(t,u)=>point(t*PI,y,u?b:a),()=>[0,-1,0],m,c)
+  const wrap=(a,b,d,m,c)=>strip(32,(t,u)=>point(t*PI,u?b:a,d),inward,m,c)
+  function run(y,Y,d,m,c){
+    // A continuous length coordinate carries the broadloom across
+    // both tangencies without a seam at either change of curvature.
+    const angle=t=>min(1,max(0,(48*t-8)/32))
+    strip(48,(t,u)=>{
+      const x=point(PI*angle(t),y+(Y-y)*u,d)
+      x[0]-=s*straight*max(0,1-6*t,6*t-5)
+      return x
+    },t=>inward(angle(t)),m,c,ceil((Y-y)*3.2))
+  }
+  panel([-W,D,0],[2*W,0,0],[0,0,H],[0,-1,0],0,1,6,6)
+  panel([-s*W,0,0],[0,D,0],[0,0,H],[s,0,0],0,1,8,6)
+  run(0,D,0,1,1.26)
+  // The cut ends of the lifted floor are solid. Extend the two small
+  // triangular cheeks under the jamb so no light comes round the roll.
+  strip(32,(t,u)=>{
+    const pt=point(t*PI,.106)
+    if(u)pt[0]=s*(W+.006)
+    return pt
+  },()=>[0,-1,0],0)
+  ring(.069,-.004,.067,k.trim)
+  wrap(.069,.123,.067,k.trim)
+  ring(.068,.014,.025,744)
+  ring(D-.017,0,.083,3)
+  wrap(D-.017,D,.083,4)
+  run(.211,.234,.004,3)
+  run(.248,.262,.004,4)
+  const a=-s*(W-.013),b=s*C
+  const l=min(-s*W,b),h=max(-s*W,b)
+  for(const z of [0,H-.067]){
+    box(l,h,.069,.123,z,z+.067,k.trim)
+    const line=z?H-.025:.014
+    front(l,h,.068,line,line+.011,744)
+  }
+  for(const z of [0,H-.083]){
+    box(min(a,b),max(a,b),D-.02,D,z,z+.083,3)
+    box(a-.013,a+.013,.118,D,z,z+.083,3)
+  }
+  const width=min(.761,straight-.112)
+  sectionDoor(k,frame([-s*(W-.5*straight),D-.021,0]),width,1.898)
+  for(const y of lamps)sectionLamp(k,frame([-s*W,y,R],s*PI*.5),.677,.397)
+  const ranks=D>2.6&&p.density>.419&&r()<.706?[D*.36,D*.759]:[D*(.457+.211*r())]
+  const count=r()<.547?3:4
+  let index=Math.floor(6*r())
+  const w=min(.717,R*PI/(count+1)*.847)
+  for(const [j,y] of ranks.entries()){
+    for(const z of [0,H])if(!j||r()<p.density)
+      sectionDesk(k,frame([-s*(W-.5*straight),y,z],z?PI:0),w,index++)
+    for(let i=0;i<count;i++){
+      const t=(i+.5)*PI/count
+      if(i>0&&i<count-1&&r()>.67+p.density*.5)continue
+      sectionDesk(k,frame(point(t,y),s*t),w,index++,R)
+    }
+  }
+}
+
+return {typingPool}})();
+const {dividedOffices}=(()=>{
+// A full-height staff door occupies one side of the vestibule. In the
+// adjacent office the cut face of a slab branches into two more floors.
+// Each floor has its own door to the very same room.
+const {min,floor,ceil}=Math
+
+function dividedOffices(k){
+  const {r,p,W,D,H,tilt:s,frame,panel,glow}=k
+  const {box,front}=frame()
+  const main=.838+.147*r(),wall=s*(main+.05-W)
+  const x=s>0?wall+.05:-W,X=s>0?W:wall-.05
+  const left=-s*(W-main*.5)-main*.5
+  const mid=(x+X)*.5,first=D*(.147+.21*r())
+  const second=first+.383*(D-first),third=second+.237*(D-second)
+  const up=r()<.5,short=.901+.147*r()
+  const step=up?short:H-short
+  const small=up?0:step+.05,tall=up?step+.05:0
+  const stop=up?step-.05:H
+  const split=(small+stop)*.5
+  const floors=[]
+  // Survey the whole stack before fitting the lights. End walls and
+  // workstations stand at different depths even within the same tier.
+  function survey(x,X,y,z,Z,full=false){
+    const h=Z-z,w=X-x,center=(x+X)*.5
+    const end=full?D-.018:D-(.029+.19*r())*(D-y)
+    const lamp=[center,y+.45*(end-y),Z-.126*h]
+    const awake=full||h>1||r()>.29
+    floors.push({x,X,y,z,Z,w,h,end,center,full,awake,lamp})
+    if(awake)glow(lamp,1.63,.586*h)
+  }
+  survey(left,left+main,first,0,H,true)
+  survey(x,X,first,tall,up?H:step-.05)
+  const pair=up?small:split+.025
+  survey(x,X,second,up?split+.025:small,up?stop:split-.025)
+  survey(x,mid-.02,third,pair,up?split-.025:stop)
+  survey(mid+.02,X,third,pair,up?split-.025:stop)
+  glow([0,.246,H-.366],.96,.866)
+  panel([-W,0,0],[2*W,0,0],[0,D,0],[0,0,1],1,1.26,6,9)
+  panel([-W,0,H],[2*W,0,0],[0,D,0],[0,0,-1],2,1,6,9)
+  for(const u of [-1,1]){
+    panel([W*u,0,0],[0,D,0],[0,0,H],[-u,0,0],0,1,9,6)
+    const a=(W-.011)*u
+    box(a-.011,a+.011,.057,D,0,.106,3)
+  }
+  // Full depth, boxed slabs. A small forward return covers the end of
+  // the carpet. Every new floor starts a little farther from the viewer.
+  function slab(y,z,d){
+    const l=z-d,u=z+d
+    front(x,X,y,l-.002,u+.002,127)
+    box(x,X,y-.008,y+.057,u-.011,u+.011,3)
+    front(x,X,y-.012,l-.002,l+.016,747)
+    panel([x,y,u+.002],[X-x,0,0],[0,D-y,0],[0,0,1],1,1.37,5,5)
+    panel([x,y,l-.002],[X-x,0,0],[0,D-y,0],[0,0,-1],2,1,5,5)
+  }
+  slab(first+.018,step,.048)
+  slab(second,split,.023)
+  box(mid-.02,mid+.02,third,D,pair,up?split-.025:stop,742)
+  box(wall-.05,wall+.05,first,D,0,H,0)
+  box(wall-.064,wall+.064,first-.035,first+.006,0,H,k.trim)
+  box(wall-.026,wall+.026,first-.038,first-.033,.046,H-.046,747)
+  for(const a of floors){
+    const {x,X,y,z,Z,w,h,end,full,awake,lamp,center}=a
+    const t=.027*h
+    panel([x,end,z],[w,0,0],[0,0,h],[0,-1,0],0,awake?1:.61,4,5)
+    box(x,X,end-.007,end,z,z+.046*h,3)
+    for(const x0 of [x+.006,X-.006])box(x0-.006,x0+.006,y,end,z,z+.046*h,3)
+    for(let j=1;j<ceil((end-y)/(.38*h));j++){
+      const v=y+.38*h*j
+      box(x,X,v-.106*t,v+.106*t,Z-.004*h,Z,39)
+    }
+    const width=min(h*.39,full?w-.143:w*.542)
+    const side=r()<.73?s:-s
+    const u=full?center:center+side*(w*.5-width*.5-.063*h)
+    sectionDoor(k,frame([u,end-.008,z]),width,h*.869)
+    const cap=frame([center,lamp[1],Z])
+    const L=min(h*.41,w*.77)
+    if(awake)sectionLamp(k,cap,L,min(.46*L,(end-y)*.51))
+    else cap.box(-.5*L,.5*L,-.23*L,.23*L,-.094*L,0,747)
+    if(full){
+      box(x+.028,X-.028,y+.15,y+.217,H-.128,H,k.trim)
+      continue
+    }
+    const d=min(w-width-.118*h,h*.579,(end-y)*.739),station=floor(8*r())
+    if(d>.115&&p.density>.041){
+      const v=center-side*(w*.5-d*.5-.031*h)
+      sectionDesk(k,frame([v,y+.597*(end-y),z]),d,station)
+    }
+  }
+}
+
+return {dividedOffices}})();
+const {lightCourt}=(()=>{
+// Two galleries exchange levels behind the same opening. Bridges meet
+// the level parts of the galleries tangentially and pass one another at
+// different depths. No crossover in the plan, despite the first view.
+const {cos,sin,atan,ceil,min,max,hypot,PI}=Math
+const up=[0,0,1],out=[0,-1,0]
+
+// The roof can be a run of luminous tiles or an old glazed lantern.
+// Leave the suspension points of the nearer span outside its curb.
+function lantern({frame,panel,H},w,y,Y){
+  const drop=.121,pitch=atan(drop/w),length=hypot(w,drop)
+  for(const s of [-1,1]){
+    const {box}=frame([0,0,H-.026],-s*pitch)
+    panel([0,y,H-.026],[s*w,0,-drop],[0,Y-y,0],
+      [-s*sin(pitch),0,-cos(pitch)],21,[1.062,1.42,1.66])
+    const x=s*length
+    box(x-.019,x+.019,y,Y,-.028,.017,747)
+    for(let i=0;i<=4;i++){
+      const t=y+(Y-y)*i/4
+      box(min(0,x),max(0,x),t-.012,t+.012,-.021,.013,747)
+    }
+  }
+  frame().box(-.026,.026,y,Y,H-.059,H,742)
+}
+
+function lightCourt(k){
+  const {r,W,D,H,tilt,frame,panel,strip,glow}=k
+  const {box}=frame()
+  const ledge=.373+.054*r(),gap=W-ledge
+  const low=.238+.176*r(),high=1.446+.163*r()
+  const mid=.5*(low+high),rise=high-low
+  const rail=.227+r()*.063,hand=k.trim===741?741:747
+  const near=D*(.239+.131*r()),far=D-.469
+  const span=.297+.104*r()
+  const posts=ceil(gap/.093)
+  const lamps=ceil(D/1.27)
+  for(const z of [high,H])for(const s of [-1,1])for(let i=0;i<lamps;i++){
+    const y=D*(i+.5)/lamps
+    glow([s*(W-ledge*.68),y,z-.19],1,.444)
+  }
+  glow([0,far-.151,H-.36],1.244,.671)
+  glow([.137,near,mid-.211],.719,.667)
+  panel([-W,D,0],[W*2,0,0],[0,0,H],out,0,1.08,9,9)
+  panel([-W,0,0],[W*2,0,0],[0,D,0],up,1,.45,7,7)
+  panel([-W,0,H],[W*2,0,0],[0,D,0],[0,0,-1],2,.861,7,7)
+  if(r()<.479)lantern(k,gap*.826,max(D*.496,near+span+.089),D-.147)
+  else sectionLamp(k,frame([0,D*.735,H]),gap*1.51,.61)
+  const front=.099
+  const skirt=.044
+  for(const s of [-1,1]){
+    const x=s*gap,a=min(x,W*s),b=max(x,W*s),center=(a+b)*.5
+    panel([W*s,0,0],[0,D,0],[0,0,H],[-s,0,0],0,1.1,10,9)
+    const post=s*(W-.038)
+    box(post-.038,post+.038,front+.019,front+.081,0,H,127)
+    for(const z of [low,high]){
+      const back=(s===tilt)===(z===high)
+      const y=back?far:near,Y=back?D:near+span
+      box(a,b,front,D,z-.081,z,127)
+      box(a,b,front-.006,front,z-.021,z+.006,3)
+      box(x-.009,x+.009,front,D,z-.021,z+.006,3)
+      panel([a,front,z+.006],[ledge,0,0],[0,D-front,0],up,1,1.24,2,7)
+      // The balcony ends at the casing. Turn the handrail across the
+      // end and carry the two plinths through to the corner posts.
+      box(a,b,front+.003,front+.032,z+rail-.026,z+rail,hand)
+      box(a,b,front+.011,front+.023,z+.116,z+.127,747)
+      box(center-.007,center+.007,front+.009,front+.025,z+.006,z+rail-.026,747)
+      function guard(l,u){
+        if(u-l<.1)return
+        box(x-.016,x+.016,l,u,z,z+skirt,742)
+        box(x-.014,x+.014,l,u,z+rail-.026,z+rail,hand)
+        box(x-.006,x+.006,l,u,z+.116,z+.127,747)
+        const count=ceil((u-l)/.194)
+        for(let i=0;i<=count;i++){
+          const v=l+.007+(u-l-.014)*i/count
+          box(x-.007,x+.007,v-.007,v+.007,z+skirt,z+rail-.026,747)
+        }
+      }
+      guard(front,y)
+      guard(Y,D)
+      const h=min(.604,H-z-.075)
+      sectionDoor(k,frame([center,D-.012,z+.006]),.295,h)
+      // The landing and both side walls use the same joinery.
+      for(let i=0;i<lamps;i++){
+        const v=D*(i+.5)/lamps
+        sectionDoor(k,frame([W*s,v,z+.006],0,-s*PI*.5),.307,h)
+        sectionLamp(k,frame([center,v,z===high?H:high-.081]),.271,.328)
+      }
+    }
+  }
+  for(const back of [true,false]){
+    const y=back?far:near,Y=back?D:near+span,s=back?tilt:-tilt
+    const height=t=>mid-.5*s*rise*cos(PI*t)
+    const lean=t=>atan(s*PI*rise*sin(PI*t)/(4*gap))
+    const along=t=>(2*t-1)*gap
+    const normal=t=>[-sin(lean(t)),0,cos(lean(t))]
+    const deck=(v,V,d,m,c)=>strip(26,(t,u)=>[along(t),u?V:v,height(t)+d],normal,m,c)
+    const edge=(v,d,h,m)=>strip(26,(t,u)=>[along(t),v,height(t)+(u?h:d)],()=>out,m)
+    deck(y,Y,.006,1,1.46)
+    strip(26,(t,u)=>[along(t),u?Y:y,height(t)-.081],t=>normal(t).map(v=>-v),2)
+    edge(y,-.081,.006,127)
+    edge(y-.003,-.021,.006,3)
+    const railings=back?[y]:[y,Y]
+    for(const v of railings){
+      edge(v-.013,.006,skirt,742)
+      deck(v-.013,v+.013,skirt,742)
+      edge(v-.012,rail-.026,rail,hand)
+      deck(v-.012,v+.012,rail,hand)
+      edge(v-.005,.116,.127,747)
+      for(let i=1;i<posts;i++){
+        const t=i/posts,x=along(t),z=height(t)
+        box(x-.007,x+.007,v-.007,v+.007,z+skirt-.005,z+rail-.019,747)
+      }
+    }
+    if(back)sectionDoor(k,frame([0,D-.012,mid+.004],lean(.5)),.287,.64)
+    else{
+      // Suspended above the carpet on four tie rods.
+      for(const t of [.213,.787]){
+        const x=along(t),z=height(t)
+        for(const v of [y,Y]){
+          box(x-.009,x+.009,v-.009,v+.009,z,H,747)
+          box(x-.037,x+.037,v-.037,v+.037,H-.034,H,742)
+        }
+      }
+    }
+  }
+}
+
+return {lightCourt}})();
+const {fitSection}=(()=>{
+// Re-let an existing, fully boarded recess. The original partition,
+// sleeve, door bearings, floor and lamp reservations remain in force.
+// The choice is made on the mesh side and adds no look or hold.
+
+const {abs,hypot,atan2,imul}=Math
+
+// There must be a view down the aisle through most of the opening.
+// A glance along a cross passage is too short to read the upper floors.
+function sectionType(room,q){
+  const {lease,profile:p}=room
+  if(!q?.recess||!lease?.scheme||p.classic||p.original||room.roomOdd||lease.shutter)return
+  const {a,b,vertical:v,recess:{side,depth}}=q
+  if(b-a<2.063||depth<1.94)return
+  const mid=(a+b)*.5,edge=q.at-side*q.thick*.5
+  for(let s=.15;s<room.length-1.4;s+=.362){
+    const [x,y]=at(room,s)
+    const forward=side*(edge-(v?x:y)),across=mid-(v?y:x)
+    if(forward<2.4||forward>5.54||abs(across)>.47*(b-a))continue
+    const [u,w]=at(room,s+.74)
+    if(side*(v?u-x:w-y)<.62)continue
+    const clear=d=>{
+      const dx=v?edge-x:across+d,dy=v?across+d:edge-y
+      const l=hypot(dx,dy)
+      return reach(room,x,y,atan2(dx,dy),1.51,l)>=l-.001
+    }
+    if(!clear(0)||!clear(.66)||!clear(-.66))continue
+    const r=random(p.seed^imul(q.edge,0x2ab5829d))
+    // Different tenants can fit out the same footprint. Once in a
+    // while the office department and the room beyond it still agree.
+    const common={typing:'pool',ranges:'floors',counter:'court',arcade:'court'}
+    if(common[lease.scheme]&&r()<.38*p.consistency)return common[lease.scheme]
+    return ['court','pool','floors'][Math.floor(3*r())]
+  }
+}
+
+function fitSection(room,api,q){
+  const type=sectionType(room,q)
+  if(!type)return false
+  const k=sectionKit(room,api,q)
+  if(type==='pool')typingPool(k)
+  else if(type==='floors')dividedOffices(k)
+  else lightCourt(k)
+  k.reveal()
+  return true
+}
+
+return {fitSection}})();
 const {officeJoinery}=(()=>{
 // Cast-in beams, cloth-covered dividers and venetian blinds. Fitted
 // lengths come from the same post faces as the collision volumes.
@@ -110284,7 +111869,10 @@ function officeJoinery(room,api,distance){
   let counter=0
   for(const q of lease.joinery){
     const {at,vertical,a,b,h,thick,type}=q
-    if(q.recess){turnedPassage(room,api,q);continue}
+    if(q.recess){
+      if(!fitSection(room,api,q))turnedPassage(room,api,q)
+      continue
+    }
     const o=thick*.5,m=(a+b)*.5
     const pos=(x,y,z)=>vertical?[at+y,x,z]:[x,at+y,z]
     const normal=s=>vertical?[s,0,0]:[0,s,0]
@@ -114954,6 +116542,7 @@ function editStops(room,queue,take){
     return queue.map(q=>({...q,aside:true,machine:true}))
   }
   if(!take||room.custom?.silent||room.custom?.picture?.closed)return queue
+  if(room.kind==='overflow'&&room.custom.auction?.emptyHours)return queue
   if(room.kind==='forks'&&room.custom.circulation)
     return take.style==='cut'||take.style==='listen'?[]:queue
   if(room.kind==='school')return court(room,queue,take)
@@ -121134,6 +122723,57 @@ const overflowFS=`
   }`
 
 return {overflowFS}})();
+const {auctionVS}=(()=>{
+// The clicks on the handcart slow at t = .141 n + .021 n². Invert
+// those contact times to get distance, with a short coast to rest.
+// The overhead winding drum takes up a shorter length of chain.
+function saleTravel(t){
+  const a=Math.min(2.472,Math.max(0,t))
+  const n=(Math.sqrt(.019881+.084*a)-.141)/.042
+  const d=Math.max(0,n-7)
+  return .35*(n-.5*d*d)
+}
+
+const auctionVS=`
+  if(kind>=1043&&kind<=1046){
+    float t=background.w;
+    float clicks=(sqrt(.019881+.084*clamp(t,0.,2.472))-.141)/.042;
+    float brake=max(0.,clicks-7.);
+    float travel=.35*(clicks-.5*brake*brake);
+    bool shade=kind==1043&&uv.y>1.5;
+    if(kind==1043||kind==1044){
+      float d=travel*background.z;
+      P.x+=d;
+      if(kind==1044){
+        float a=d/.113;
+        mat2 wheel=mat2(cos(a),-sin(a),sin(a),cos(a));
+        P.xz+=wheel*uv-uv;
+        N.xz=wheel*N.xz;
+      }else if(shade)uv.y-=2.;
+    }else if(kind==1045){
+      // One side hesitates. The slats vanish inside the head box.
+      float w=clamp(.5+(P.x-background.x)*.279,0.,1.);
+      float delay=.199+.194*w;
+      float lift=1.316*smoothstep(delay,3.04,t);
+      float catchUp=mix(smoothstep(3.27,4.24,t),smoothstep(4.13,5.63,t),w);
+      lift+=.901*catchUp;
+      float settle=max(0.,t-5.63);
+      lift+=.046*exp(-4.1*settle)*sin(22.*settle);
+      P.z=min(2.671,P.z+lift);
+    }else{
+      // The stillage hangs from a travelling hook. Leave a little swing
+      // when the weight comes onto the ratchet.
+      float lift=travel*.411;
+      float free=max(0.,t-2.016);
+      float swing=.037*sin(max(0.,t)*4.38)*exp(-1.78*free);
+      P.z=min(2.948,P.z+lift);
+      P.x+=swing*(1.-smoothstep(2.331,2.941,P.z));
+    }
+    kind=shade?15:623;
+    if(!shade)uv=vec2(.5);
+  }`
+
+return {auctionVS}})();
 const {cinemaVS,cinemaFS,portableFS}=(()=>{
 // Keep timing tied to the same 72 Hz encounter clock as footsteps.
 // Per-vertex hinge distance is continuous. The two integer parts are
@@ -125589,6 +127229,9 @@ void main(){
   ${drumVS}
   ${slingVS}
 #endif
+#ifdef NTW_OVERFLOW
+  ${auctionVS}
+#endif
 #ifdef NTW_STATION
   ${stationVS}
 #endif
@@ -129005,11 +130648,15 @@ function structure(r){
 }
 function overflowMix(r,f){
   const c=r.custom,{height,half,rt,load}=structure(r)
-  const lane=Math.abs(f.y-12*Math.round(f.y/12))
+  const lane=c.auction?beam(f.y):Math.abs(f.y-12*Math.round(f.y/12))
   const inside=span(f.y,c.south,c.north,1.63)
   const axial=inside*(1-ease(lane,half*.62,half+.81))
   const truss=1-ease(beam(f.x-c.cx),.082,.681)
-  const roof=2.76+inside*(height-2.76-.392*truss)
+  let roof=2.76+inside*(height-2.76-.392*truss)
+  if(c.auction)for(const deck of [c.auction.bridges,c.auction.covers])for(const b of deck){
+    const du=Math.abs((f.x-c.cx)*c.sign-b.u)-b.w/2,dv=Math.abs(f.y-b.y)-b.d/2
+    roof-=Math.max(0,roof-b.z)*(1-ease(Math.max(du,dv),-.214,.714))
+  }
   return {space:.27+inside*(.425-.131*load)+.081*axial,
     tail:.047+inside*(.113+.097*unit((rt-2.1)/3.1))+.047*axial,
     bright:.32+inside*(.614-.277*load),inside,axial,roof,rt}
@@ -129018,6 +130665,17 @@ function overflowPanels(r,f,add){
   const c=r.custom,{half,metal}=structure(r)
   if(f.y<c.south||f.y>c.north||f.z>3.74)return
   const u=(f.x-c.cx)*c.sign,lane=12*Math.round(f.y/12)
+  if(c.auction){
+    // Leave the cleared crossings open. A bank of seats absorbs more
+    // of a reflection than the steel shutter next to it.
+    for(const o of c.walkBlocks){
+      if(o.x>f.x+4||o.X<f.x-4||o.y>f.y+4||o.Y<f.y-4)continue
+      const tone=o.metal?.778:.196+metal*.411
+      if(o.y>f.y||o.Y<f.y)add(o.x,f.y<o.y?o.y:o.Y,o.X-o.x,0,tone)
+      if(o.x>f.x||o.X<f.x)add(f.x<o.x?o.x:o.X,o.y,0,o.Y-o.y,tone)
+    }
+    return
+  }
   // A break in the stock at the two cross passages. In the rest
   // of a bay soft surfaces are a little deeper than the upright.
   if(lane>=c.firstAisle&&lane<=c.secondAisle&&Math.abs(f.y-lane)<4.03){
@@ -129110,24 +130768,25 @@ function overflowCues(r){
     queue.push(cue)
     return cue
   }
-  const point=q=>({x:q.atX,y:q.atY,z:q.z})
+  const point=q=>q&&({x:q.atX,y:q.atY,z:q.z})
   const first=stop('contents'),last=stop('clearance'),call=stop('lotNumber')
   const box=point(first),repeat=point(last)
-  const d=c.sign
+  const d=c.sign*(first?.dir??1)
   // A little flex at the unsupported corner, then the weight catches
   // a divan rail. Reuse these exact sounds at the return aisle.
   for(const [name,at,span,level,salt] of [['rub',.83,1.28,.83,7313],['railSeat',2.15,1.14,1.19,13789]]){
-    const original=source(name,at,span,level,box,key^salt)
-    source(name,192+at,span,level*.83,repeat,key^salt,{original})
+    const original=first&&source(name,at,span,level,box,key^salt)
+    if(last)source(name,192+at,span,level*.83,repeat,key^salt,{original})
   }
   // Successive wheels and hangers respond farther down the aisle.
   // Time of flight is in addition to the delay in each mechanism.
-  for(const [i,[distance,at]] of [[6,2.578],[12,2.982],[24,3.174],[42,3.65],[60,3.833],[84,4.32]].entries()){
+  if(first)for(const [i,[distance,at]] of [[6,2.578],[12,2.982],[24,3.174],[42,3.65],[60,3.833],[84,4.32]].entries()){
     const x=box.x+d*distance,side=i%3===0?1:-1
     const p={x,y:c.firstAisle+side*(structure(r).half+.113),z:i%2===0?.266:1.425}
     const path=Math.hypot(x-first.x,p.y-first.y,p.z-1.53)
     source(i%2===0?'caster':'looseChain',at+path/343,.827,.86+.158*i,p,key^Math.imul(i+1,97317))
   }
+  if(!call)return queue.sort((a,b)=>a.at-b.at)
   const pa=c.pa||{x:c.cx+d*(c.turn+60),y:c.firstAisle,z:structure(r).height-1.18}
   const dt=Math.hypot(pa.x-call.x,pa.y-call.y,pa.z-1.53)/343
   const start=96+.46+dt
