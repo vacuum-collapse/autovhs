@@ -25,11 +25,23 @@ Taking the longer [hotel route](https://vacuum-collapse.github.io/autovhs/?start
 
 ## Other takes
 
+Seed 2592 still opens at the original Gate 88. Other journeys can begin underground beside the luggage lockers, beside the reclaim belt or between seat banks. The distance between the gates varies. On some crossings the rubber collars meet a wider glazed bay with a payphone. In the second pier a passage behind the ticket windows can send the operator back toward the bridge before the final turn.
+
+| Entrance | What to watch for |
+|---|---|
+| [Air freight, 00:01.05](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=3&panic=0&zoom=1&at=1.05&paused) | A case emerges from the machine as the operator turns away. The idler slows and the amber lamp goes out. |
+| [On the wall, 00:36](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=3&panic=0&zoom=1&at=36&paused) | The next gate stands on its side above the second lounge. |
+| [Exchange, 00:42.7](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=33&panic=0&zoom=1&at=42.7&paused) | The grilles on two adjacent windows are trading places. The chain stalls, then starts again. Follow the passage around the back to the staff lift. |
+| [Above the seats, 00:01.9](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=25&panic=0&zoom=1&tilt=12&at=1.9&paused) | Look up between the hanging lights for another Gate 44, upside down. |
+| [City line, 00:28.76](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=53&panic=0&zoom=1&at=28.76&paused) | A busy tone from the payphone on the far side of the bridge. The indicator above its hood pulses in time. |
+
+The belt, shutters and unanswered phone share the weather slot with the distant storm. Any can be heard out of sight. Some crossings stay quiet. Set both weirdness and decoherence to zero for conventional upper galleries, or add `layout=original` to recover the earlier layout.
+
 | Entrance | Finish | Details |
 |---|---|---|
 | [Seed 2592](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=2592) | Gate 88, English and French | Anodised silver, cream terrazzo, green vinyl and a dark blue sign panel. |
-| [Seed 4](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=4&reflections=1) | Gate 99, English and Italian | A walnut refit, polished clay tiles and russet seats on tubular chrome runners. An older wall telephone hangs near the monitor. |
-| [Seed 7](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=7) | Gate 55, English and German | A right turn, a broadloom carpet with a small woven repeat, fluted wall panels, gold lettering and alternating rows of bent plywood seats. |
+| [Seed 4](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=4&layout=original&reflections=1) | Gate 99, English and Italian | A walnut refit, polished clay tiles and russet seats on tubular chrome runners. An older wall telephone hangs near the monitor. |
+| [Seed 7](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=7&layout=original) | Gate 55, English and German | A right turn, a broadloom carpet with a small woven repeat, fluted wall panels, gold lettering and alternating rows of bent plywood seats. |
 | [A quiet lounge](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=2592&density=0&clutter=0&cleanliness=1&wear=0&age=.08&material=paint) | Mostly clear | The far bank on each side still marks the aisle. Look for the lone case. |
 | [Late shift](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=2592&material=wood&density=1&clutter=1&disorder=.91&complexity=1&weirdness=.93&wear=.91&age=.87&cleanliness=.22) | Full fit-out | Loaded trolleys, loose timetables, chrome runners, an old poster stand and a shuttered reservations counter. Check the height of the second shutter. |
 
@@ -39,7 +51,7 @@ The material control selects a coordinated refit for both piers. `tile` selects 
 
 ## Construction and playback
 
-* The two lounges are 28.8 metres apart with the same booking furniture, turn, seat pattern and case. A continuous 13.67 metre bridge crosses between them. The apron floor is 4.71 metres below that deck. Walking and seeking use the same path. No replacement scene is loaded for the duplicate.
+* The two lounges are 28.8 metres apart with the same booking furniture, seat pattern and case. A continuous 13.67 metre bridge crosses between them. The apron floor is 4.71 metres below that deck. Walking and seeking use the same path. No replacement scene is loaded for the duplicate.
 * The board uses 240 individual cells and a shared cut-letter atlas. On the first Amsterdam row, four time digits and eight status cells rotate through a timed sequence. The opposite row never moves. Clock hands, printed times and the hidden mechanism all use existing game time.
 * The hand luggage is fitted onto a low slatted rack and a separate wire basket. Each seat has a formed cushion with a seeded depression. Magazines follow its pitch. The main hard case has a raised rib pattern, opposing pressed shells, a centre gasket, two latches, brass hardware, a pull handle and a small tag attached by a cord.
 * The counter has a projecting shelf, separated work surface, numbered stations, ticket tray, microphone and two clerks’ terminals. From the public side the vents and leads are visible. A separate public kiosk has a green CRT, numbered keys and the same list of departures. The poster frames, magazine covers, ticket-counter and case decals all use original printed art on one local sheet.
@@ -65,5 +77,7 @@ These photographs were consulted for proportions, materials, construction and pl
 * [A boarding bridge at MacArthur Airport in 2008](https://commons.wikimedia.org/wiki/File:Southwest_Jetway_at_MacArthur_Airport.jpg) shows separate handrail runs, advertisement frames, deep ceiling reflections and ribbed floor covering. [Birmingham gate 55 in 2022](https://commons.wikimedia.org/wiki/File:Gate_55_at_Birmingham_Airport_-_geograph.org.uk_-_7134538.jpg) and [Beijing Terminal 1 in 2012](https://commons.wikimedia.org/wiki/File:Beijing_Capital_International_Airport_T1_Departure_hall_201209151459.JPG) informed the sign case, seat backs and transverse bands in the floor.
 
 ## Verification
+
+Run `node check-pier-route.mjs` for the hidden predecessor behind other starts, both lines through the new plans, bridge acoustics, moving machinery and a run to the sliding doors. The tests include changes of gaze and the route around the exchange.
 
 Run `node check-terminal.mjs` for material selection, packed glyph data, glass and label passes, aircraft placement, printed-sheet registration, furniture ranges and reproducible layouts. Run `node check-gates.mjs` for the moving aperture, sightlines and walking clearances. Run `node check-wings.mjs 2592 2578` for continuous playback from the hotel through the atrium and departure lounge. Run `node check-cues.mjs 28 gates 2592` to compare a direct seek into the bridge with the same moment reached by walking.

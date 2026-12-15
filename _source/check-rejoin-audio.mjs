@@ -22,7 +22,10 @@ function join(start,seed,tests,sequence='full'){
     const age=()=>last.background?f.t-last.t:f.aside?.age??(kind==='release'?f.screenTime:f.encounter-base)
     while(age()<gap)f=b.step(false)
     c.trace=[]
-    f=b.step()
+    // Join on this exact frame. Advancing the walk here can land on a
+    // new heel strike, mixing a genuine step into the rejoined contacts.
+    a.active(true)
+    a.modulate(f,b.rooms)
     const elapsed=age()
     if(f.aside?.unseen===kind){
       assert(!f.action)
@@ -59,6 +62,7 @@ function join(start,seed,tests,sequence='full'){
     c.trace=[]
     a.modulate(f,b.rooms)
     assert(!c.trace.some(d=>d.source.ended&&!d.source.buffer))
+    a.active(false)
     holds++
   }
 }

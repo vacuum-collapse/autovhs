@@ -17,7 +17,7 @@ import {classTimes} from './dist/class-story.js'
 
 const full='density=1&wear=1&cleanliness=0&age=1&complexity=1&clutter=1&rubble=1&drift=1&disorder=1&weirdness=1'
 const clear='density=0&wear=0&cleanliness=1&age=0&complexity=0&clutter=0&rubble=0&drift=0&disorder=0&weirdness=0'
-const cases=[[1],[5],[8],[12],[0],[15],[9],[2592],[25],[41,full],[223,clear],[593,full+'&lighting=0&material=tile&hue=red&colour=1&zoom=0'],[1279,full+'&lighting=1&material=wood&hue=blue&colour=.91&zoom=1']]
+const cases=[[1],[5],[8],[12],[0],[15],[9],[2592],[25],[5,'layout=original'],[16],[35],[40],[41,full],[223,clear],[593,full+'&lighting=0&material=tile&hue=red&colour=1&zoom=0'],[1279,full+'&lighting=1&material=wood&hue=blue&colour=.91&zoom=1']]
 const wanted=process.argv.slice(2).map(Number)
 const runs=wanted.length?wanted.map(n=>cases.find(([x])=>x===n)||[n]):cases
 const details={walks:0,frames:0,sights:0,probes:0,markCount:0,chairs:0,maxMesh:0,maxTriangles:0,maxLoose:0,totalLoose:0,transoms:0,windows:0}
@@ -53,10 +53,11 @@ function verifyMesh(room,fast){
   for(let k=0;k<i.length;k+=3){
     const a=12*i[k],b=12*i[k+1],d=12*i[k+2]
     const m=v[a+6]
-    if(m>=640&&m<=659)assert.ok(v[b+6]===m&&v[d+6]===m,'mixed face '+[k,m,v[b+6],v[d+6]])
+    if(m>=640&&m<=659||m===1014)assert.ok(v[b+6]===m&&v[d+6]===m,'mixed face '+[k,m,v[b+6],v[d+6]])
   }
-  const pieces=new Uint32Array(660)
+  const pieces=new Uint32Array(1024)
   for(let k=6;k<v.length;k+=12)pieces[v[k]]++
+  assert.equal(pieces[1014]>0,c.blocks.some(b=>b.court?.exhibit==='pendulum'))
   assert.ok(pieces[649]===4*(c.visit.length+c.blocks.filter(b=>b.booth).length))
   assert.ok(pieces[600]>=4*c.visit.length)
   assert.ok(pieces[640]+pieces[641]+pieces[642]>2000&&pieces[643]>4000)
@@ -159,4 +160,3 @@ if(!wanted.length){
   assert.ok(details.windows>0&&details.transoms>0&&details.totalLoose>0)
 }
 console.log(details)
-

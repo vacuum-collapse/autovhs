@@ -26,7 +26,7 @@ The sound often arrives first. Drag to follow it, or let the operator walk past.
 | `?start=school&seed=12&panic=0&zoom=1&at=22.94` | Listen for a winch beyond the doors. The divider on the far court is already coming down. One end catches, then lets go. |
 | `?start=columns&seed=15&panic=0&zoom=1&at=2.77` | A sheet of printer paper moves in two gusts. Follow the second one towards the empty seats. |
 | `?start=atrium&seed=4&panic=0&zoom=1&at=11.38` | Offices across the well light up in groups. Keep looking through the left panes as the bridge turns. One window stays on. |
-| `?start=bowling&seed=0&panic=0&zoom=1&at=12.37` | Between the ball returns, a lane oiler is heading back. Its motor cuts out at the foul line. |
+| `?start=bowling&seed=0&panic=0&zoom=1&at=13.08` | Between the ball returns, a lane oiler is heading back. Its motor cuts out at the foul line. |
 | `?start=pool&seed=10&panic=0&zoom=1&at=18.42` | A wake comes towards you in the second pool. Listen for it reaching the tiles behind you. In seed 13 it travels the other way, starting around 23 seconds. |
 | `?start=gates&seed=6&panic=0&zoom=1&at=22.28` | The frames of the jetway windows cast shadows across the carpet. Watch the sky behind the control tower. The last thunder arrives as the operator walks away. |
 
@@ -39,7 +39,8 @@ The sound often arrives first. Drag to follow it, or let the operator walk past.
 | `?start=school&seed=3&panic=0` | At 13 seconds a whistle sounds. A pair of shoes answers from across the court. |
 | `?start=school&seed=4&panic=0` | The ball starts rolling at 33 seconds. The camera catches up partway across the court. Listen for the bell again after the operator passes the seats. |
 | `?start=school&seed=5&panic=0` | The bell rings at 23 seconds. The court stays still. |
-| `?start=bowling&seed=1&panic=0&zoom=1` | At 5 seconds listen for the return. The pinsetter cycles at 16 seconds. At 32 seconds the monitor starts filling in the last frame. |
+| `?start=bowling&seed=1&panic=0&zoom=1` | Listen for the return at 4 seconds. In the second room the lanes face the other way. The pinsetter cycles at 35 seconds and the monitor starts filling in the last frame at 45 seconds. |
+| `?start=bowling&seed=7&panic=0&zoom=1&at=5.46` | Look along the boards. A ball comes out of the pin deck towards you. [More bowling alleys](bowling.md) |
 | `?start=glasshouse&seed=2&panic=0&zoom=1` | The irrigation line opens at 8 seconds. At 20 seconds a lily opens on the pond. The roof ventilator starts at 37 seconds. |
 | `?start=pool&seed=31&panic=0&drift=1&zoom=1&sequence=full` | At 36 seconds the tag surfaces in the long lane. Find it again from below at 71 seconds. |
 | `?start=pool&seed=18&panic=0&drift=1` | Around 19 seconds a locker tag comes up to the submerged window. It taps against the glass, turns in the water and drifts away. |

@@ -1,6 +1,21 @@
 // The steel and mosaic use dimensions in metres. Only the rubbers and
 // shallow ribbing are filtered away before reaching a single pixel.
 export const mallVS=`
+  if(kind==1018){
+    float age=max(0.,background.w);
+    if(uv.y<0.){
+      float pull=1.-pow(1.-clamp((age+.37)/2.386,0.,1.),1.52);
+      P.z=min(2.096,P.z+1.173*(1.-pull));
+    }else{
+      float t=clamp(age/5.617,0.,1.);
+      float loose=1.-smoothstep(0.,1.44,point.z);
+      P.x+=.204*sin(2.766*age)*t+.121*loose*sin(3.837*age);
+      P.y+=.148*sin(3.114*age)*t+.09*loose*sin(4.041*age);
+      P.z+=uv.y*(1.-pow(1.-t,1.443))+.071*t*sin(3.37*age);
+      L*=1.+.37*t;
+    }
+    kind=int(uv.x+.5);uv=vec2(.5);
+  }
   if(kind==332){
     float index=floor(uv.y/3.+.5);
     vec2 h=uv-vec2(0.,3.*index);

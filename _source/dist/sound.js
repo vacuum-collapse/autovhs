@@ -2,6 +2,7 @@ import {marketRain,marketFoley,marketStep} from './promenade-audio.js'
 import {vesselSound,locationMix} from './location-audio.js'
 import {crossingAt} from './on-location.js'
 import {oilerPosition} from './background.js'
+import {returningBall} from './bowling-motion.js'
 import {sheetPosition} from './loose-sheet.js'
 import {makeFootsteps} from './footsteps.js'
 import {roomResponse,roomDecay} from './reverb.js'
@@ -612,6 +613,11 @@ export function makeAudio(seed){
       if(s.kind==='cabinBells')s.y=22.886+2.235*clamp(Math.floor((t-s.start-.284)/.604),0,4)
       if(s.kind==='weatherMap')s.y=18.133+s.sign*2.39*clamp(Math.floor((t-s.start-.5)/1.583)-1,-1,1)
       if(s.kind==='laneOiler')s.x=oilerPosition(s.sign,t-s.start)
+      if(s.kind==='returnRoll'){
+        s.origin??=[s.x,s.y]
+        const d=returningBall(t-s.start)
+        s.x=s.origin[0]-d*s.dx;s.y=s.origin[1]-d*s.dy
+      }
       if(s.kind==='printout')[s.x,s.y]=sheetPosition(s.site,t-s.start)
       if(s.kind==='washBack')s.y=s.from+s.travel*clamp((t-s.start-.32)/4.92,0,1)
       if(s.kind==='wetSteps'){
@@ -624,7 +630,10 @@ export function makeAudio(seed){
         const age=t-s.start
         if(s.kind==='houseBall'){
           const u=clamp((age-.73)/1.26,0,1)
-          s.x=s.sign*(-3.612-.794*u*(1.22-.22*u))
+          const d=.794*u*(1.22-.22*u)
+          const ball=scene.find(r=>r.id===s.id)?.custom?.rolling
+          s.x=ball?ball.x-ball.dx*d:s.sign*(-3.612-d)
+          if(ball)s.y=ball.y-ball.dy*d
         }else s.y=8.49+6*clamp((age-.43)/2.69,0,1)
       }
       if(s.kind==='gym'&&s.id===frame.id){

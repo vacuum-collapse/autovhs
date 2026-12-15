@@ -6,6 +6,30 @@ const milk=[1.028,.989,.861],ink=[.025,.027,.025],green=[.121,.619,.364]
 // Co-ordinates on the doors and labels remain at the closed position.
 // The frame, panes and printed lettering all travel the same distance.
 export const stationVS=`
+  if(kind==1010&&uv.y>1.5){
+    // The number over the left window is still lit when the other
+    // blind closes. Both counterweights travel on the same chain.
+    float age=background.w;
+    kind=int(uv.x+.1);
+    if(uv.y<3.5){
+      float run=.61*smoothstep(.13,2.39,age)+.39*smoothstep(3.42,4.76,age);
+      P.z=min(2.159,P.z+1.196*(uv.y<2.5?run:1.-run));
+    }else{
+      float t=mod(max(0.,age),.62);
+      L*=.031+.969*smoothstep(0.,.037,t)*(1.-smoothstep(.254,.302,t))*(1.-step(2.45,age));
+    }
+  }else if(kind==1010||kind==1011){
+    // Each of the eight slats passes the idler at .141 i + .021 i².
+    // Keep the strap, paper tag and contact travelling with the case.
+    float t=max(0.,background.w);
+    float link=clamp((sqrt(.019881+.084*t)-.141)/.042,0.,7.);
+    kind=kind==1011?129:int(uv.x+.1);
+    if(kind==21)L*=.039+.961*smoothstep(0.,.12,t)*(1.-smoothstep(2.24,2.38,t));
+    else{
+      P.x+=.29*link;
+      P.z+=.0041*(1.-cos(6.2831853*link));
+    }
+  }
   if(kind==1000||kind==1001){
     // Roll the slats up inside the pelmet, including a brief stop
     // when the chain jumps on the sprocket. The opening stays put.

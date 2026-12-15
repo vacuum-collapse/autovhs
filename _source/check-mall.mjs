@@ -29,7 +29,8 @@ function setup(seed,controls,mesh){
   const hall=(mesh?build:plan)(spec)
   const after=plan({seed,id:first+1,choose:next(first+1),part:next.part(first+1),entry:hall.exit,last:hall.kind,controls})
   assert.equal(hall.kind,'mall')
-  assert.equal(after.kind,'showroom')
+  assert.equal(after.kind,hall.profile.original?'showroom':next(first+1))
+  assert.equal(after.entry,hall.exit)
   const c=hall.custom
   assert.deepEqual(c,plan(spec).custom,'same seed must reproduce hall and stops')
   assert.deepEqual(c.stops.map(q=>q.type),['passport','precinct','develop'])
@@ -221,4 +222,3 @@ for(const seed of seeds){
 }
 console.log({seeds,routes,meshes,frames,probes,peak,headroom,directions:[...directions],risers:[...risers],
   lengthRange:[min(...lengths),max(...lengths)],stores:[...stores],clocks})
-

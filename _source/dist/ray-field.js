@@ -1,20 +1,22 @@
 import {officeDyes} from './dyes.js'
+import {materialCapacity} from './palette.js'
 // Static visibility, in metres in the worker's room coordinates. The grid
 // accelerates ray/triangle tests. It never substitutes a filled cell for a
 // surface, so a ray can pass between two chair legs in the same cell.
 // Do not freeze doors, curtains, carriers or trolley motion in a bake.
 // Transmissive panes, lamp faces and packed shader controls also stay out.
-const exclude=new Uint8Array(1024)
+const exclude=new Uint8Array(materialCapacity)
 for(const m of [
   // Floating tag, moving racks, ball, scoring displays, glass, water, petals,
   // spray, louvers, fan and the animated basketball net.
-  989,990,991,
+  590,591,593,989,990,991,1014,
   992,995,996,997,998,999,
   980,981,982,983,984,985,986,987,
   933,934,935,936,937,938,939,940,941,942,943,944,945,946,947,948,949,
   953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,977,978,979,
   796,797,798,799,901,902,903,905,906,907,910,912,914,915,916,917,920,921,922,923,924,925,926,
-  1000,1001,
+  1000,1001,1018,
+  1010,1011,
   81,839,844,848,849,850,851,854,
   648,649,650,652,653,654,655,658,659,
   748,

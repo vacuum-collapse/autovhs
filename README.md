@@ -8,6 +8,11 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 ## After hours
 
+- [The physics court](https://vacuum-collapse.github.io/autovhs/?start=classrooms&seed=16&density=1&clutter=1&panic=0&at=22) · [A different entrance](https://vacuum-collapse.github.io/autovhs/?start=classrooms&seed=5&density=1&clutter=1&panic=0). Walk under the landings and past a brass pendulum.
+- [The return lane](https://vacuum-collapse.github.io/autovhs/?start=bowling&seed=7&panic=0&zoom=1&at=4). Follow the ball back from the pin deck.
+- [After closing](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=3&panic=0&zoom=1&at=4). Keep an eye on the balloons above the court.
+- [Baggage claim](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=3&panic=0&zoom=1) · [An upstairs gate](https://vacuum-collapse.github.io/autovhs/?start=gates&seed=53&panic=0&zoom=1&at=3.7&tilt=16&paused). Look up at the waiting room.
+
 - [District finals](https://vacuum-collapse.github.io/autovhs/?start=school&seed=69&panic=0&zoom=1) · [Under the basket](https://vacuum-collapse.github.io/autovhs/?start=school&seed=19&panic=0&zoom=1). Try both entrances. Or [come in through the stands](https://vacuum-collapse.github.io/autovhs/?start=school&seed=40&panic=0&drift=1&zoom=1) and walk through the gap in the wall.
 - [Off the court](https://vacuum-collapse.github.io/autovhs/?start=school&seed=44&panic=0&drift=1&zoom=1&at=20). Follow the white line to the sideways basket.
 - [Five swimming pools](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=56&panic=0) · [The return motor](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=104&panic=0). Watch the line of floats near the end wall.
@@ -16,6 +21,8 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 - [The station clock](https://vacuum-collapse.github.io/autovhs/?start=arches&seed=7&panic=0&zoom=1&at=10). Follow the minute hand through the arch.
 
 ## The other households
+
+- [An upstairs shower](https://vacuum-collapse.github.io/autovhs/?start=bathroom&seed=25&panic=0&at=15.8). Watch where the water goes.
 
 - [A kitchen for one](https://vacuum-collapse.github.io/autovhs/?start=house&seed=91&sequence=full&panic=0&at=24) · [Eight tables](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2&sequence=full&panic=0&at=18). Follow the side passage to the pantry, or count the places set for dinner.
 - [The serving hatch](https://vacuum-collapse.github.io/autovhs/?start=house&seed=207&sequence=full&panic=0&at=15). Look for the cup on the underside of the worktop.

@@ -42,6 +42,13 @@ export function footSurface(room,f){
   if(kind==='ferry')return f&&f.y>=20.8&&f.y<48.43?'carpet':'resin'
   if(kind==='studio')return f&&f.y>=26.03&&f.y<=35.23?'linoleum':'concrete'
   if(kind==='glasshouse')return 'tile'
+  if(kind==='bowling'&&c.club){
+    if(f)for(const b of c.club.banks){
+      const x=f.x*c.sign-b.x,y=f.y-b.y,u=b.dx*x+b.dy*y
+      if(u>=-5.46&&u<=19.844&&Math.abs(b.dx*y-b.dy*x)<=b.w)return 'oak'
+    }
+    return 'carpet'
+  }
   if(kind==='bowling')return f&&f.x*c.sign> -5.46?'oak':'carpet'
   if(kind==='survey')return p?.material==='wood'?'oak':p?.material==='tile'?'tile':'carpet'
   if(c||!room.id||kind==='below')return
@@ -77,7 +84,8 @@ function survey(r){
     air(8.13*c.sign,23.41,3.26,.834,314,.59)
     air(3.1*c.sign,54.86,1.28,.742,289,.94)
   }else if(kind==='bowling'&&c){
-    for(let i=0;i<7;i+=2)air(18.61*c.sign,8.1+3.3*i,.91,.86,153,.81)
+    if(c.club)for(const [x,y] of c.club.vents)air(x,y,.91,.86,153,.81)
+    else for(let i=0;i<7;i+=2)air(18.61*c.sign,8.1+3.3*i,.91,.86,153,.81)
   }else if(kind==='glasshouse'&&c){
     // Fine, diffuse rain on the panes, with a much closer filter pump.
     for(let y=7.5;y<36;y+=6)for(const dir of [-1,1])air(dir*5.96,y,5.63,1.04,1690,.013,1.57)

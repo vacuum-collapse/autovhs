@@ -22,8 +22,8 @@ function lesson(seed){
 const seeds=process.argv.slice(2).map(Number)
 if(!seeds.length)seeds.push(2592,12,0,15)
 for(const seed of seeds)if(!Number.isFinite(seed))throw new Error('Expected numerical seeds')
-const colors={closed:'#e3e1da',wash:'#badce4',music:'#cfe0d3',lesson:'#f6dbac',cook:'#edc3af',assembly:'#cdcce1',high:'#efd4cd'}
-const title={cook:'Cookery',lesson:'Class',high:'Drawing',wash:'Wash',assembly:'Assembly',music:'Music'}
+const colors={court:'#c2d7d0',closed:'#e3e1da',wash:'#badce4',music:'#cfe0d3',lesson:'#f6dbac',cook:'#edc3af',assembly:'#cdcce1',high:'#efd4cd'}
+const title={court:'Court',cook:'Cookery',lesson:'Class',high:'Drawing',wash:'Wash',assembly:'Assembly',music:'Music'}
 const cue={classNumber:'Number',classChalk:'Chalk',classCopy:'Answer',classTurn:'Chair',classKey:'Piano',classWater:'Drip',classClock:'Clock',classStage:'Curtain',classAbacus:'Bead'}
 const cols=Math.min(2,seeds.length),w=620*cols,h=678*Math.ceil(seeds.length/cols)
 let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="DejaVu Sans,sans-serif"><rect width="100%" height="100%" fill="#f3f1e9"/>`
@@ -43,13 +43,21 @@ for(let i=0;i<seeds.length;i++){
   }
   tag(`<g transform="translate(${620*(i%cols)},${678*Math.floor(i/cols)})">`)
   tag('<rect x="7" y="7" width="606" height="664" fill="#fcfbf7" stroke="#d7d4ca"/>')
-  text(28,37,'Teaching block   /   '+seed,20,'start','#263d39',700)
+  text(28,37,(c.campus?'School '+c.campus.mode:'Teaching block')+'   /   '+seed,20,'start','#263d39',700)
   text(591,36,room.length.toFixed(1)+' m walk',15,'end')
   text(28,60,c.visit.map(id=>title[c.blocks[id].use]).join('   →   '),14,'start','#53655e')
   text(591,60,c.loops.length?'Return loop':'',13,'end','#9b4a32')
   rect(-W,0,W,H,'#fff')
   for(const b of c.blocks){
     rect(b.x,b.y,b.X,b.Y,colors[b.use])
+    if(b.court){
+      const {radius,L,centre,pivot,exhibit}=b.court
+      const a=localPoint(b.court,-radius,0),d=localPoint(b.court,radius,L)
+      rect(Math.min(a.x,d.x),Math.min(a.y,d.y),Math.max(a.x,d.x),Math.max(a.y,d.y),'#f9f1d7')
+      const p=localPoint(b.court,centre,pivot)
+      dot(p.x,p.y,3.4,'#1d6557')
+      if(Math.abs(centre)>3.2)text(X(p.x),Y(p.y)-8,exhibit,10)
+    }
     if(!b.origin)continue
     for(const q of b.furniture){
       const a=q.area
@@ -73,7 +81,7 @@ for(let i=0;i<seeds.length;i++){
     if(b.sink)bar(b.sink,.614,'#3986a0',4)
     if(b.use==='assembly')bar({...b.origin,...localPoint(b.origin,0,.487)},Math.min(9.27,b.w-1.837),'#7a4645',7)
   }
-  for(const p of room.walls)if(!p.z){
+  for(const p of room.walls)if(p.z<=0){
     if(p.X-p.x>3&&p.Y-p.y>3)rect(p.x,p.y,p.X,p.Y,colors.closed,'#3b4544',2)
     else rect(p.x,p.y,p.X,p.Y,'#434d47')
   }
@@ -134,4 +142,3 @@ for(let i=0;i<seeds.length;i++){
   tag('</g>')
 }
 writeFileSync(process.env.FILE||'class-floor.svg',svg+'</svg>')
-

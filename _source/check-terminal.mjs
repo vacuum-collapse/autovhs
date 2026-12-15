@@ -44,13 +44,16 @@ function inspect(seed,controls={},entry=null,id=12){
       assert.ok(y<19&&v[j+11]>.41&&v[j+11]<1.44,stage+' moving vane outside the first pier')
       if(u===0&&w===0)flips.push([v[j+9],v[j+10]])
     }
-    if(m===93)assert.ok(y>=19.329&&y<=33.001&&Math.abs(x-B)<1.612,stage+' bridge deck')
+    const sleeve=(x-B)*dir<0&&y>=23.489&&y<=29.691?deck.journey?.sleeve||0:0
+    if(m===93)assert.ok(y>=19.329&&y<=33.001&&Math.abs(x-B)<1.612+sleeve,stage+' bridge deck')
     if(m===506||m===507){
       const sign=m===506?-1:1
       assert.ok((x-B)*sign>0&&y<18.708&&z>1.3,stage+' displaced door label')
     }
     if(m===505){
-      assert.ok(Math.abs(Math.abs(x-B)-1.641)<1e-4&&z>.99&&z<2.32)
+      assert.ok(Math.abs(Math.abs(x-B)-1.641-sleeve)<1e-4&&z>.99&&z<2.32)
+      const extra=y>23.49&&y<29.69?deck.journey?.sleeve||0:0
+      assert.ok(Math.abs(v[j+10]-extra)<1e-5&&v[j+11]===Number(!!deck.background))
       checkWing.add(Math.sign(x-B))
     }
     if(m===501||m===502){

@@ -13,6 +13,8 @@ const cuts=new Set(),words=new Set(),paragraphs=new Set(),actions=new Set()
 const numbers=[0,0,0],stats={loops:0,cross:0,backtrack:0,desks:0,inverted:0,chairs:0,min:Infinity,max:0,glances:0,passes:0,booths:0,lessonAnswers:0,windows:0,stock:0}
 const disjoint=(a,b)=>a.x>=b.X||a.X<=b.x||a.y>=b.Y||a.Y<=b.y
 const blocked=(walls,p)=>walls.some(w=>w.x<p.x&&w.X>p.x&&w.y<p.y&&w.Y>p.y&&w.z<p.z&&w.Z>p.z)
+const wings=new Set(),visits=new Set(),seating=new Set(),yardTypes=new Set(),openings=new Set()
+let over=0,aside=0,street=0,ordinary=0,ambient=0
 let hits=0,stops=0,chambers=0,tightest=Infinity,count=0
 for(let test=0;test<n;test++){
   const seed=Math.floor(r()*4294967296),id=test%2?13:Math.floor(13+r()*139)
@@ -39,6 +41,45 @@ for(let test=0;test<n;test++){
     assert.deepEqual(neutral.desk,recoloured.desk)
     for(const k of ['wall','band','door','trim'])assert.notDeepEqual(neutral[k],recoloured[k])
   }
+  if(c.campus){
+    const {mode,fronts}=c.campus
+    wings.add(mode)
+    assert(c.intro>.45&&c.intro<c.stops[0].s-2)
+    openings.add(Math.round(c.intro))
+    for(const id of v)seating.add(b[id].arrangement)
+    assert(a.width>=11&&a.width<=20.1&&a.depth<=52.8)
+    for(const f of fronts){
+      assert(f.w>.896&&Math.abs(f.x)<=a.width&&f.y>0&&f.y<a.depth)
+      assert(Math.hypot(f.nx,f.ny)===1)
+      if(f.type==='lights')street++
+      if(!a.profile.density)assert(f.type==='lights'||f.type==='vent')
+    }
+    if(c.background){
+      const q=c.background
+      assert(q.trigger>0&&q.trigger<a.length&&Number.isFinite(q.x+q.y+q.z))
+      ambient++
+    }
+    for(const k of b)if(k.court){
+      const q=k.court
+      assert(k.use==='court'&&!v.includes(k.id))
+      assert.equal((k.enter+2)%4,k.leave)
+      assert(q.top>2.3&&q.gap>1.06&&q.radius>q.gap+.21)
+      assert(q.lo<-q.radius-.53&&q.hi>q.radius+.53&&q.L>5.1)
+      const plate={x:q.x+.088*q.nx,y:q.y+.088*q.ny,z:1.66}
+      assert(!blocked(a.walls,plate))
+      assert(blocked(a.walls,{...plate,z:q.top+.013}))
+      const crossing=c.points.slice(1).some(([x,y],i)=>{
+        const [X,Y]=c.points[i]
+        return Math.max(x,X)>k.x+.41&&Math.min(x,X)<k.X-.41&&
+          Math.max(y,Y)>k.y+.41&&Math.min(y,Y)<k.Y-.41
+      })
+      assert.equal(crossing,!k.sideYard)
+      if(k.sideYard)aside++
+      else over++
+      yardTypes.add(q.exhibit)
+      visits.add([mode,k.row,k.col,k.enter].join('/'))
+    }
+  }else ordinary++
   const ex=c.exercise
   const first=schoolPart(ex),answer=schoolPart(ex,true)
   assert.ok(first.length===7&&answer.length===7&&first.at(-1)===9&&answer[0]===9)
@@ -74,7 +115,7 @@ for(let test=0;test<n;test++){
   assert.ok(c.walkMargin>.28&&c.walkMargin<.573)
   assert.equal(v.length,new Set(v).size)
   assert.ok(v.length>=2&&v.length<=4)
-  assert.equal(b.filter(q=>q.use!=='closed').length,v.length)
+  assert.equal(b.filter(q=>q.use!=='closed'&&!q.court).length,v.length)
   numbers[v.length-2]++
   assert.ok(a.exit<=6&&a.exit>=-6)
   assert.deepEqual(points.at(-1).slice(0,2),[a.exit,a.depth])
@@ -160,11 +201,17 @@ for(let test=0;test<n;test++){
 }
 assert.equal(hits,0)
 if(n>=180){
+  assert.equal(wings.size,8)
+  assert.equal(yardTypes.size,5)
+  assert.equal(seating.size,5)
+  assert(over>n*.34&&aside>1&&street>n&&ambient>n*.17&&ordinary>n*.08)
+  assert(openings.size>8&&visits.size>10)
   assert.ok(stats.loops>.12*n&&stats.cross>.21*n&&stats.backtrack>.18*n)
   assert.ok(cuts.size>.96*n&&words.size>38&&paragraphs.size>40)
   assert.equal(actions.size,Object.keys(classTimes).length)
   assert.ok(numbers.every(x=>x>n*.09))
   assert.ok(stats.booths>5&&stats.passes>12&&stats.lessonAnswers>9&&stats.windows>9&&stats.stock>24)
 }
+console.log({over,aside,street,ordinary,ambient,wings:[...wings],seating:[...seating],yardTypes:[...yardTypes]})
 console.log({plans:n,cutPatterns:cuts.size,roomOrders:words.size,eventOrders:paragraphs.size,
   lengths:numbers,actions:actions.size,chambers,stops,count,tightest,...stats})

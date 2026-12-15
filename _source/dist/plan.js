@@ -17,6 +17,7 @@ import {glasshousePlan} from './glasshouse.js'
 import {ferryPlan} from './ferry.js'
 import {studioPlan} from './studio.js'
 import {bowlingPlan} from './bowling.js'
+import {alleyBounds} from './bowling-plan.js'
 import {surveyPlan} from './survey.js'
 import {planBanquet} from './banquet.js'
 import {planSalon} from './salon.js'
@@ -95,6 +96,10 @@ export function at(room,s){
 function rectDist(x,y,b){return Math.hypot(Math.max(b.x-x,x-b.X,0),Math.max(b.y-y,y-b.Y,0))}
 export const classicRooms=['islands','dogleg','reception','archive','switchback','columns','narrow','offices','gallery','blind']
 export const openingRooms=['lobby','shutter','cubicles','witness','below','hotel','assembly','narrow','pool','arcade','stairs','undercroft','concourse']
+// Only these departures already cover a full, standard-width room.
+// A much wider hall may still leave by a two-metre service passage.
+const completeWall=new Set([...classicRooms,...openingRooms.filter(k=>k!=='hotel'),
+  'house','bathroom','school','ramp','forks','glasshouse'])
 export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}){
   let r=random(seed^Math.imul(0x9e3779b9,id+31)),ri=(a,b)=>a+Math.floor(r()*(b-a+1)),side=()=>r()>.5?1:-1
   const types=classicRooms,prologue=openingRooms
@@ -121,7 +126,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const requested=choose||nextWing()
   const kind=requested==='security'?'assembly':requested==='extension'?'cubicles':requested
   const profile=roomProfile(seed,id,requested,part,controls)
-  const hall=kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{ferry:[14,73.2],studio:[18,68.4],glasshouse:[13,42],bowling:[21,36],overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
+  const hall=kind==='bowling'?alleyBounds(profile):kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{ferry:[14,73.2],studio:[18,68.4],glasshouse:[13,42],overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
   const width=hall?.[0]||W
   const bespoke=!!wings[kind]||kind==='below'
   let custom,lease
@@ -324,19 +329,31 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
     const [x,y]=at({...path,depth,entry,exit},s)
     for(let k=walls.length-1;k>=0;k--)if(walls[k].z<1.5&&rectDist(x,y,walls[k])<.56)walls.splice(k,1)
   }
+  let arrival
   if(!hall){
     wall(-W,depth-.22,exit-door/2,depth);wall(exit+door/2,depth-.22,W,depth)
     if(r()<.51)wall(exit-door/2,depth-.22,exit+door/2,depth,2.14+r()*.36,H)
-    if(kind!=='hotel'){
-      wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)
-      // Paris ends at the width of its own landing. Finish the receiving
-      // room across its full width, retaining the exact through opening.
-      if(last==='salon'||last==='enfilade'){
-        const [half,h]=last==='salon'?[1.2,2.25]:[.9935,2.185]
-        wall(-W,0,entry-half,.154);wall(entry+half,0,W,.154)
-        wall(entry-half,0,entry+half,.154,h,H)
-      }
-    }
+    if(kind!=='hotel'){wall(-W-.3,0,-W,depth);wall(W,0,W+.3,depth)}
+  }
+  // Finish the receiving side with the same materials as the rest of
+  // this room. A turn in a narrow vestibule can see across the entire
+  // width behind it, even when the through path is perfectly straight.
+  const home=kind==='house'||kind==='bathroom'
+  const needsReturn=kind==='concourse'?!custom?.journey:
+    !hall&&kind!=='hotel'&&(!completeWall.has(last)||home&&!profile.original)
+  if(last&&needsReturn){
+    const [half,h]=last==='enfilade'?[.9935,2.185]:home&&last!=='salon'?[.917,2.14]:[1.2,2.25]
+    wall(-width,0,entry-half,.154);wall(entry+half,0,width,.154)
+    wall(entry-half,0,entry+half,.154,h,H)
+    arrival=[[.077,[[entry-half,entry+half,h]]]]
+  }
+  // These vestibules are part of the fitted interior. They already
+  // enclose both ends, sometimes behind a sideways run of rooms.
+  if(kind==='salon'||kind==='enfilade'){
+    const [a,b,h]=kind==='salon'?[1.2,1.2,2.25]:[1.075,.9935,2.185]
+    arrival=[[.08,[[entry-a,entry+a,h]]],[depth-.08,[[exit-b,exit+b,h]]]]
+  }else if(kind==='concourse'&&custom?.journey){
+    arrival=[[.096,[[entry-1.2,entry+1.2,2.25]]]]
   }
   // Position a real lead across a straight stretch of walkable carpet.
   // Clip its endpoints to the surrounding architecture.
@@ -413,6 +430,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   if(!bespoke)for(let i=0;i<ri(18,30);i++)fixture(ri(-9,9)*1.2+.6,ri(1,Math.floor(depth/.6)-1)*.6+.3,0,r()<.12?'hole':r()<.38?'dead':'vent')
   if(profile.classic||profile.wear<.15)for(const l of lights)if(l.type==='hole')l.type='vent'
   const room={id,profile,kind,width,large:!!hall,seed,custom,lease,roomOdd,cable,sight,depth,walls,lights,props,looks,entry,exit,chairCount,ceiling,...path}
+  if(arrival)room.arrival=arrival
   if(lease&&!converted)chooseHatch(room,at,random(profile.seed^0x9be715))
   if(!bespoke)props.push(...arrange(room,r))
   // Don't invent a second retreat in a passage with its own blind end.

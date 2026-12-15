@@ -71,7 +71,9 @@ export function mallCues(room){
   cue(97.293,'storeContact',p,.76)
   // Reflect the ceiling chime in the far display window. The actual
   // extra path determines the delay instead of a fixed second call.
-  const x=c.centerX+c.sign*(c.retail-.031)
+  // The entrance and the upstairs gallery can be handed independently.
+  // Reflect across the court from the actual speaker.
+  const x=c.centerX+Math.sign(c.centerX-p.x)*(c.retail-.031)
   const eye=c.upper+1.54
   const span=Math.abs(2*x-p.x-stop.x)
   const k=Math.abs(x-p.x)/span

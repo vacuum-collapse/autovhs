@@ -10,15 +10,20 @@ import {teachingPiano} from './class-music.js'
 import {teachingTables} from './class-tables.js'
 import {teachingFront} from './class-front.js'
 import {teachingDoors} from './class-doors.js'
+import {buildFronts} from './class-frontage.js'
+import {campusFittings} from './class-court.js'
 import {teachingShell} from './class-shell.js'
 
 export function buildClassrooms(section,api){
-  const paint=teachingPaint(section.profile,section.custom.style)
+  const {campus,style}=section.custom
+  const scheme=teachingPaint(section.profile,style)
+  const paint=campus?{...scheme,dado:campus.dado}:scheme
   const room={...section,custom:{...section.custom,paint}}
   teachingShell(room,api)
   teachingDoors(room,api)
   const c=room.custom
   schoolHall(api,c,room.profile)
+  if(c.campus){campusFittings(api,c);buildFronts(api,c)}
   for(const id of c.visit){
     const b=c.blocks[id]
     teachingFront(api,b,c)

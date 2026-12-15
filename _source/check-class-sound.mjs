@@ -43,7 +43,7 @@ function fundamental(wave){
 }
 
 const types=new Set(),modes=new Set(),uses=new Set(),surfaces=new Set()
-let panes=0,strokes=0,rooms=0,keys=0,cases=0,booths=0,echoes=0,frames=0
+let courts=0,panes=0,strokes=0,rooms=0,keys=0,cases=0,booths=0,echoes=0,frames=0
 const starts=[2592,12,5,15,0,7,1,8,43,164]
 for(const [i,seed] of [...starts,...Array.from({length:22},(_,i)=>i)].entries()){
   const extreme=i>=starts.length
@@ -86,6 +86,20 @@ for(const [i,seed] of [...starts,...Array.from({length:22},(_,i)=>i)].entries())
         echoes+=inside.length
       }
       booths++
+    }
+  }
+  for(const b of c.blocks)if(b.court){
+    const q=b.court
+    const f={...mic,x:q.x+q.nx*q.L*.5,y:q.y+q.ny*q.L*.5}
+    close(localMix(r,f).roof,b.height)
+    assert.equal(footSurface(r,f),b.floor==='tile'?'tile':'oak')
+    for(const s of [-1,1]){
+      const {x,y}=b.ports[s===1?b.enter:b.leave]
+      const ear={...mic,x:x-.84*s*q.nx,y:y-.84*s*q.ny}
+      const source={...mic,x:x+1.2*s*q.nx,y:y+1.2*s*q.ny}
+      assert.equal(transmission(source,ear,[r]).loss,0)
+      close(localMix(r,{...mic,x,y}).roof,q.top)
+      courts++
     }
   }
   for(const p of c.panels)if(p.open){
@@ -212,7 +226,7 @@ for(const [i,seed] of [...starts,...Array.from({length:22},(_,i)=>i)].entries())
 assert.deepEqual([...surfaces].sort(),['linoleum','oak','tile'])
 assert.deepEqual([...types].sort(),['classAbacus','classChalk','classClock','classCopy','classKey','classNumber','classStage','classTurn','classWater'])
 assert.equal(uses.size,6)
-assert(strokes>0&&panes>0&&keys&&cases>0)
+assert(courts>8&&strokes>0&&panes>0&&keys&&cases>0)
 assert.equal(modes.size,8)
 assert(booths&&frames&&echoes)
-console.log({rooms,panes,cases,strokes,keys,booths,echoes,frames,pressures:modes.size})
+console.log({rooms,courts,panes,cases,strokes,keys,booths,echoes,frames,pressures:modes.size})

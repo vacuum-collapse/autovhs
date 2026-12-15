@@ -49,21 +49,38 @@ function lining(api,x,y,Y,r,h,scheme){
 }
 
 export function pierShell(room,api){
-  const {A,B,scheme}=room.custom
+  const {A,B,scheme,journey}=room.custom
   const H=2.76,W=room.width
   const floor=[95,493,494][scheme],wall=[94,491,492][scheme]
   const rail=scheme===1?[.316,.177,.054]:steel,m=scheme===1?31:480
-  lining(api,A,4.51,4.97,1.89,2.32,scheme)
+  if(journey)lining(api,room.entry,.077,.192,1.2,2.25,scheme)
+  lining(api,journey?.portal??A,4.51,4.97,journey?.throat??1.89,2.32,scheme)
   lining(api,B,18.91,19.33,1.29,2.23,scheme)
   lining(api,B,33,33.77,1.6,2.32,scheme)
   lining(api,A,47.71,48.13,1.29,2.23,scheme)
   // Only the bridge has a floor in the open slice between the piers.
   for(const [x,y,Y,d] of [[A,0,19.33,0],[B,33,room.depth,28.8]]){
     slab(api,-W,y,W,Y,0,x,d,floor,.217)
-    slab(api,-W,y,W,Y,H,0,0,scheme===1?2:495,.379)
+    const loft=journey?.lofts.find(b=>b.d===d)
+    const ceiling=scheme===1?2:495
+    if(!loft)slab(api,-W,y,W,Y,H,0,0,ceiling,.379)
+    else{
+      const {width,roof,flip}=loft
+      const a=x-width,b=x+width,u=d+5.06,v=d+15.27
+      slab(api,-W,y,W,u,H,0,0,ceiling,.379)
+      slab(api,-W,u,a,v,H,0,0,ceiling,.379)
+      slab(api,b,u,W,v,H,0,0,ceiling,.379)
+      slab(api,-W,v,W,Y,H,0,0,ceiling,.379)
+      slab(api,a,u,b,v,roof,x,d,flip?floor:495,.379)
+    }
   }
   api.face([B-1.61,19.33,0],[3.22,0,0],[0,13.67,0],up,93,.197)
   slab(api,B-1.61,19.33,B+1.61,33,H,0,0,495,.29)
+  if(journey?.sleeve){
+    const s=-journey.dir,u=B+s*1.61,w=journey.sleeve,v=u+s*w
+    api.face([Math.min(u,v),23.49,0],[w,0,0],[0,6.2,0],up,93,.197)
+    slab(api,Math.min(u,v),23.49,Math.max(u,v),29.69,H,0,0,495,.29)
+  }
   for(const {x,y,z,X,Y,Z} of room.walls){
     api.box(x,y,z,X,Y,Z,wall,.36)
     if(z)continue
@@ -81,17 +98,21 @@ export function pierShell(room,api){
   }
 }
 
-export function suspendedCeiling(api,A,{scheme},profile){
+export function suspendedCeiling(api,A,{scheme,journey},profile,d=0){
   const {wood}=airlineColors[scheme]
   const finish=scheme===1?wood:scheme===2?[.238,.251,.235]:[.412,.427,.414]
   const panel=scheme===1?482:481
   const f=frame(api,A,0,0,0,[1,1,1])
   const stretch=profile.complexity>.51?12.96:10.748
+  const cut=journey?.lofts.find(b=>b.d===d)?.width||0
   for(const y of [6.902,10.605,14.397]){
     if(profile.complexity<.25&&y!==10.605)continue
-    f.block(0,y,2.613,stretch,.192,.147,finish,panel)
-    f.block(0,y,2.602,stretch,.155,.012,edge)
-    f.block(0,y,2.594,stretch,.125,.009,steel,480)
+    for(const s of cut?[-1,1]:[0]){
+      const u=s*(stretch/2+cut)*.5,w=cut?stretch/2-cut:stretch
+      f.block(u,y,2.613,w,.192,.147,finish,panel)
+      f.block(u,y,2.602,w,.155,.012,edge)
+      f.block(u,y,2.594,w,.125,.009,steel,480)
+    }
     for(const s of [-1,1]){
       const x=s*5.15
       f.block(x,y,2.6,.416,.218,.153,finish,panel)

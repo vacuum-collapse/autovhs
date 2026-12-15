@@ -1,16 +1,29 @@
 # Shopping centre
 
-Choose **Shopping centre** or open [The Precinct](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=12). The walk continues into the furniture showroom and banquet hall. A centre can also turn up on a longer walk through the hotel wing. The ordinary route out of classic yellow rooms stays unchanged.
+Choose **Shopping centre** or open [The Precinct](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=12). A centre can turn up on a longer walk and its connecting rooms vary with the neighbourhood. The original [Northgate walk](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=2592) continues into the furniture showroom and banquet hall.
 
-## Viewing notes
+## Service halls and markets
+
+Some centres open on a counter at the end of a passage. The main arcade may be through an opening to either side. In others the first view is already through the doors. Follow the offset between the entrance, the flights and the way out. The first booth can be on the far side of a column. The second may be across the court from the first.
+
+| Walk | What to look for |
+| --- | --- |
+| [1](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=1&panic=0) | The shutter at the optician's is coming down. A hi-fi barrow shares the gallery with the furniture shop. |
+| [3](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=3&panic=0) | Balloons lift out of the court. Look for a second pair of arches and backlit prints upstairs. |
+| [5](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=5&panic=0) | Cross beneath the valley of a twin-ridge roof and round the outside of the columns. A travel agent has moved into the gallery. |
+| [7](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=7&panic=0) | A parcel counter, then a postcard carousel in a wide court beneath a lantern roof. |
+
+The rising balloons and closing shutter have their own sound and can pass out of frame. No pause is required. At higher `weirdness` or `decoherence`, a fire exit can hang partway across the well with a staircase that stops in the air. Other exits have turned onto their side.
+
+## Original viewing notes
 
 | Start | First booth | Window | Second booth | Details |
 | --- | ---: | ---: | ---: | --- |
-| [12](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=12) | 8.19 s | 36.44 s | 65.32 s | Curved roof, red curtain and a second Ground floor sign above 23 steps |
-| [13](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=13) | 8.76 s | 37.11 s | 67.04 s | Towngate, the opposite flight, hanging sails and 36 shop bays |
-| [2592](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=2592) | 7.93 s | 36.79 s | 66.86 s | Northgate, broad shop windows, a blue curtain and a 28-bay gallery |
+| [12](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=12&layout=original&sequence=full&panic=0) | 8.19 s | 36.44 s | 65.32 s | Curved roof, red curtain and a second Ground floor sign above 23 steps |
+| [13](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=13&layout=original&sequence=full&panic=0) | 8.76 s | 37.11 s | 67.04 s | Towngate, the opposite flight, hanging sails and 36 shop bays |
+| [2592](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=2592&layout=original&sequence=full&panic=0) | 7.93 s | 36.79 s | 66.86 s | Northgate, broad shop windows, a blue curtain and a 28-bay gallery |
 
-Times are approximate from a direct start at normal speed. Use [the clean view at Northgate](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=2592&clean=1&reflections=1) to inspect the joinery, skylight and glass. The `clean` flag switches off tape processing. `cleanliness` controls the condition of the room.
+Times are approximate from a direct start at normal speed with the full sequence. The roaming camera can pass either booth without a stop. Use [the clean view at Northgate](https://vacuum-collapse.github.io/autovhs/?start=mall&seed=2592&clean=1&reflections=1&sequence=full&panic=0) to inspect the joinery, skylight and glass. The `clean` flag switches off tape processing. `cleanliness` controls the condition of the room.
 
 ### The last picture kiosk
 
@@ -27,7 +40,7 @@ A shutter fires behind the curtain 2.11 seconds into **passport**. Look below th
 
 The two routes use the same tread profile as the camera. The roof light samples each opening through the floor slab and the trusses of the machines. A brighter variant scatters direct light through the curved glazing. The planar floor reflection fades between ground and bridge elevations within one target. A separate vertical reflection covers the most visible shop or cabinet mirror. When the shot reaches the last booth, the monitor target captures the earlier court once. No external images or network services are used during playback.
 
-Run `node check-mall.mjs` for seeded normal and reduced-motion walks, mesh checks, support and shoulder rays, photo framing, floor reflection heights and a simulation of the paper moving past its retaining lip. `ALL_MESH=1 node check-mall.mjs 12 13 2592 6` adds complete geometry at minimum and maximum settings.
+Run `node check-mall-route.mjs` to survey incoming door offsets, the two levels of each route, ambient motion bounds and live running against the mesh. Run `node check-mall.mjs` for seeded normal and reduced-motion walks, mesh checks, support and shoulder rays, photo framing, floor reflection heights and a simulation of the paper moving past its retaining lip. `ALL_MESH=1 node check-mall.mjs 12 13 2592 6` adds complete geometry at minimum and maximum settings.
 
 ## Visual studies
 

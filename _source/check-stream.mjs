@@ -275,8 +275,7 @@ assert(clipped>100)
 // A long-awaited rear room behind an opaque wall used to stop a live
 // walk in the very first turn. Keep its lighting throughout. A manual
 // look back through the open entrance still has to wait for its walls.
-{
-  const start='school',seed=69
+for(const [start,seed,seconds] of [['school',69,5],['house',584,5],['salon',11,12]]){
   const {first,choose}=opening(new URLSearchParams({seed,start}),{})
   const controls={panic:0},next=itinerary(seed,first,choose,controls)
   const paper=defer(),back=first-1
@@ -287,14 +286,14 @@ assert(clipped>100)
   assert.equal(passage.kind,'concourse')
   const w=walker(seed,()=>{},first)
   let clipped=0
-  for(let i=0;i<360;i++){
+  for(let i=0;i<seconds*72;i++){
     const f=w.advance(1/72,t.rooms)
     const {study,near,facing,inShot}=exposureWindow(f,640,480,t.rooms)
     if(near(passage)&&facing(passage)&&!study?.eligible(passage)&&!inShot(passage))clipped++
-    assert(ready(t.stream,f),'false loading stop on the school entrance at '+f.t)
+    assert(ready(t.stream,f),'false loading stop at the '+start+' entrance at '+f.t)
   }
   assert(clipped>10)
-  const reverse={...camera(first,1.35,Math.PI),kind:'school',x:passage.exit}
+  const reverse={...camera(first,1.35,Math.PI),kind:start,x:passage.exit}
   assert(!ready(t.stream,reverse))
   await paper.resolve()
   assert(ready(t.stream,reverse))

@@ -43,4 +43,22 @@ for(const [last,half,h] of [['salon',1.2,2.25],['enfilade',.9935,2.185]]){
       inspect(plan({id:17,seed,choose,entry,last}),half,h)
   }
 }
+// Dissimilar halls can all finish with a short, enclosed tail. Look back
+// from both sides of the new room, with the entry well off centre.
+const tails=['hotel','promenade','overflow','cinema','showroom','banquet','cloakroom','survey',
+  'municipal','library','mall','atrium','sorting','laundry','ferry','studio','classrooms','bowling']
+for(const [i,last] of tails.entries()){
+  const seed=113+29*i,entry=i%2?-5.47:4.86
+  for(const choose of ['columns','gallery','stairs','bathroom','house','assembly','arcade']){
+    const home=choose==='house'||choose==='bathroom'
+    const room=plan({seed,id:18,choose,last,entry})
+    assert.ok(room.arrival,last+' to '+choose)
+    inspect(room,home?.917:1.2,home?2.14:2.25)
+  }
+}
+for(const [last,choose,half,h] of [['hotel','stairs',1.2,2.25],['overflow','gallery',1.2,2.25],
+  ['concourse','house',.917,2.14],['library','bathroom',.917,2.14]]){
+  const room=build({id:13,seed:584,choose,entry:-3.062,last})
+  inspect(room,half,h,rays(room))
+}
 console.log({plans,through,closed})

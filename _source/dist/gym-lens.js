@@ -42,10 +42,14 @@ export function schoolLens(frame,rooms,planes){
 // geometry test. Never extend the ship's bulkheads across open water.
 export function locationLens(frame,rooms,planes){
   const room=rooms.find(r=>r.id===frame.id)
-  const spans=room?.custom?.partitions
+  const spans=room?.arrival||(room?.kind==='studio'||room?.kind==='ferry'?room.custom?.partitions:null)
   if(!spans?.length||!Number.isFinite(room.offset))return null
   if(room.kind==='ferry'&&frame.y-room.offset>=20.8)return null
-  return gateLens(frame,room,planes,spans)
+  const lens=gateLens(frame,room,planes,spans)
+  // An end wall screens other rooms. A balcony or the far courtyard
+  // seen through a window can extend past that plane in this very mesh.
+  if(room.arrival)lens.screen=null
+  return lens
 }
 
 function gateLens(frame,room,planes,openings){
@@ -95,4 +99,3 @@ function gateLens(frame,room,planes,openings){
   const eligible=o=>room===o||!!(o.id>room.id?north.length:south.length)
   return {room,eligible,screen,water:true,buried:false}
 }
-

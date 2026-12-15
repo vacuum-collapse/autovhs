@@ -1,6 +1,9 @@
 // Fourteen maple lanes, seven pairs of scoring terminals and shared returns.
 // Travel runs across the approaches, never along the oiled lane beds.
 import {venue} from './venue.js'
+import {alleyBranch} from './bowling-plan.js'
+import {bowlingMotionVS,bowlingMotionFS,bowlingShade} from './bowling-motion.js'
+import {fitAlley} from './bowling-hall.js'
 import {oilerLane} from './background.js'
 
 const pairs=7,pitch=3.3,firstPair=8.1
@@ -8,13 +11,18 @@ const center=i=>firstPair+i*pitch
 const up=[0,0,1],down=[0,0,-1],front=[-1,0,0]
 const navy=[.029,.058,.068],ivory=[.68,.64,.51],black=[.012,.013,.012],
   rust=[.59,.094,.038],steel=[.29,.303,.28],gold=[.868,.442,.057]
-export function bowlingPlan({entry,sign,depth,node,wall,r,ri,profile}){
+export function bowlingPlan(ctx){
+  const {entry,sign,depth,node,wall,r,ri,profile}=ctx
   const exit=-sign*(4.44+1.068*r())
   const stops=[],practicals=[],lights=[],walkBlocks=[]
   const lane=center(2)+.825
   const theme=ri(0,2),start=2*ri(0,12)+1
   const custom={type:'bowling',sign,stops,walkBlocks,walkMargin:.425,noAuto:true,
     practicals,lights,theme,start,venueCues:['houseBall','pinsetter','lastFrame'],started:{}}
+  if(!profile.original){
+    const pick=r()
+    return alleyBranch(ctx,custom,{ball:pick<.41||pick>.8,pins:pick>.22&&pick<.85,score:pick>.61||r()<.21})
+  }
   const move=(u,y,R=1.28)=>node(u*sign,y,R)
   const part=(x,y,X,Y,z=0,Z=3.72)=>wall(x*sign,y,X*sign,Y,z,Z)
   function opening(u,y){
@@ -50,7 +58,7 @@ export function bowlingPlan({entry,sign,depth,node,wall,r,ri,profile}){
 }
 
 function returnRack(g,y,i,accent,rand){
-  const {block,rod,lathe,label}=g,sign=g.p([1,0,0])[0]
+  const {block,rod,lathe,label}=g,sign=g.sign??g.p([1,0,0])[0]
   // Two parallel chrome runners in a cast cradle. Stop the new ball
   // against the first of the three left behind on the near end.
   block(-3.45,y,.01,.84,.604,.74,accent,20,.14)
@@ -71,11 +79,12 @@ function returnRack(g,y,i,accent,rand){
     for(const [a,b] of [[-.028,-.017],[.02,-.026],[.033,.036]])
       rod([x+a,y+b,.594],[x+a,y+b,.607],.011,black,20,7)
   }
-  if(!i)lathe(-3.612,y,.502,sphere,[.611,.122,.018],905,24)
+  if(i===0)lathe(-3.612,y,.502,sphere,[.611,.122,.018],905,24)
   for(const s of [-1,1])rod([-4.15,y+.381*s,2.627],[-4.15,y+.381*s,3.701],.034,steel)
   block(-4.15,y,1.91,.891,1.529,.843,navy,20,.073)
   block(-4.599,y,1.962,.043,1.371,.718,black,20,.018)
-  block(-4.625,y,2.016,.016,1.263,.604,[.031,.137,.134],i===6?906:907)
+  if(g.sign)g.panel([-4.634,y-.6315,2.016],[0,1.263,0],[0,0,.604],front,[.031,.137,.134],i===6?906:907)
+  else block(-4.625,y,2.016,.016,1.263,.604,[.031,.137,.134],i===6?906:907)
   label('FRAME',-4.64,y+sign*.429,2.53,front,.085,ivory,.351,{emissive:true})
   for(let f=0;f<10;f++){
     const a=y+sign*(.5355-.119*f)
@@ -86,23 +95,22 @@ function returnRack(g,y,i,accent,rand){
   label('PLAYER  1',-4.641,y-sign*.308,2.069,front,.052,ivory,.51,{emissive:true})
 }
 
-function tenpins(g,y,live){
+function tenpins(g,y,live,back=0){
   const {lathe,block}=g
   const rows=[[.025,0],[.044,.021],[.059,.082],[.06,.124],[.047,.17],[.026,.218],
     [.023,.265],[.029,.3],[.039,.327],[.036,.352],[.02,.374],[0,.38]]
   for(let k=0;k<4;k++)for(let j=0;j<=k;j++){
-    const x=18.29+.264*k,v=y+(j-k*.5)*.305
+    const x=18.29-back+.264*k,v=y+(j-k*.5)*.305
     lathe(x,v,.009,rows,[.73,.69,.593],live?901:900,live?14:8)
   }
-  block(18.64,y,.704,1.154,1.212,.189,steel,live?902:40)
-  block(17.92,y,.747,.081,1.261,.142,gold,live?903:40)
-  for(const k of [-1,1])block(17.92,y+k*.553,.866,.06,.053,.89,steel,live?903:40)
+  block(18.64-back,y,.704,1.154,1.212,.189,steel,live?902:40)
+  block(17.92-back,y,.747,.081,1.261,.142,gold,live?903:40)
+  for(const k of [-1,1])block(17.92-back,y+k*.553,.866,.06,.053,.89,steel,live?903:40)
 }
 
 // A battery-powered lane conditioner on the return pass. The body
 // spans the maple boards. The guide wheels stay inside the gutters.
-function laneOiler({block,rod}){
-  const y=oilerLane
+function laneOiler({block,rod},y=oilerLane){
   const body=[.712,.603,.394],trim=[.062,.081,.087],blue=[.023,.117,.154]
   const b=(x,v,z,w,d,h,color,r=0,m=923)=>block(x,y+v,z,w,d,h,color,m,r)
   const axle=(x,z,v,u,r,color,m=923)=>rod([x,y+v,z],[x,y+u,z],r,color,m,12)
@@ -144,6 +152,7 @@ export function buildBowling(room,api){
   const {sign,theme,start}=room.custom
   const accent=[rust,[.019,.237,.248],[.421,.138,.047]][theme]
   const second=theme===1?rust:[.063,.192,.189]
+  if(room.custom.club)return fitAlley(room,api,g,{returnRack,tenpins,laneOiler})
   laneOiler(g)
   walls([.63,.589,.487])
   // A low acoustic lid out over the decks. The mezzanine has an open
@@ -233,12 +242,15 @@ export function buildBowling(room,api){
 }
 
 export const bowlingVS=`
+  ${bowlingMotionVS}
   if(kind>=923&&kind<=925){
     local.y=point.y;
     P.x+=background.x;
     if(background.w<-.75)P.z-=1.2;
   }
-  if(kind>=900&&kind<=909){
+  if(kind>=900&&kind<=909||kind==590){
+    bool rotatedGuard=kind==590;
+    if(rotatedGuard)kind=903;
     local.y=point.y;
     if(kind==901||kind==902||kind==903){
       float a=gameBall.y;
@@ -250,19 +262,23 @@ export const bowlingVS=`
       if(kind==902)P.z+=.69*lift-.322*lower;
       if(kind==903){
         P.z-=.71*(smoothstep(.06,.61,a)-smoothstep(4.93,5.51,a));
-        P.x+=gameBall.w*1.54*(smoothstep(2.14,2.72,a)-smoothstep(2.74,3.38,a));
+        P.xy+=(rotatedGuard?uv:vec2(gameBall.w,0.))*1.54*(smoothstep(2.14,2.72,a)-smoothstep(2.74,3.38,a));
       }
     }
     if(kind==905){
       float a=max(0.,gameBall.x-.73),t=min(1.,a/1.26);
       float d=max(0.,a-1.26);
       float roll=.794*t*(1.22-.22*t)-.038*abs(sin(12.*d))*exp(-5.*d);
-      P.x-=gameBall.w*roll;
+      float pair=floor(uv.x*.5);
+      uv.x-=pair*2.;
+      vec2 axis=pair<.5?vec2(gameBall.w,0.):pair<1.5?vec2(0.,1.):pair<2.5?vec2(-gameBall.w,0.):vec2(0.,-1.);
+      P.xy-=axis*roll;
       uv.y+=roll/.6786;
     }
   }`
 
 export const bowlingFS=`
+  ${bowlingMotionFS}
   if(kind==923||kind==924||kind==925){
     c=vec3(.69+.19*n.z+.17*finish.g+.12*n.y);
     if(kind==924){
@@ -298,9 +314,18 @@ export const bowlingFS=`
     vec2 weave=local.xy*vec2(2.42,3.2);
     float loop=length(fract(weave)-.5);
     c=mix(vec3(.37,.72,.69),vec3(1.29,.49,.136),1.-smoothstep(.016,.039,abs(loop-.316)));
+    if(uv.x<-.5){
+      vec2 tile=fract(local.xy*1.217)-.5;
+      float arc=abs(length(abs(tile)-.5)-.5);
+      float diamond=abs(abs(tile.x)+abs(tile.y)-.46);
+      float mark=uv.x> -1.5?arc:uv.x> -2.5?diamond:abs(arc-.084);
+      vec3 dye=uv.x> -1.5?vec3(.836,.376,.192):uv.x> -2.5?vec3(.411,.988,.916):vec3(.927,.621,.175);
+      float stamp=1.-smoothstep(.023,.051+fwidth(mark),mark);
+      c=mix(vec3(.491,.594,.842),dye,stamp);
+    }
     c*=.81+.59*tex(carpet,local.xy*1.42).b;
-  }else if(kind==909){
-    vec2 p=local.xy;
+  }else if(kind==909||kind==592){
+    vec2 p=kind==592&&abs(uv.y)>.5?local.yx:local.xy;
     float row=floor(p.y/.034);
     vec2 timber=vec2(p.x*.631+hash(vec2(row,21.)),p.y/.034);
     float cut=hash(floor(timber));
@@ -311,7 +336,8 @@ export const bowlingFS=`
     irradiance/=1.+1.06*irradiance;
     c=vec3(.612+.311*cut+.338*grain-.2*joint/(1.+8.*fwidth(timber.y)));
     highlight(reflect(-v,n),.058+.087*grain,.257);
-    if(background.w>=-.5){
+    ${bowlingShade}
+    if(kind==909&&background.w>=-.5){
       vec2 q=p-background.xy;
       float along=q.x*gameBall.w;
       float oil=smoothstep(.22,.38,along)*(1.-smoothstep(.461,.531,abs(q.y)));

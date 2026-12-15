@@ -1,3 +1,5 @@
+import {mallWing,hallLights,hallWalls,roofHeight} from './mall-plan.js'
+
 // The last picture kiosk. Dimensions in metres. A public upper landing
 // spans the two courts. Two pairs of stopped machines descend from it,
 // one returning to the entrance and one to another copy of the precinct.
@@ -44,10 +46,12 @@ export function mallCeiling(room,x,y,s){
   const u=abs(x-c.centerX),h=mallHeight(room,x,y,s)
   if(h<.02&&(u>c.voidWidth||y<c.wellStart||y>c.wellEnd))return c.soffit
   if(u>c.voidWidth+.095)return c.cap
+  if(c.roof)return roofHeight(c,u/c.voidWidth)
   return c.cap+c.pitch*(1-u/c.voidWidth)
 }
 
-export function planMall({entry,sign,node,r,ri,wall,depth,profile}){
+export function planMall(ctx){
+  const {entry,sign,r,ri,depth,profile}=ctx
   const {complexity,style,scale,wear,density,ornament,seed}=profile
   const centerX=entry,centerY=depth/2
   const south=6,north=depth-6,wellStart=south+3.08,wellEnd=north-3.08
@@ -80,52 +84,84 @@ export function planMall({entry,sign,node,r,ri,wall,depth,profile}){
     pa,fountain,desk,first,last,photoSeed,stores:[],fixtures:[],practicals:[],stops:[],mirrors:[],
     noAuto:true,photo:true,cctv:{x:entry+sign*.21,y:south+.073,z:1.569,
     lookX:entry,lookY:inStart+2.641,lookZ:2.748}}
+  mallWing(ctx,c)
+  return surveyMall(ctx,c)
+}
+
+function surveyMall({node,wall,depth,profile,sign},c){
+  const {centerX:entry,centerY,upper,soffit,cap,pitch,south,north,retail,voidWidth,wellStart,wellEnd,inStart,
+    inEnd,outStart,outEnd,first,last,desk,pa,shopSeed,lane,bays,bay,shutters,route}=c
+  const {density,wear,seed}=profile
+  const exit=c.exit??entry
+  const heroSide=c.heroSide??-sign
+  const follow=points=>{for(const p of points)node(...p)}
   const post=(type,x,y,atX,atY,z)=>c.stops.push({type,x,y,atX,atY,z,sign})
   const X=d=>entry+sign*d
   // Leave the service passage, keep to the right of the depleted pool,
   // then come back to the middle of the stationary flight.
-  node(entry,south-.662,1.01)
-  node(X(.55),south+.718,.913)
-  node(X(2.94),9.974,1.239)
+  if(route)follow(route.in)
+  else{
+    node(entry,south-.662,1.01)
+    node(X(.55),south+.718,.913)
+    node(X(2.94),9.974,1.239)
+  }
   node(first.x+.061,first.y-1.613,.346)
   post('passport',first.x+.061,first.y-1.613,first.x+.24,first.y-.006,1.376)
-  node(X(3.203),inStart-2.397,.962)
-  node(X(lane),inStart-1.676,1.063)
+  if(route)follow(route.comb)
+  else{
+    node(X(3.203),inStart-2.397,.962)
+    node(X(lane),inStart-1.676,1.063)
+  }
   node(X(lane),inStart-.08,.416)
   node(X(lane),inEnd+.678,.38)
-  node(X(lane)-sign*.516,inEnd+1.977,1.106)
-  node(X(-3.438),centerY-.907,1.638)
-  const stopX=X(-retail+1.948)
+  if(route)follow(route.toShop)
+  else{
+    node(X(lane)-sign*.516,inEnd+1.977,1.106)
+    node(X(-3.438),centerY-.907,1.638)
+  }
+  const stopX=entry+heroSide*(retail-1.948)
   node(stopX,centerY-.227,.71)
   post('precinct',stopX,centerY-.227,pa.x,pa.y,pa.z)
-  node(X(-retail+2.047),centerY+.462,.434)
-  node(X(-4.063),centerY+1.749,1.396)
+  if(route)follow(route.back)
+  else{
+    node(X(-retail+2.047),centerY+.462,.434)
+    node(X(-4.063),centerY+1.749,1.396)
+  }
   node(X(-lane),outStart-1.648,.866)
   node(X(-lane),outStart-.23,.464)
   node(X(-lane),outEnd+.506,.415)
-  node(X(-lane+.211),outEnd+1.853,1.094)
-  node(X(2.112),outEnd+2.613,1.573)
+  if(route)follow(route.deposit)
+  else{
+    node(X(-lane+.211),outEnd+1.853,1.094)
+    node(X(2.112),outEnd+2.613,1.573)
+  }
   const dx=last.x-.417,dy=last.y-.991
   node(dx,dy,.273)
   post('develop',dx,dy,last.x-.41,last.y-.094,.857)
-  node(X(3.267),last.y-.413,.848)
-  node(X(2.842),last.y+.953,1.165)
-  node(entry,north-.71,1.084)
-  node(entry,north+.614,.84)
-  node(entry,depth-.79)
+  if(route)follow(route.out)
+  else{
+    node(X(3.267),last.y-.413,.848)
+    node(X(2.842),last.y+.953,1.165)
+    node(entry,north-.71,1.084)
+    node(entry,north+.614,.84)
+    node(entry,depth-.79)
+  }
 
+  if(route)hallWalls(c,wall)
   for(const k of pairs){
     const wallAt=(d,y,Y,z,Z)=>wall(entry+k*d,y,entry+k*(d+.119),Y,z,Z)
-    wallAt(1.446,0,south,0,2.76)
-    wallAt(1.446,north,depth,0,2.76)
+    if(!route){
+      wallAt(1.446,0,south,0,2.76)
+      wallAt(1.446,north,depth,0,2.76)
+    }
     wallAt(retail+2.356,south,north,0,cap)
     for(const y of [south,north]){
       wall(entry+k*1.446,y-.091,entry+k*(retail+2.356),y+.091,0,cap)
       wall(entry-1.446,y-.091,entry+1.446,y+.091,2.327,cap)
     }
-    wall(entry+k*1.192,depth-.111,entry+k*1.446,depth,0,2.76)
+    wall(exit+k*1.192,depth-.111,exit+k*1.446,depth,0,2.76)
   }
-  wall(entry-1.192,depth-.111,entry+1.192,depth,2.236,2.76)
+  wall(exit-1.192,depth-.111,exit+1.192,depth,2.236,2.76)
   for(const p of [first,last])wall(p.x-.847,p.y,p.x+.847,p.y+.901,0,2.146)
   wall(desk.x-1.782,desk.y-1.156,desk.x+1.782,desk.y+1.156,0,1.06)
 
@@ -145,18 +181,26 @@ export function planMall({entry,sign,node,r,ri,wall,depth,profile}){
         const i=firstIndex*bays+j,key=i*12
         const y=south+(j+.5)*bay
         const central=j===(bays-1)/2
-        const hero=!!f&&central&&k===-sign
+        const hero=!!f&&central&&k===heroSide
         const near=central||(!f&&(j<3||j>=bays-2))
         const theme=hero?0:1+((i*5+(seed>>>13))%11)
         const [family,name,category]=families[theme]
-        const lit=hero||roll(key)<.326+.293*density-.154*wear
-        const closed=!hero&&roll(key+1)<.244+.336*shutters-.208*density
+        // Sharing a display with a second tenant is common in the
+        // approach. Keep this independent of occupancy elsewhere.
+        const shared=route&&near&&!hero&&family!=='gifts'&&
+          roll(key+11)<(!f&&j===1&&k===sign?.851:.362)
+        const busy=shared&&density>.3&&j===1
+        const lit=hero||busy||roll(key)<.326+.293*density-.154*wear
+        const closed=!hero&&!busy&&roll(key+1)<.244+.336*shutters-.208*density
         const vacant=!hero&&!lit&&roll(key+2)<.214+.226*wear
         const inset=.18+.17*roll(key+3),open=hero?min(bay*.733,bay-1.583):bay*(.528+.158*roll(key+4))
         const offset=(k*bay*.5-k*(open*.5+.34))
         const tile=floor(roll(key+5)*6)
         const store={i,j,f,k,x,y,z,H,angle,near,hero,family,name,category,lit,closed,vacant,
           inset,open,offset,tile,seed:(roll(key+6)*4294967295)>>>0}
+        if(shared)store.concession=family==='music'||family==='tv'?'sound':
+          family==='shoes'||family==='clock'?'leather':
+          family==='travel'||family==='glasses'?'holiday':roll(key+11)<.18?'sound':'post'
         c.stores.push(store)
         if(hero){
           c.hero=store
@@ -175,7 +219,8 @@ export function planMall({entry,sign,node,r,ri,wall,depth,profile}){
       }
     }
   }
-  for(const y of [1.672,south-1.12,north+1.313,depth-1.42]){
+  if(route)hallLights(c,place,hot,milk)
+  else for(const y of [1.672,south-1.12,north+1.313,depth-1.42]){
     place('strip',entry,y,2.684,.46,y<30?milk:pearl,.513,.147)
   }
   for(const y of [south+1.298,north-1.332,centerY-.18])for(const k of [-1,0,1]){
@@ -193,7 +238,7 @@ export function planMall({entry,sign,node,r,ri,wall,depth,profile}){
     const y=south+(i+.5)*bay
     c.practicals.push([entry,y,cap+.76*pitch,.618,...sky,voidWidth*.612,bay*.387])
   }
-  return {exit:entry,door:2.384,custom:c}
+  return {exit,door:2.384,custom:c}
 }
 
 // The projected point on the occupied side of the glass is independent
@@ -206,7 +251,7 @@ export function mallDirection(room,s,xy,out,q,active,t,mild){
   if(!q||ahead&&q.s-s>2.91){
     if(y>c.south-.719&&y<10.287){
       const look=pulse(y,c.south-.719,10.287,1.485)
-      return glance('court',c.fountain.x,c.fountain.y+1.754,2.244-.968*smooth((y-6.391)/2.701),.789*look)
+      return glance('court',c.fountain.x,c.fountain.y+1.754,2.244-.968*smooth((y-6.391)/2.701),(c.wing?.342:.789)*look)
     }
     if(y>c.inStart-1.942&&y<c.inStart+1.905){
       const w=pulse(y,c.inStart-1.942,c.inStart+1.905,1.35)
@@ -239,7 +284,7 @@ export function mallDirection(room,s,xy,out,q,active,t,mild){
     out.hush=.742*inspect
   }else if(type==='precinct'){
     const listen=pulse(age,1.649,4.792,1.176)
-    atX=c.hero.x-sign*(.793+.543*listen)
+    atX=c.hero.x+c.hero.k*(.793+.543*listen)
     atY=c.centerY+c.hero.offset*.671+1.535*listen
     Z=c.upper+1.226+.781*listen
     zoom=.48*pulse(age,.157,2.823,1.01)

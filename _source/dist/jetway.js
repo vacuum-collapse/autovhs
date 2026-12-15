@@ -30,7 +30,8 @@ export function buildJetway(room,api){
     plate(y,2.737,3.18,.673,.023,seal,20)
   }
   for(const side of [-1,1]){
-    const X=d=>B+side*d,normal=[-side,0,0]
+    let shift=0
+    const X=d=>B+side*(d+shift),normal=[-side,0,0]
     const point=(d,y,z)=>[X(d),y,z]
     function block(a,y,z,b,Y,Z,c,m=20){
       box(Math.min(X(a),X(b)),y,z,Math.max(X(a),X(b)),Y,Z,m,44,c)
@@ -39,6 +40,7 @@ export function buildJetway(room,api){
     const bar=(a,b,r,c,m=498,n=8)=>tube(point(...a),point(...b),r,m,c,n)
     for(const cuts of bays){
       const start=cuts[0],end=cuts.at(-1),rail=1.469
+      shift=start===23.49&&side===-room.custom.dir?room.custom.journey?.sleeve||0:0
       // Two stripes run underneath the handrail. The anodised sill
       // protrudes beyond the enamel skin, protecting the glass gasket.
       block(1.6,start,0,1.76,end,sill,seal)
@@ -79,9 +81,12 @@ export function buildJetway(room,api){
           panel(1.641,l+.14,1.004,y-.14,2.313,null,509,.29)
         }else{
           let k
+          const span=start===23.49?room.custom.journey?.sleeve||0:0
           for(const j of [0,1])for(const i of [0,1]){
             const u=i?y-.14:l+.14
-            k=api.vert(point(1.641,u,j?2.313:1.004),normal,505,i,j,[u,0,0])
+            // Pane-local Y, extra distance to the opposite return and
+            // whether the ambient clock belongs to an indoor mechanism.
+            k=api.vert(point(1.641,u,j?2.313:1.004),normal,505,i,j,[u,span,room.custom.background?1:0])
           }
           api.decal(k-3,k-2,k-1,k)
         }

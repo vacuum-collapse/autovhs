@@ -4,20 +4,28 @@ import {rays,dot,sub} from './mesh-rays.mjs'
 import {plan} from './dist/plan.js'
 import {build} from './dist/build.js'
 import {fullLens} from './test-telephoto.mjs'
+import {location} from './test-opening.mjs'
 
 let runs=0,probes=0,checks=0
-const dirs=new Set()
-for(const seed of [0,1,7,2592,2578,59101,3571908897,4194304]){
-  const prev=plan({id:11,seed})
-  const room=build({id:12,seed,entry:prev.exit})
+const dirs=new Set(),courts=new Set()
+for(const varied of [false,true])for(const seed of varied?[0,2,3,4,7,10,14,22,25,33,53]:[0,1,7,2592,2578,59101,3571908897,4194304]){
+  const start=varied?location('gates',seed):null
+  const prev=varied?start.rooms[0]:plan({id:11,seed})
+  const room=build(varied?{...start.spec,compact:false}:{id:12,seed,entry:prev.exit})
   const next=plan({id:13,seed,entry:room.exit,choose:'school'})
   const {A,B,dir,cases}=room.custom
+  assert.equal(!!room.custom.journey,varied)
+  if(varied){
+    courts.add(room.custom.journey.back)
+    assert.ok(room.v.length<226000*12)
+  }
   dirs.add(dir)
   assert.ok(Math.abs(B-A)>2.78+2.3,"track overlaps the split-flap housing")
   const {v}=room
-  let moving=0,leaves=0
+  let moving=0,leaves=0,machinery=0
   for(let n=0;n<v.length;n+=12){
     const kind=v[n+6]
+    if(kind===1010||kind===1011)machinery++
     if(kind===87||kind===88){moving++;assert.ok(v[n+1]<19)}
     if(kind>=89&&kind<=92){
       leaves++
@@ -28,12 +36,13 @@ for(const seed of [0,1,7,2592,2578,59101,3571908897,4194304]){
   }
   assert.equal(moving,48)
   assert.ok(leaves>0)
+  assert.equal(machinery>0,!!room.custom.background)
   const hit=rays(room)
   for(const mild of [false,true]){
     globalThis.matchMedia=()=>({matches:mild})
     const events=[],seen=new Set(),walk=fullLens(seed,(type,d)=>{if(type==='route')events.push(d.kind)},12)
     let exit=false
-    for(let i=0;i<72*85;i++){
+    for(let i=0;i<72*(varied?130:85);i++){
       const f=walk.advance(1/72,[prev,room,next])
       if(f.id!==12){exit=true;break}
       const {x,y,z,action,encounter,yaw,pitch}=f,eye=[x,y,z]
@@ -71,4 +80,5 @@ for(const seed of [0,1,7,2592,2578,59101,3571908897,4194304]){
   }
 }
 assert.equal(dirs.size,2)
+assert.equal(courts.size,3)
 console.log({runs,probes,checks})

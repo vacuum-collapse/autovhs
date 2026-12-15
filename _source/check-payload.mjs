@@ -3,10 +3,15 @@
 import assert from 'node:assert/strict'
 import {build} from './dist/build.js'
 import {compress,halfBits} from './dist/payload.js'
+import {materialCapacity} from './dist/palette.js'
 import {random} from './dist/plan.js'
 const rng=random(0xe9241)
 const h=typeof Float16Array!=='undefined'?new Float16Array(1):null
 const bits=h&&new Uint16Array(h.buffer)
+for(let k=0;k<materialCapacity;k++){
+  if(h){h[0]=k;assert.equal(h[0],k);assert.equal(halfBits(k),bits[0])}
+  if(k)assert(halfBits(k)>halfBits(k-1))
+}
 for(let i=0;i<200000&&h;i++){
   const x=Math.fround((rng()-.5)*Math.pow(10,rng()*14-10))
   h[0]=x

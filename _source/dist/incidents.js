@@ -488,6 +488,19 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
       hiss(2.89,817,395,.139,.31,.12,.009)
       hiss(3.08,2952,1849,.163,1.32,-.11,.116,1.12)
       break
+    case 'returnRoll':
+      // A quiet rumble passes between the joints. With uniform
+      // deceleration the spacing of the knocks opens up near the line.
+      for(let i=0;i<7;i++){
+        const t=i*.617,f=1-t/4.82
+        ping(t,71*f+43,62*f+39,.064*f,.818,0,.073)
+        hiss(t,238*f+96,171*f+93,.183*f,.89,.06,.047,.87)
+      }
+      for(let j=1;j<=9;j++){
+        const t=4.82*(1-Math.sqrt(1-j/9.32)),f=1-t/4.82
+        ping(t,182+72*f,119,.16*f,.141,0,.011)
+      }
+      break
     case 'laneOiler':
       metal(.084,.27,.12)
       for(const a of [.28,1.03,1.97,2.81,3.8,4.7,5.63,6.53]){

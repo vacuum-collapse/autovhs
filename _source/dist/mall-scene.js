@@ -1,3 +1,6 @@
+import {offsetHall} from './mall-hall.js'
+import {upperMarket} from './mall-bridge.js'
+import {roofHeight} from './mall-plan.js'
 import {workshop} from './library-craft.js'
 import {precinctPalette,precinctLight} from './mall-light.js'
 import {machines} from './mall-escalator.js'
@@ -40,8 +43,9 @@ function floorPlate(g,left,right,start,end,z,service=false){
     return factor
   }
   const uv=([x,y])=>[x-c.centerX+64*(service?3:p.floorMat===320?c.chevron:-1),y-c.centerY]
+  const step=c.wing?(z?.48:.361):(z?.428:.323)
   g.surface([left,start,z],[right,start,z],[left,end,z],[right,end,z],up,
-    service?320:p.floorMat,service?scaled(p.stone,.717):p.floor,service?.31:z?.428:.323,floor,uv)
+    service?320:p.floorMat,service?scaled(p.stone,.717):p.floor,service?.31:step,floor,uv)
 }
 function soffit(g,left,right,start,end,z,lit=true){
   const p=g.palette
@@ -145,16 +149,17 @@ function shadeSail(g,x,start,end,index){
 }
 function roof(g){
   const c=g.c,p=g.palette,{centerX:X,south:A,north:B,voidWidth:W,cap,pitch}=c
-  const rise=x=>cap+pitch*(c.canopy===2?1-x*(.401+.599*x):1-x)
-  const rows=c.canopy===2?4:3,count=2*c.bays
+  const rise=x=>c.roof?roofHeight(c,x):cap+pitch*(c.canopy===2?1-x*(.401+.599*x):1-x)
+  const rows=c.roof?c.roof.length-1:c.canopy===2?4:3,count=2*c.bays
   const edge=(x,k)=>X+k*x*W
+  const haze=c.wing==='lantern'?.704:c.roof?.876:1
   for(const k of both){
     for(let i=0;i<rows;i++){
       const u=i/rows,v=(i+1)/rows
       const x=edge(u,k),y=edge(v,k),z=rise(u),t=rise(v)
       const slope=(t-z)/(y-x),f=1/hypot(1,slope)
       g.surface([x,A,z],[y,A,t],[x,B,z],[y,B,t],[f*slope,0,-f],324,p.white,5,null,
-        ([dx,dy])=>[(dx-X)/W*rows,(dy-A)*count/(B-A)],scaled([.819,1.059,1.223],.847+.317*g.profile.lighting))
+        ([dx,dy])=>[(dx-X)/W*rows,(dy-A)*count/(B-A)],scaled([.819,1.059,1.223],haze*(.847+.317*g.profile.lighting)))
       g.block(y,(A+B)*.5,t-.051,.064,B-A,.143,p.porcelain,20)
       for(const end of [A,B]){
         const n=end===A?[0,1,0]:front
@@ -165,11 +170,15 @@ function roof(g){
     g.block(X+k*(W-.127),(A+B)*.5,cap-.297,.194,B-A,.051,p.paint,20)
     g.block(X+k*(W-.206),(A+B)*.5,cap-.231,.027,B-A,.093,p.pier,322)
   }
-  g.block(X,(A+B)*.5,cap+pitch-.037,.104,B-A,.179,p.porcelain,20)
+  g.block(X,(A+B)*.5,rise(0)-.037,.104,B-A,.179,p.porcelain,20)
+  if(c.wing==='crossing'){
+    g.block(X,(A+B)*.5,rise(0)-.168,.359,B-A,.196,p.zinc,330)
+    for(const k of both)g.block(X+k*.167,(A+B)*.5,rise(0)-.047,.047,B-A,.096,p.bronze,330)
+  }
   for(let j=0;j<=count;j++){
     const y=A+j*(B-A)/count
     for(const k of both){
-      const segments=c.canopy===2?rows:1
+      const segments=c.roof||c.canopy===2?rows:1
       for(let i=0;i<segments;i++){
         const s=i/segments,t=(i+1)/segments
         g.rod([edge(s,k),y,rise(s)-.067],[edge(t,k),y,rise(t)-.067],j%2?.037:.061,p.porcelain,20,6)
@@ -181,7 +190,7 @@ function roof(g){
     }
     if(j%2===0){
       g.rod([X-W,y,cap-.117],[X+W,y,cap-.117],.026,p.stainless,330,6)
-      g.rod([X,y,cap-.117],[X,y,cap+pitch-.06],.018,p.zinc,330,6)
+      g.rod([X,y,cap-.117],[X,y,rise(0)-.06],.018,p.zinc,330,6)
     }
   }
   if(c.sails){
@@ -425,10 +434,13 @@ function shell(g){
   columns(g)
   gable(g.frame(X,c.south,0,PI))
   gable(g.frame(X,c.north,0,0))
-  service(g.frame(X,0,0,0))
-  service(g.frame(X,c.north,0,0))
-  for(const start of [0,c.north])floorPlate(g,X-1.446,X+1.446,start,start+6,0,true)
-  const q=g.frame(X,g.room.depth-.04,0,0)
+  if(c.halls)for(const h of c.halls)offsetHall(g,h)
+  else{
+    service(g.frame(X,0,0,0))
+    service(g.frame(X,c.north,0,0))
+    for(const start of [0,c.north])floorPlate(g,X-1.446,X+1.446,start,start+6,0,true)
+  }
+  const q=g.frame(g.room.exit,g.room.depth-.04,0,0)
   for(const k of both)q.block(k*1.318,0,1.38,.256,.078,2.76,g.palette.wall,321)
   q.block(0,0,2.499,2.384,.078,.522,g.palette.wall,321)
 }
@@ -442,7 +454,8 @@ function fixtures(g){
       g.lathe(x,y,z,[[0,0],[.101,.003],[.111,.012],[.147,.01],[.148,.047]],p.zinc,330,8)
       g.lathe(x,y,z-.001,[[0,0],[.095,0],[.102,.003]],p.paper,21,8,lamp)
     }else if(f.kind==='globe'){
-      g.rod([x,y,z],[x,y,c.cap+c.pitch-.129],.011,p.bronze,330,6)
+      const top=c.roof?roofHeight(c,0):c.cap+c.pitch
+      g.rod([x,y,z],[x,y,top-.129],.011,p.bronze,330,6)
       g.lathe(x,y,z,[[0,-.174],[.053,-.165],[.104,-.138],[.144,-.097],[.171,-.028],
         [.172,.033],[.153,.084],[.104,.136],[0,.152]],p.paper,21,22,lamp)
       g.lathe(x,y,z,[[.139,.093],[.132,.112],[.046,.164],[.031,.252]],p.bronze,330,10)
@@ -467,6 +480,7 @@ export function buildMall(room,api){
   machines(g)
   for(const store of g.c.stores)shopFront(g,store)
   mallCourt(g)
+  if(g.c.island)upperMarket(g)
   photoCabinet(g,g.c.first,false)
   photoCabinet(g,g.c.last,true)
 }
@@ -524,4 +538,3 @@ function wayfinding(g){
   directory(g,c.centerX,y,z,c.cap-z-.116)
   directory(g,c.centerX+c.sign*(c.voidWidth+2.223),c.first.y-.896,c.soffit-.603,.603)
 }
-

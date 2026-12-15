@@ -39,7 +39,8 @@ export function precinctLight(room){
   const {centerX:X,centerY:Y,upper,soffit,cap,voidWidth:W,wellStart:A,wellEnd:B,
     inStart,inEnd,outStart,outEnd,south,north,retail}=c
   const level=2**(1.47*(p.lighting-.5)),bounce=p.bounce??1
-  const roof=cap+c.pitch*.559,day=level*(.839+.072*c.canopy)*(c.sails?.83:1)
+  const mean=c.roof?(c.roof.reduce((a,b)=>a+b)-c.roof[0]*.5)/(c.roof.length-1):.559
+  const roof=cap+c.pitch*mean,day=level*(.839+.072*c.canopy)*(c.sails?.83:1)
   const lights=new Map(),cell=(x,y)=>floor(x*.5)+floor(y*.5)*128
   for(const l of room.emitters||[]){
     if(l.z>cap+.31)continue
@@ -152,7 +153,13 @@ export function precinctLight(room){
       // and the adjacent two ceiling tiles, particularly at the reveal.
       const distance=y>north?min(abs(y-north-1.313),abs(y-north-4.58)):min(abs(y-1.672),abs(y-4.88))
       const reach=max(0,edge-.47)
-      const fall=exp(-2.87*(distance*distance+reach*reach)-2.369*abs(2.71-z))
+      let d2=distance*distance+reach*reach
+      if(c.halls){
+        const {a,b,y:v}=c.halls[y>north?1:0]
+        const around=(u,t)=>max(0,abs(u-x)-.47)**2+(v+t-y)**2
+        d2=min(around(a,1.327),around((a+b)*.5,2.748),around(b,4.714))
+      }
+      const fall=exp(-2.87*d2-2.369*abs(2.71-z))
       const glow=level*(.118+.127*bounce)*fall
       R+=glow;G+=glow*1.013;Blu+=glow*(y<north?.994:.818)
     }

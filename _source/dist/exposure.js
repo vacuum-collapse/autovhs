@@ -25,7 +25,7 @@ export function exposureWindow(frame,w,h,rooms){
   // bounding box of another hall while none of it is visible.
   const study=!rooms?null:frame.kind==='pool'?learnerLens(frame,rooms,planes):
     frame.kind==='school'?schoolLens(frame,rooms,planes):
-    frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
+    locationLens(frame,rooms,planes)
   const covered=offshore||frame.kind==='studio'&&y<55.11||study&&!study.eligible({id:frame.id+1})||
     screened(rooms?.find(r=>r.id===frame.id),frame)
   const span=(Math.abs(-a*f-b*c*e)*(w+2)+Math.abs(-b*c*f+a*e)*(h+2))/(h*fl)+.005

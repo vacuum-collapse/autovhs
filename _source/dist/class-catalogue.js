@@ -1,4 +1,5 @@
 import {random} from './plan.js'
+import {schoolYards,encloseYard,lightYards,schoolFronts} from './class-yard.js'
 import {outward} from './class-graph.js'
 
 const rnd=x=>Math.round(x*1e4)/1e4
@@ -95,18 +96,19 @@ function teach(c,profile,r){
 // Build the narrow portals from the same rectangles used by the sound
 // and layout solvers. Only walls with openings need separate lintels.
 function architecture(c,{wall,entry,W,depth},r){
-  const thick=.176,doorHeight=2.158
+  const thick=.176,doorHeight=2.158,H=c.campus?.publicHeight||2.76
   const doors=c.doors=[],panels=c.panels=[]
   function portal(x,y,Y){
     const l=x-1.215,h=x+1.215
-    wall(-W,y,l,Y);wall(h,y,W,Y);wall(l,y,h,Y,2.27,2.76)
+    wall(-W,y,l,Y,0,H);wall(h,y,W,Y,0,H);wall(l,y,h,Y,2.27,H)
   }
-  wall(-W-.193,0,-W,depth)
-  wall(W,0,W+.193,depth)
+  wall(-W-.193,0,-W,depth,0,H)
+  wall(W,0,W+.193,depth,0,H)
   portal(entry,0,.194);portal(c.exit,depth-.194,depth)
   for(const b of c.blocks){
+    if(b.court){encloseYard(b,wall);continue}
     const shut=b.use==='closed'
-    if(shut)wall(b.x,b.y,b.X,b.Y)
+    if(shut)wall(b.x,b.y,b.X,b.Y,0,H)
     const label=b.number
     const a=Math.floor(r()*4),d=(a+1+Math.floor(r()*3))%4
     for(const port of b.ports){
@@ -164,7 +166,9 @@ function plant(c,p,r){
       // A broken starter changes illumination, leaving the same desk
       // and the same lesson in position when wear changes.
       const power=.54+.34*r()
-      lights.push([h.axis?h.p:u,h.axis?u:h.p,dim?0:power,dim?'dead':'light'])
+      const x=h.axis?h.p:u,y=h.axis?u:h.p,H=c.campus?.publicHeight
+      if(H>2.76)lightsHigh.push([x,y,H-.251,dim?0:power*1.413,.954,1.027,1.105,.641,.162])
+      else lights.push([x,y,dim?0:power,dim?'dead':'light'])
     }
   }
   for(const id of c.visit){
@@ -195,6 +199,8 @@ function fit(b,c,p,r){
   const {w,d,origin}=b
   function item(kind,u,v,width,depth,z,h,more={}){
     const p={...localPoint(origin,u,v),nx:origin.nx,ny:origin.ny}
+    if(more.turn===2){p.nx=-p.nx;p.ny=-p.ny}
+    else if(more.turn){p.nx=-origin.ny*more.turn;p.ny=origin.nx*more.turn}
     const area=footprint(p,width,depth)
     if(kind==='chair'&&b.use==='assembly'&&Math.abs(u)<.991&&v<2.513)return
     if(area.x<b.x+.399||area.y<b.y+.399||area.X>b.X-.399||area.Y>b.Y-.399)return
@@ -209,8 +215,17 @@ function fit(b,c,p,r){
   // Leave the actual route clear while choosing the pitch and staggering.
   const lesson=b.use==='lesson',cook=b.use==='cook',art=b.use==='high',wash=b.use==='wash'
   const music=b.use==='music',assembly=b.use==='assembly'
-  const pitch=lesson?1.514:cook?2.119:art?1.411:wash?1.89:.814
-  const row=lesson?1.407:cook?2.196:art?1.632:wash?1.428:1.14
+  // Music can use a shallow horseshoe, a seminar can seat opposite
+  // banks across a demonstration aisle. Rotate the entire supported
+  // footprint before checking against the route or a cupboard.
+  const scheme=(b.seed>>>8&255)/256
+  const facing=c.campus&&lesson&&scheme<.329
+  const turned=c.campus&&lesson&&scheme>.979-.093*p.decoherence
+  const rake=c.campus&&(assembly||music)&&scheme<.443
+  const drift=c.campus&&!facing&&!turned&&!rake&&scheme>.523
+  if(c.campus)b.arrangement=facing?'banks':turned?'backwards':rake?'rehearsal':drift?'staggered':'ranks'
+  const pitch=facing?1.337:lesson?1.514:cook?2.119:art?1.411:wash?1.89:.814
+  const row=facing?1.546:lesson?1.407:cook?2.196:art?1.632:wash?1.428:1.14
   const start=music?2.345:assembly?2.174:cook?2.39:wash?1.856:1.76
   const cap=lesson?14:cook?6:art?11:wash?6:27
   const count=Math.floor((w-.813)/pitch)
@@ -220,17 +235,18 @@ function fit(b,c,p,r){
   const offset=(r()-.5)*Math.max(0,w-.941-pitch*count)
   const candidates=[]
   for(let j=0;j<n;j++)for(let k=0;k<count;k++){
-    const u=(k+.5-count/2)*pitch+offset
-    const v=start+j*row
+    const u=(k+.5-count/2)*pitch+offset+(drift?((j&1)-.5)*.43*pitch:0)
+    const v=start+j*row-(rake?Math.min(.623,.167*Math.abs(u)):0)
     const order=r()+.18*j/n
     candidates.push({u,v,order,j,k})
   }
   candidates.sort((a,b)=>a.order-b.order)
   const max=Math.min(Math.ceil(cap*p.density*1.14),Math.ceil(candidates.length*(.18+p.density)))
+  const yaw=(u,v,angle)=>rake?angle-.856*Math.atan2(u,v+.236):angle
   const kind=lesson?'desk':cook?'island':art?'easel':wash?'bench':'chair'
   for(const {u,v,j,k} of candidates){
     if(placed.length>=max)break
-    const drop=r(),tilt=(r()-.5)*.216*p.disorder
+    const drop=r(),tilt=yaw(u,v,(r()-.5)*.216*p.disorder)
     const upside=lesson&&r()<.094+.456*p.weirdness
     const hand=r()<.5?-1:1
     const h=lesson?upside?1.223:.771:cook?.902:art?1.01:.476
@@ -239,8 +255,10 @@ function fit(b,c,p,r){
     // and both chairs to the first free row without pushing the legs
     // through the opposite skirting or the back of a neighbouring chair.
     const extra={j,k,drop,tilt,upside,hand,seed:Math.floor(4294967296*r())}
-    const near=Math.max(start-(cook?.47:.391),.44+sy/2)
-    const far=b.d-.61-sy/2
+    if(facing||turned)extra.turn=turned?2:Math.sign(u)||1
+    const extent=facing?sx:sy
+    const near=Math.max(start-(cook?.47:.391),.44+extent/2)
+    const far=b.d-.61-extent/2
     for(const trial of [v,v+.21,v-.21,v+.428,v-.428,far,near]){
       if(trial<near||trial>far)continue
       if(item(kind,u,trial,sx,sy,lower,h,extra))break
@@ -256,7 +274,7 @@ function fit(b,c,p,r){
       for(const {u,v,j,k} of candidates){
         if(placed.length>=limit)break
         if(placed.some(q=>q.j===j&&q.k===k)||pass<2&&!adjacent({j,k}))continue
-        const tilt=(local()-.5)*.167*p.disorder,drop=local()
+        const tilt=yaw(u,v,(local()-.5)*.167*p.disorder),drop=local()
         const depth=v+.062*p.disorder*(local()-.5)
         item('chair',u,depth,sx,sy,.392,.476,{j,k,tilt,drop,seed:Math.floor(local()*4294967296),hand:1})
       }
@@ -270,7 +288,9 @@ export function assignClassrooms(c,ctx,r){
   c.walkMargin=.414
   c.noAuto=true
   teach(c,p,r)
+  if(c.campus)schoolYards(c,p)
   architecture(c,ctx,r)
   plant(c,p,r)
+  if(c.campus){lightYards(c);schoolFronts(c,ctx)}
   for(const id of c.visit)fit(c.blocks[id],c,p,r)
 }

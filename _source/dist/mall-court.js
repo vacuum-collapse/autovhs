@@ -285,7 +285,8 @@ function oakBed(g,length,count,seed,seats=true){
 function planting(g){
   const c=g.c,X=c.centerX,k=c.sign,W=c.voidWidth
   if(g.profile.density<.074)return
-  oakBed(g.frame(X-k*(W+.073),12.898,0,-k*PI*.5),3.621,7,c.shopSeed)
+  const move=c.wing&&Math.abs(c.fountain.x-X)+c.fountain.r>W-.777
+  oakBed(g.frame(X-k*(W+(move?2.179:.073)),12.898,0,-k*PI*.5),3.621,7,c.shopSeed)
   oakBed(g.frame(X+k*(W+.51),c.outEnd-.429,0,k*PI*.5),2.621,5,c.shopSeed+398)
   if(g.profile.density>.47){
     for(const s of both){
@@ -294,7 +295,7 @@ function planting(g){
   }
   const palm=(x,y,j)=>pottedPlant(g.api,x,y,0,{kind:'palm',seed:c.shopSeed+j*2337,scale:.993+.087*j,detail:j===1?1:0,occlusion:.391})
   palm(X-k*(W+.081),15.387,0)
-  palm(c.last.x+k*1.378,c.last.y-.197,1)
+  palm(c.last.x+(c.lastSide??k)*1.378,c.last.y-.197,1)
   if(g.profile.density>.641)palm(X-k*(W+.436),c.inEnd-2.484,2)
 }
 

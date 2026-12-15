@@ -1,7 +1,22 @@
 // Cue clocks belong to the chamber that supplied the object. UVs on
 // moving pieces carry the phase and the hinge distances at each corner.
 export const classVS=`
-  if(kind==652){
+  if(kind==1014){
+    // The pendulum is already in flight when this chamber arrives.
+    // Bend neither the steel rod nor the reflection on its brass bob.
+    bool across=uv.y>8.;
+    vec2 dir=across?vec2(1.,0.):vec2(0.,1.);
+    float lever=uv.y-(across?12.:4.);
+    float angle=.207*sin(seconds*sqrt(9.81/(uv.x-1.354))+uv.x*1.17);
+    float c=cos(angle),s=sin(angle);
+    mat2 R=mat2(c,s,-s,c);
+    vec2 span=vec2(lever,point.z-uv.x),delta=R*span-span;
+    P+=vec3(dir*delta.x,delta.y);
+    vec2 normal=vec2(dot(norm.xy,dir),norm.z);
+    delta=R*normal-normal;
+    N+=vec3(dir*delta.x,delta.y);
+    kind=646;
+  }else if(kind==652){
     float age=encounter-uv.x;
     if(uv.y< -1.){
       // A bead accelerates from rest, taps its neighbour twice and

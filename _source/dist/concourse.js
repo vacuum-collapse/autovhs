@@ -6,15 +6,19 @@ import {boardingCounter} from './boarding.js'
 import {hardCase} from './baggage.js'
 import {buildJetway} from './jetway.js'
 import {buildFlaps} from './flaps.js'
+import {pierSurvey,tracePier,pierFootprints} from './pier-route.js'
+import {transferCourt} from './transfer-court.js'
 
 // Two physically separate lounges share a seating plan, gate number, and
 // even the empty spaces in the seat banks. The bridge never teleports.
-export function planConcourse({r,ri,entry,sign,wall,pillar,node,depth,H,W,profile}){
-  const A=Math.max(-4.65,Math.min(4.65,entry))
-  const dir=Math.abs(A)>1.4?-Math.sign(A):sign
+export function planConcourse(ctx){
+  const {r,ri,entry,sign,wall,pillar,node,depth,H,W,profile}=ctx
+  const journey=pierSurvey(ctx)
+  const A=journey?.A??Math.max(-4.65,Math.min(4.65,entry))
+  const dir=journey?.dir??(Math.abs(A)>1.4?-Math.sign(A):sign)
   // Leave space for the sliding leaves and track beside the board.
   const gap=5.4+.6*ri(0,1)
-  const B=A+dir*gap,turn=15.84+r()*.33
+  const B=journey?.B??A+dir*gap,turn=15.84+r()*.33
   const gate=ri(1,9)*11,finish=ri(0,2),rowCount=ri(3,4),bankSize=ri(3,5)
   // Keep the original three draws even when a finish is prescribed.
   // Removing the early rows opens up the entrance without disturbing
@@ -31,10 +35,16 @@ export function planConcourse({r,ri,entry,sign,wall,pillar,node,depth,H,W,profil
   deck.baggageCart=(deck.trolley||profile.density>.79)&&profile.density>.114
   const stops=deck.stops=[]
   const stop=(type,x,y,atX,atY,z)=>stops.push({type,x,y,atX,atY,z,sign:dir})
-  if(Math.abs(entry-A)>.1){node(entry,2.27,1.3);node(A,2.27,1.3)}
-  node(A,6.96)
-  node(A,turn,1.56);node(B,turn,1.32)
-  node(B,36.1);node(B,turn+28.8,1.64);node(A,turn+28.8,1.36)
+  if(journey){
+    deck.journey=journey
+    tracePier(ctx,deck,turn)
+  }else{
+    if(Math.abs(entry-A)>.1){node(entry,2.27,1.3);node(A,2.27,1.3)}
+    node(A,6.96)
+    node(A,turn,1.56);node(B,turn,1.32)
+    node(B,36.1);node(B,turn+28.8,1.64);node(A,turn+28.8,1.36)
+    lights.push([A,2.15,.61],[A,49.62,.62])
+  }
   stop('board',A,13.72,A,18.69,2.13)
   stop('release',B,16.98,B,18.81,1.65)
   stop('apron',B,25.41,B+dir*5.2,29.57,1.75)
@@ -43,13 +53,14 @@ export function planConcourse({r,ri,entry,sign,wall,pillar,node,depth,H,W,profil
   function portal(x,y,Y,r,h){
     wall(-W,y,x-r,Y);wall(x+r,y,W,Y);wall(x-r,y,x+r,Y,h,H)
   }
-  lights.push([A,2.15,.61],[A,49.62,.62])
+  // A narrow predecessor may have no end wall outside its own aisle.
+  if(journey)portal(entry,0,.192,1.2,2.25)
   for(const y of [21.2,25,28.8,32])lights.push([B,y,y===28.8?.38:.66])
   for(const side of [-1,1]){
     wall(side*W,0,side*(W+.24),19.33)
     wall(side*W,33,side*(W+.24),depth)
     for(let i=0;i<rowCount;i++){
-      const y=7.11+i*(6.55/(rowCount-1))
+      const y=journey?(rowCount===4?[7.69,9.55,11.47,13.66]:[7.69,11.47,13.66])[i]:7.11+i*(6.55/(rowCount-1))
       const seat={n,flip:i%2===1&&scheme===2,skip:r()<.17?ri(0,bankSize-1)%n:-1}
       if(i<rowCount-rows)continue
       const span=side*(1.56+bankWidth*.307)
@@ -57,13 +68,17 @@ export function planConcourse({r,ri,entry,sign,wall,pillar,node,depth,H,W,profil
     }
   }
   for(const [x,g,d,v] of [[A,B,0,dir],[B,A,28.8,-dir]]){
-    portal(x,d?33:4.51,d+4.97,d?1.6:1.89,2.32)
+    const loft=journey?.lofts.find(b=>b.d===d)
+    portal(d?x:journey?.portal??x,d?33:4.51,d+4.97,d?1.6:journey?.throat??1.89,2.32)
     portal(g,d+18.91,d+19.33,1.29,2.23)
     for(const s of [-1,1]){
       const u=x+s*5.15
-      for(const y of [5.94,10.45,13.54])pillar(u,y+d,.41,.53)
+      for(const y of [journey?7.69:5.94,10.45,13.54])pillar(u,y+d,.41,.53)
     }
     for(const u of [-7,-3.6,0,3.6,7])for(const y of [6.36,9.98,13.5,17.38]){
+      // A practical pendant replaces each ceiling fitting in the cut.
+      const lamp=Math.round((x+u-.6)/1.2)*1.2+.6
+      if(loft&&y<16&&Math.abs(lamp-x)<loft.width+.558)continue
       const power=u===0?.81:Math.abs(u)>5?.39:.67
       lights.push([x+u,y+d,power*(d?.79:1)])
     }
@@ -81,6 +96,7 @@ export function planConcourse({r,ri,entry,sign,wall,pillar,node,depth,H,W,profil
   }
   for(const s of [-1,1])wall(A+s*1.47,48.13,A+s*1.7,depth)
   portal(A,depth-.22,depth,1.275,2.32)
+  if(journey)pierFootprints(deck)
   return {exit:A,door:2.55,custom:deck}
 }
 
@@ -91,6 +107,7 @@ export function buildConcourse(room,api){
   // Reuse dimensional details, but bake the light at each actual point.
   lounge(room,api,false)
   lounge(room,api,true)
+  if(room.custom.journey)transferCourt(room,api)
 }
 function lounge(room,api,second){
   const d=second?28.8:0
@@ -107,13 +124,13 @@ function lounge(room,api,second){
   const bay={face,box,tube,light,letter,quad:api.quad,decal:api.decal,
     vert:(p,...args)=>api.vert(shift(p),...args),
     rounded:(center,h,r,point,...args)=>api.rounded(center,h,r,p=>shift(point(p)),...args)}
-  suspendedCeiling(bay,A,room.custom,room.profile)
+  suspendedCeiling(bay,A,room.custom,room.profile,d)
   airlineClock(bay,A-dir*2.959,18.837,second)
   boardingSeats(bay,benches,A,dir,room.custom,room.profile,second)
   amenityBay(bay,A,B,dir,room.custom,room.profile,second)
   boardingCounter(bay,A,dir,room.custom,room.profile)
   buildFlaps({custom:{A,gate,frozen:second,scheme}},bay)
-  gateMarker(bay,A,second?4.113:4.412,room.custom)
+  gateMarker(bay,second?A:room.custom.journey?.portal??A,second?4.113:4.412,room.custom)
   gateMarker(bay,B,second?18.813:18.291,room.custom)
   hardCase(bay,A-dir*1.43,12.56,room.custom,room.profile)
 }

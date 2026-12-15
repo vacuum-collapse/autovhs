@@ -277,6 +277,10 @@ for(const seed of [0,2592,4194304,3571908897]){
   assert(far.at>near.at+.04&&far.at<near.at+.144)
   assert.equal(near.x,c.pa.x)
   assert(Math.sign(near.x-c.centerX)===-Math.sign(far.x-c.centerX))
+  const ear={...c.stops.find(s=>s.type==='precinct'),z:c.upper+1.54}
+  const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+  const extra=range(near,far)+range(far,ear)-range(near,ear)
+  assert(Math.abs(extra-(far.at-near.at)*343)<1e-6)
   const f={id:room.id,kind:'mall',x:c.centerX,y:c.inStart+1.31,z:1.55,yaw:0}
   const bridge={...f,y:c.centerY,z:c.upper+1.55}
   const store={...bridge,x:c.centerX+c.retail-1}
@@ -284,7 +288,11 @@ for(const seed of [0,2592,4194304,3571908897]){
   assert.equal(footSurface(room,{...f,y:c.outEnd-.31}),'tread')
   assert.equal(footSurface(room,bridge),'stone')
   assert(chamberMix(bridge,room).tail>chamberMix(store,room).tail)
-  assert.equal(chamberMix(bridge,room).roof,c.cap+c.pitch)
+  assert.equal(chamberMix(bridge,room).roof,c.cap+c.pitch*(c.roof?.[0]??1))
+  if(c.roof)for(let i=0;i<c.roof.length-1;i++){
+    const x=c.centerX+c.voidWidth*i/(c.roof.length-1)
+    assert(Math.abs(chamberMix({...bridge,x},room).roof-(c.cap+c.pitch*c.roof[i]))<.001)
+  }
   assert(reflections(bridge,room)[4].delay>reflections(store,room)[4].delay)
   const lower={...near,x:store.x,y:store.y,z:1.55}
   const under=transmission(lower,store,rooms)

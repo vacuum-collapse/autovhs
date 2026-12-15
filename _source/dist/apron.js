@@ -142,7 +142,7 @@ export const apronFS=`
     // The opposite jamb, apron, rail and ceiling reflected at the
     // correct depth, mixed with the bridge's real fluorescent sources.
     vec3 ray=reflect(-v,n);
-    float path=3.266/max(abs(ray.x),.053);
+    float path=(3.266+L.g)/max(abs(ray.x),.053);
     float farZ=P.z+path*ray.z,farY=L.r+path*ray.y;
     vec2 pane=vec2(L.r,P.z);
     float wash=tex(patina,pane*vec2(.653,.253)+.072*finish.r).r;
@@ -152,6 +152,7 @@ export const apronFS=`
     float trim=min(min(abs(farY-25.67),abs(farY-27.88)),min(abs(farY-21.49),abs(farY-30.41)));
     float opening=smoothstep(.991,1.022,farZ)*(1.-smoothstep(2.297,2.334,farZ));
     opening*=smoothstep(.048,.108,trim)*smoothstep(20.1,20.23,farY)*(1.-smoothstep(31.799,31.89,farY));
+    if(L.g>.1)opening*=smoothstep(23.49,23.69,farY)*(1.-smoothstep(29.48,29.69,farY));
     vec3 ghost=mix(vec3(.426,.427,.377),vec3(.087,.132,.149),opening);
     ghost=mix(ghost,vec3(.39,.433,.413),line(farZ-.886,.032));
     ghost=mix(ghost,vec3(.13,.086,.049),line(farZ-.702,.057));
@@ -163,7 +164,7 @@ export const apronFS=`
     vec3 coat=mix(ghost,vec3(.383,.446,.423),.177+.34*smear);
     float roll=exp(-24.*abs(farZ-2.662))*(.37+.63*step(.28,fract(farY/3.8)));
     coat+=vec3(.179,.167,.105)*roll;
-    if(background.w>=0.){
+    if(background.w>=0.&&L.b<.5){
       // Beads drag thin, uneven trails down the exterior of each pane.
       // They catch the outside light long before thunder reaches the pier.
       float age=background.w,weather=smoothstep(.04,1.55,age);

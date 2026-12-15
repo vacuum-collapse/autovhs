@@ -39,10 +39,21 @@ function layout(c){
       panels.push({x:p.x+p.ny*width*.5,y:p.y-p.nx*width*.5,
         u:-p.ny*width,v:p.nx*width,z:p.z-h,Z:p.z+h,reflect:wet?.856:.736})
     }
+    if(b.court){
+      const q=b.court
+      for(const side of [1,-1]){
+        const {x,y,line}=b.ports[side===1?b.enter:b.leave]
+        const nx=q.nx*side,ny=q.ny*side
+        doors.push({x:x+.088*nx,y:y+.088*ny,nx,ny,a:b.id,h:q.top,
+          width:2*q.gap,sill:0,aisle:c.halls[line].width+.088})
+        panels.push({x:q.x-side*q.radius*q.ny,y:q.y+side*q.radius*q.nx,
+          u:q.nx*q.L,v:q.ny*q.L,z:0,Z:1.051,reflect:.323})
+      }
+    }
     cells.push({id:b.id,x:b.x+.088,X:b.X-.088,y:b.y+.088,Y:b.Y-.088,roof:b.height,
       floor:floor(b.floor),panels,extra,plaster:wet?.045:.079,ceiling:wet?.113:.154})
   }
-  const hall={floor:floor(c.floor),roof:2.76,tail:.069,space:.372,bright:.667,panels:[]}
+  const hall={floor:floor(c.floor),roof:c.campus?.publicHeight||2.76,tail:.069,space:.372,bright:.667,panels:[]}
   for(const p of c.doors)if(p.open){
     const {nx,ny,width}=p
     const q=cells.find(c=>c.id===p.block)

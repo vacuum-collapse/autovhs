@@ -49,7 +49,11 @@ function nameBoard(g,s,sign,span){
     }
   }
   const n=max(2,Math.ceil(span/1.76))
-  for(const d of both)for(let i=0;i<=n;i++)g.screw((i/n-.5)*(span-.105),-.131,z+d*.297,.009)
+  for(const d of both)for(let i=0;i<=n;i++){
+    const x=(i/n-.5)*(span-.105)
+    if(g.c.wing&&!s.near)g.card(x,-.131,z+d*.297,.013,.013,p.nickel,43)
+    else g.screw(x,-.131,z+d*.297,.009)
+  }
 }
 
 function shutter(g,s,span){

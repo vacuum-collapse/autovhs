@@ -79,7 +79,9 @@ export function noticeActivity(room,q,s,age,out,mild,send){
     Z+=(1.08-Z)*lift
   }else if(type==='houseBall'){
     const u=clamp((age-.73)/1.26,0,1)
-    atX=sign*(-3.612-.794*u*(1.22-.22*u))
+    const d=.794*u*(1.22-.22*u),ball=c.rolling
+    atX=ball?ball.x-ball.dx*d:sign*(-3.612-d)
+    if(ball)atY=ball.y-ball.dy*d
     Z=.502
   }else if(type==='atrium'){
     Z+=5.4*ease((age-.04)/2.77)

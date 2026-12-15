@@ -2,6 +2,7 @@ import {printUV} from './printing.js'
 import {domesticSeed,fitting} from './domestic.js'
 import {pictureTube} from './picture-tube.js'
 import {standingLamp} from './lamps.js'
+import {luggage,hiFi} from './mall-bridge.js'
 
 const {PI,sin,cos,min,max,hypot,abs,round,sign}=Math
 const TAU=2*PI,both=[-1,1]
@@ -281,6 +282,7 @@ export function windowDressing(g,s,w,d){
   if(g.profile.density<.027||r()>min(1,.116+g.profile.density*1.194))return
   if(!s.near)return acrossCourt(g,s,w,d,r)
   if(s.family==='gifts')return greetings(g,s,w,d,r)
+  if(s.concession)return jointDisplay(g,s,w,d,r)
   const side=s.tile%2?1:-1
   const promo=g.rel(side*(w*.5-.34),.254,0,-.104*side)
   if(s.family==='travel'||s.family==='photo'||s.family==='print'){
@@ -304,6 +306,61 @@ export function windowDressing(g,s,w,d){
     }
     ticket(promo,...tags[s.family])
   }
+}
+
+// Merchants share the window, each with their own price card. Reuse
+// the cases, kit and gift stock from the rest of the precinct.
+function jointDisplay(g,s,w,d,r){
+  const p=g.palette,side=s.tile%2?1:-1
+  const deck=s.concession==='sound',bag=s.concession==='holiday',shoeShop=s.concession==='leather'
+  const tone=[p.burgundy,p.navy,p.evergreen,p.zinc][s.tile%4]
+  const art=deck?'sale':bag?'autumn':shoeShop?'friends':'film'
+  const x=side*w*.221,width=min(w*.447,1.488)
+  const back=g.rel(0,d-.082,0)
+  back.block(0,0,1.276,w-.156,.119,2.189,tone)
+  const height=deck||bag?.913:1.334
+  const paper=deck||bag?1.373:.968
+  back.block(x,-.068,1.553,paper+.038,.026,height+.038,p.brass,330)
+  sheet(back,art,x,-.083,1.553,paper,height)
+  back.label(deck?'CHARTS':bag?'GET AWAY':shoeShop?'LEATHER':'1 HOUR',
+    -x,-.062,2.021,.138,p.ivory,width*.82,{font:'serif',tracking:.104})
+  // The two plinths can be read separately even on the reflected side.
+  const low=plinth(g.rel(x,.87),width,.681,.417+.161*r(),tone)
+  const high=plinth(g.rel(-x,1.107),width,.856,.698+.276*r(),p.walnut)
+  if(deck){
+    hiFi(high.rel(-.026,.361,-.016))
+    for(let i=-1;i<=1;i++){
+      const sleeve=low.rel(i*.329,.063,0,-.127*i)
+      sleeve.block(0,0,.161,.307,.046,.322,p.paper)
+      sleeve.card(0,-.024,.165,.294,.294,print[s.tile+1-i])
+      sleeve.disc(0,-.027,.179,.122,p.iron,20,14)
+      sleeve.disc(0,-.029,.179,.041,p.honey,20,8)
+    }
+  }else if(shoeShop){
+    luggage(high.rel(-.219,.042,0,-.152),p.cherry)
+    luggage(high.rel(.232,-.173,0,.243),p.rubber)
+    for(const k of both){
+      const q=low.rel(k*.219,0,0,k*.361)
+      q.block(0,0,.051,.346,.198,.102,p.ivory)
+      shoe(q.rel(0,.041,.103),k>0?p.rubber:p.burgundy)
+      shoe(q.rel(0,-.052,.103),k>0?p.rubber:p.burgundy)
+    }
+  }else{
+    if(bag){
+      luggage(high.rel(.182,.017,0,-.126),tone)
+      luggage(high.rel(-.199,-.215,0,.138),p.cherry)
+    }else{
+      wrapped(high.rel(0,.019,0,.107),.589,.449,.342,p.paint,p.brass)
+      wrapped(high.rel(.027,0,.344,-.15),.43,.281,.189,p.ivory,p.burgundy)
+    }
+    for(let i=0;i<4;i++){
+      const q=low.rel((i-1.5)*.284,.02,0,.106*(1.5-i))
+      q.block(0,0,.199,.256,.071,.395,p.paper)
+      sheet(q,'card'+(s.tile+i)%6,0,-.037,.199,.249,.383)
+    }
+  }
+  ticket(g.rel(-x,.275,0,-side*.149),...(
+    deck?['SPECIAL','£149']:bag?['FLIGHTS','£189']:shoeShop?['CASE','£49']:['FROM','95p']))
 }
 
 function plinth(g,w,d,h,color){
@@ -688,4 +745,3 @@ function shelves(g,s,w,d,r){
     }
   }
 }
-

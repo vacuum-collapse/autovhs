@@ -28,6 +28,13 @@ export function boundRuns({v,i,opaque}){
         if(m===991){dx=.027;dz=.007}
         // A silver fob can share a material run with the rigid bowl.
         if(m===1000||m===1001){travel=dx=0;dz=2.06}
+        if(m===1014){dx=travel=1.62;dz=.286}
+        // Grille and balloons in the two-storey precinct.
+        if(m===1018){travel=.251;dx=.336;dz=6.47}
+        if(m===1010||m===1011){travel=0;dx=2.031;dz=1.205}
+        if(m===590){travel=dx=1.56;dz=.74}
+        if(m===591){travel=dx=16.3;dz=0}
+        if(m===593){travel=dx=.083;dz=.291}
         if(m===992)dz=1.045
         if(m===995){travel=.041;dz=.976}
         if(m===996){travel=1.33;dx=1.18;dz=.541}

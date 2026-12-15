@@ -46,8 +46,11 @@ export function backgroundScene(room,queue,mild=false){
     // The operator doesn't turn or stop for the lights.
     return {...scene('lateShift',c.A,46.5,2.1,14.4,2.37),across:-c.sign}
   }
-  if(room.kind==='bowling'&&chance<.71&&!queue.some(q=>q.type==='pinsetter'))
-    return scene('laneOiler',oilerPosition(c.sign,0),oilerLane,.32,10.26,1.59)
+  if(room.kind==='bowling'&&c.oiler!==false&&chance<.71&&!queue.some(q=>q.type==='pinsetter')){
+    const site=scene('laneOiler',oilerPosition(c.sign,0),c.oiler?.y??oilerLane,.32,10.26,1.59)
+    if(c.oiler)site.trigger=c.oiler.trigger
+    return site
+  }
   if(room.kind==='concourse'&&chance<.49){
     return {...scene('distantStorm',c.B+c.dir*9.39,29.24,2.7,14.23,2.13),
       bridge:c.B,sign:c.dir,mild}
@@ -70,7 +73,7 @@ export function advanceBackground(scene,room,x,y,s,t,send){
   if(scene.kind==='printout'&&s<scene.site.trigger)return
   if(scene.kind==='divider'&&y<15.26)return
   if(scene.kind==='lateShift'&&y<room.custom.mid-7.3)return
-  if(scene.kind==='laneOiler'&&y<9.91)return
+  if(scene.kind==='laneOiler'&&(scene.trigger==null?y<9.91:s<scene.trigger))return
   if(scene.kind==='distantStorm'&&y<19.63)return
   if(scene.kind==='washBack'&&(y<room.custom.bend-.28||Math.abs(x-room.custom.B)>1.86))return
   scene.t=t

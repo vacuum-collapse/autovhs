@@ -8,7 +8,7 @@ const sets=[
   ['GYM',[992,993,994,995,920,921,922,64,65,66,67,69,130,131,133,134,135,136,137,138,139,...Array.from({length:20},(_,i)=>400+i)]],
   ['ATRIUM',[984,985,70,72,73,74,75,76,100,101,102]],
   ['FREIGHT',[77,78,79,81,82,83,84,...Array.from({length:20},(_,i)=>835+i)]],
-  ['STATION',[1000,1001,85,86,87,88,89,90,91,92,93,94,95,...Array.from({length:30},(_,i)=>480+i)]],
+  ['STATION',[1000,1001,1010,1011,85,86,87,88,89,90,91,92,93,94,95,...Array.from({length:30},(_,i)=>480+i)]],
   ['WASH',[104,105,106,107,109,110,...Array.from({length:25},(_,i)=>855+i)]],
   ['LAMPS',[301,307],true],
   ['PLANTS',[380,388],true],
@@ -17,11 +17,11 @@ const sets=[
   // 157 is a dial in both the library and the civic hall. Each room
   // already requests its own clock movement with its structural materials.
   ['REGISTRY',[150,151,152,153,154,155,156,158,159,...Array.from({length:20},(_,i)=>700+i),...Array.from({length:6},(_,i)=>880+i)]],
-  ['CLASSES',[640,659],true],
+  ['CLASSES',[1014,...Array.from({length:20},(_,i)=>640+i)]],
   ['LIBRARY',[240,259],true],
   ['STACKS',[760,789],true],
-  ['MALL',[320,339],true],
   ['BANQUET',[983,986,987,...Array.from({length:20},(_,i)=>280+i)]],
+  ['MALL',[1018,...Array.from({length:20},(_,i)=>320+i)]],
   ['SALON',[988,989,990,991,...Array.from({length:26},(_,i)=>160+i),...Array.from({length:20},(_,i)=>810+i)]],
   ['CLOAK',[220,239],true],
   ['CINEMA',[460,479],true],
@@ -31,7 +31,7 @@ const sets=[
   ['OVERFLOW',[620,639],true],
   ['FLAT',[660,679],true],
   ['PROMENADE',[680,699],true],
-  ['BOWLING',[900,901,902,903,904,905,906,907,908,909,923,924,925]],
+  ['BOWLING',[590,591,592,593,900,901,902,903,904,905,906,907,908,909,923,924,925]],
   ['GLASSHOUSE',[910,919],true],
   ['PRINT',[600,601,602,673,699]],
   ['FERRY',[930,949],true],
@@ -39,8 +39,12 @@ const sets=[
 ]
 // All 32 bits are in use, including the sign bit. Never alias a new family to OFFICE.
 if(sets.length>32)throw Error('Material mask overflow')
-const features=new Uint32Array(1024)
+// Material numbers travel as binary16. Every integer in this table is
+// exactly representable, including the second thousand.
+export const materialCapacity=2048
+const features=new Uint32Array(materialCapacity)
 for(const [i,[name,kinds,range]] of sets.entries()){
+  if(kinds.some(k=>!Number.isInteger(k)||k<0||k>=materialCapacity))throw Error('Invalid material in '+name)
   if(range){
     for(let n=kinds[0];n<=kinds[1];n++)features[n]|=1<<i
   }else for(const k of kinds)features[k]|=1<<i

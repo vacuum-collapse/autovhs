@@ -2,17 +2,22 @@
 // hall has two neighbours at its ends. Equal cuts in two different
 // blocks make a four-way crossing. The others make offset T junctions.
 // South is local y=0. Edges run S,E,N,W around each block.
+import {schoolCampus,schoolRows,schoolCircuit} from './class-campus.js'
+
 export const outward=[[0,-1],[1,0],[0,1],[-1,0]]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const round=x=>Math.round(x*10000)/10000+0
 const snap=x=>Math.round(x/.3)*.3
 export function classBounds(p){
+  const campus=schoolCampus(p)
+  if(campus)return [campus.W,campus.depth]
   const k=p.complexity
   const w=12.3+.3*Math.floor(8*p.scale+10*k)
   const d=24.6+.6*Math.floor(9*p.style+13*k)
   return [round(w),round(d)]
 }
 export function schoolGraph({entry,sign,W,depth,profile},r){
+  const campus=schoolCampus(profile)
   const pick=a=>a[Math.floor(r()*a.length)]
   const {complexity:depthBias,weirdness}=profile
   const hall=()=>pick([2.4,2.7,2.7,3,3.3])
@@ -44,7 +49,8 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
     l.hi=l.axis?depth-N:W
   }
   const head=dot(root.edge[0],entry),foot=dot(root.edge[2],exit)
-  const pending=[root],target=4+Math.floor(depthBias*5+r()*2.2)
+  const pending=campus?schoolRows(campus,root,line,r):[root]
+  const target=campus?pending.length:4+Math.floor(depthBias*5+r()*2.2)
   const minimum=5.94
   // Prefer splitting very elongated spaces but allow an imbalanced
   // split. A large room can become a hall or a clerestory.
@@ -91,7 +97,8 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
       return {x:horiz?cx:face===1?X:x,y:horiz?face===0?y:Y:cy,
         face,block:id,line:l.id,node:dot(l,horiz?cx:cy)}
     })
-    return {id,x,y,X,Y,cx,cy,ports,use:'closed',height:2.76}
+    return {id,x,y,X,Y,cx,cy,ports,use:'closed',height:2.76,
+      ...(campus?{row:p.row,col:p.col}:{})}
   })
   for(const l of halls){
     const pos=l.axis?'y':'x'
@@ -139,7 +146,8 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
   }
   const departure=search(foot)
   const walks=[],raw=[],selected=new Set(),encounters=[],loops=[]
-  const visitCount=Math.min(blocks.length,2+Math.min(2,Math.floor(r()*1.64+1.31*depthBias)))
+  const circuit=campus&&schoolCircuit(campus,blocks,r,sign)
+  const visitCount=circuit?.length||Math.min(blocks.length,2+Math.min(2,Math.floor(r()*1.64+1.31*depthBias)))
   let here=head,back=-1
   const add=({x,y},radius=1.17)=>{
     const p=raw.at(-1),v=raw.at(-2)
@@ -162,8 +170,8 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
   }
   for(let stage=0;stage<visitCount;stage++){
     const way=search(here,back)
-    let best=Infinity,choice
-    for(const b of blocks){
+    let best=Infinity,choice=circuit?.[stage]
+    if(!choice)for(const b of blocks){
       if(selected.has(b.id))continue
       const value=r()*8
       for(const start of b.ports)for(const end of b.ports){
@@ -179,15 +187,18 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
     const {b,start,end}=choice
     follow(way,start.node)
     selected.add(b.id)
-    const k=encounters.length
-    encounters.push(b.id)
-    Object.assign(b,{stage:k,enter:start.face,leave:end.face})
+    if(choice.court)b.court=true
+    else{
+      b.stage=encounters.length
+      encounters.push(b.id)
+    }
+    b.enter=start.face;b.leave=end.face
     add({x:b.cx,y:b.cy},1.01)
     add(nodes[end.node])
     here=end.node;back=-1
     // A real loop around the return wall. The very same doorway is
     // reached from the other side of a junction, without teleporting.
-    if(!loops.length&&stage<visitCount-1&&r()<.035+.175*depthBias+.193*weirdness){
+    if(!choice.court&&!loops.length&&stage<visitCount-1&&r()<.035+.175*depthBias+.193*weirdness+(campus?.19:0)){
       const around=search(here)
       if(around.d[start.node]<21.1){
         follow(around,start.node)
@@ -198,5 +209,7 @@ export function schoolGraph({entry,sign,W,depth,profile},r){
   follow(search(here,back),foot)
   add({x:exit,y:depth})
   const points=raw.map(p=>[p.x,p.y,p.radius])
-  return {halls,nodes,links,walks,points,blocks,visit:encounters,loops,exit,hubCount,choices,sign}
+  const c={halls,nodes,links,walks,points,blocks,visit:encounters,loops,exit,hubCount,choices,sign}
+  if(campus)c.campus=campus
+  return c
 }

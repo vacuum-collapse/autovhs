@@ -1,5 +1,6 @@
 import {down,up,schoolFitting,steel,ink,seal,ivory,tone,dye,cream} from './class-fit.js'
 import {wallPoint} from './class-catalogue.js'
+import {outward} from './class-graph.js'
 
 // Each strip ends on a real adjoining strip. The lit floor grid never
 // bridges a closed room, or a hole left under an open threshold.
@@ -55,7 +56,7 @@ function lining(f,lo,hi,z,Z,m,paint){
 }
 function panelling(f,scheme,lo,hi,H,gap=0,wet=false,publicSide=false,lintel=2.158,opening=null){
   const outside=opening&&publicSide?-1:1
-  const h=wet?1.672:publicSide?1.086:1.021
+  const h=wet?1.672:publicSide?scheme.dado||1.086:1.021
   function section(a,b){
     if(b-a<.0001)return
     lining(f,a,b,0,h,wet?642:644,wet?[.742,.739,.647]:publicSide?scheme.band:tone(scheme.band,1.22))
@@ -85,9 +86,9 @@ function panelling(f,scheme,lo,hi,H,gap=0,wet=false,publicSide=false,lintel=2.15
   run(f,lo,hi,[[0,H-.049,.472],[.024,H-.043,1.104],[.024,H]],644,tone(scheme.wall,.886),outside,-outside)
 }
 
-function endWall(api,W,y,n,center,scheme){
+function endWall(api,W,y,n,center,scheme,H){
   const f=schoolFitting(api,{x:center,y,nx:0,ny:n})
-  panelling(f,scheme,-W+center*n,W+center*n,2.76,1.215,false,true,2.27)
+  panelling(f,scheme,-W+center*n,W+center*n,H,1.215,false,true,2.27)
   for(const s of [-1,1]){
     f.block(s*1.215,-.077,0,.137,.258,2.304,644,scheme.trim)
     f.block(s*1.193,.052,.04,.021,.011,2.196,644,scheme.band)
@@ -149,21 +150,41 @@ function tallCeiling(api,b){
 }
 
 export function teachingShell(room,api){
-  const {custom:c,width:W,depth}=room,scheme=c.paint
+  const {custom:c,width:W,depth}=room,scheme=c.paint,H=c.campus?.publicHeight||2.76
   for(const h of c.halls){
     const l=h.p-h.width*.5,r=h.p+h.width*.5
-    deck(api,c,...(h.axis?[l,h.lo,r,h.hi]:[h.lo,l,h.hi,r]),2.76,c.floor)
+    deck(api,c,...(h.axis?[l,h.lo,r,h.hi]:[h.lo,l,h.hi,r]),H,c.floor)
   }
   for(const id of c.visit){
     const b=c.blocks[id]
     deck(api,c,b.x,b.y,b.X,b.Y,b.height,b.floor)
     if(b.height>2.76)tallCeiling(api,b)
   }
+  for(const b of c.blocks)if(b.court){
+    for(const {face,x,y} of b.ports){
+      const [nx,ny]=outward[face],v=face%2?y:x,d=nx||-ny
+      const a=((face%2?b.y:b.x)-v)*d,r=((face%2?b.Y:b.X)-v)*d
+      const lo=Math.min(a,r),hi=Math.max(a,r)
+      const half=face===b.enter||face===b.leave?b.court.gap:0
+      const hall=schoolFitting(api,{x,y,nx,ny})
+      panelling(hall,scheme,lo,hi,H,half,false,true,b.court.top)
+      const inner=schoolFitting(api,{x:x-.176*nx,y:y-.176*ny,nx:-nx,ny:-ny})
+      panelling(inner,scheme,-hi+.176,-lo-.176,b.height,half,false,false,b.court.top)
+      if(!half)continue
+      for(const s of [-1,1]){
+        hall.block(s*half,-.081,.001,.139,.253,b.court.top,645,scheme.trim)
+        hall.block(s*(half-.013),.063,0,.023,.014,b.court.top,646,steel)
+        hall.block(s*(half-.023),-.217,0,.055,.041,b.court.top,644,scheme.band)
+      }
+      hall.block(0,-.094,b.court.top-.057,half*2+.194,.247,.144,645,scheme.trim)
+      hall.block(0,-.061,.001,half*2,.218,.005,646,steel)
+    }
+  }
   for(const panel of c.panels){
     const {lo,hi,open,visible,width,x,y,nx,ny,block}=panel
     const b=c.blocks[block]
     const f=schoolFitting(api,panel)
-    panelling(f,scheme,lo,hi,2.76,visible?width*.5:0,false,true,2.158,panel)
+    panelling(f,scheme,lo,hi,H,visible?width*.5:0,false,true,2.158,panel)
     if(b.use==='closed')continue
     const inner=schoolFitting(api,{x:x-.176*nx,y:y-.176*ny,nx:-nx,ny:-ny})
     const reverse={transom:panel.transom}
@@ -172,15 +193,14 @@ export function teachingShell(room,api){
   }
   for(const s of [-1,1]){
     const f=schoolFitting(api,{x:s*W,y:depth*.5,nx:-s,ny:0})
-    panelling(f,scheme,-depth*.5,depth*.5,2.76,0,false,true)
+    panelling(f,scheme,-depth*.5,depth*.5,H,0,false,true)
   }
-  endWall(api,W,.194,1,room.entry,scheme)
-  endWall(api,W,depth-.194,-1,c.exit,scheme)
+  endWall(api,W,.194,1,room.entry,scheme,H)
+  endWall(api,W,depth-.194,-1,c.exit,scheme,H)
   for(const light of c.practicals){
     if(light[2]<2.8)continue
     const [x,y]=light
     const b=c.blocks.find(a=>x>a.x&&x<a.X&&y>a.y&&y<a.Y)
-    hanging(api,light,b.height)
+    if(!b?.court)hanging(api,light,b?.height||H)
   }
 }
-

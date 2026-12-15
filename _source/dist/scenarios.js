@@ -228,7 +228,10 @@ export function asideCue(q,s,t,active,out,mild,send,room){
     zoom=.162*watch
     kick=.073*pulse(a,.347,.67,.149)
   }else if(type==='houseBall'){
-    atX+=sign*(.628-.794*ease((a-.73)/1.26))
+    const ball=room.custom.rolling
+    const offset=.628-.794*ease((a-.73)/1.26)
+    atX+=(ball?.dx??sign)*offset
+    atY+=(ball?.dy??0)*offset
     lower=.284*watch
     zoom=.64*watch
     kick=.058*pulse(a,1.99,2.32,.16)
@@ -238,7 +241,10 @@ export function asideCue(q,s,t,active,out,mild,send,room){
     kick=-.061*pulse(a,4.23,4.54,.15)
   }else if(type==='lastFrame'){
     zoom=1.09*watch
-    atY+=sign*(.48-.96*ease((a-.43)/2.92))
+    const axis=room.custom.screenAxis
+    const offset=.48-.96*ease((a-.43)/2.92)
+    atX+=(axis?.x??0)*offset
+    atY+=(axis?.y??sign)*offset
   }else if(reply){
     const reverse=ease((a-1.87)/1.07)
     if(a>=1.8&&!q.heard){

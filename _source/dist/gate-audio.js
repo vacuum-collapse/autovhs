@@ -17,8 +17,13 @@ export function gateMix(c,f){
   const carpet=c.scheme===2
   const hard=carpet?.63:1
   const room=1-tunnel
+  const loft=c.journey?.lofts.find(({x,d,width})=>Math.abs(f.x-x)<width&&f.y>d+5.06&&f.y<d+15.27)
+  const canopy=loft?ease(f.y-loft.d,5.06,6.56)*(1-ease(f.y-loft.d,13.77,15.27))*
+    ease(loft.width-Math.abs(f.x-loft.x),0,1.44):0
+  const height=2.76+canopy*((loft?.roof||2.76)-2.76)
+  const annex=c.journey?.sleeve?ease(f.y,23.49,24.74)*(1-ease(f.y,28.44,29.69)):0
   return {space:room*(carpet?.45:.74)+tunnel*(.246-.034*seal),
-    tail:room*(carpet?.091:.174)+tunnel*.032,roof:2.76-.164*seal,
+    tail:room*(carpet?.091:.174)+tunnel*.032+.057*canopy+.021*annex,roof:height-.164*seal,
     bright:room*hard+tunnel*(.69-.12*seal)}
 }
 export function gatePanels(c,f,add){
@@ -26,7 +31,15 @@ export function gatePanels(c,f,add){
     if(f.y>18.53&&f.y<33.71){
       // A folded seal and its steel collar stand proud of the glass.
       const pane=f.z>1.004&&f.z<2.313&&f.y>20.18&&f.y<31.88
-      add(c.B+s*(pane?1.641:1.591),19.33,0,13.67,pane?.773:.56)
+      const sleeve=s===-c.dir&&c.journey?.sleeve
+      const edge=c.B+s*(pane?1.641:1.591)
+      if(!sleeve)add(edge,19.33,0,13.67,pane?.773:.56)
+      else{
+        add(edge,19.33,0,4.16,pane?.773:.56)
+        add(edge+s*sleeve,23.49,0,6.2,pane?.773:.56)
+        add(edge,29.69,0,3.31,pane?.773:.56)
+        for(const y of [23.49,29.69])add(edge,y,s*sleeve,0,.51)
+      }
       for(const y of [23.13,30.05])add(c.B+s*1.521,y-.36,0,.72,.24)
     }
     if(f.y<20.73&&f.z<=2.209){
