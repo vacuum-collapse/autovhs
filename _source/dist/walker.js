@@ -130,7 +130,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       }
       walkAt=walkingLine(room,director.marks,mild)||at
       circuit=null;power.fill(1)
-      if((shuffle||room.kind==='glasshouse'||room.kind==='bowling'||room.kind==='promenade'||room.kind==='overflow'||room.kind==='mall'||room.kind==='banquet'||room.kind==='library'||room.kind==='cloakroom'||room.kind==='municipal'||room.kind==='cinema'||room.kind==='showroom'||room.kind==='survey'||room.kind==='enfilade'||room.kind==='salon'||room.kind==='atrium'||room.kind==='ramp')&&id===startId&&id!==0){
+      if((shuffle||room.custom?.show||room.kind==='glasshouse'||room.kind==='bowling'||room.kind==='promenade'||room.kind==='overflow'||room.kind==='mall'||room.kind==='banquet'||room.kind==='library'||room.kind==='cloakroom'||room.kind==='municipal'||room.kind==='cinema'||room.kind==='showroom'||room.kind==='survey'||room.kind==='enfilade'||room.kind==='salon'||room.kind==='atrium'||room.kind==='ramp')&&id===startId&&id!==0){
         s=entryDistance(room,director.firstStop)
         const a=at(room,s-.34),b=at(room,s+1.53)
         yaw=Math.atan2(b[0]-a[0],b[1]-a[1])
@@ -649,7 +649,16 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     const gain=clamp(1.52-.223*lit-.24*Math.min(1,hot),.768,1.52)+.236*blackout
     relax=approach(relax,gain,gain>relax?.77:2.16,dt)
 
-    const viewZ=z+height+bob+.009*sin(2.2*t)*(1-sleep)
+    // A little correction from the wrists as the hull rolls. Only
+    // the camera picks up the faster vibration in the vehicle deck.
+    let engine=0
+    if(room.kind==='ferry'&&!mild){
+      const onBoard=sCurve(s/4)*sCurve((room.length-s)/4)
+      const phase=t-(room.custom.show.start??t)
+      viewRoll+=onBoard*(.008*sin(.873*phase)+.004*sin(1.37*phase))
+      engine=.00118*onBoard*(1-.79*sCurve((y-17)/5))*sin(69.74*phase)
+    }
+    const viewZ=z+height+bob+.009*sin(2.2*t)*(1-sleep)+engine
     const motion=velocity(dt,id,room.depth,x,y,viewZ,viewRoll,zoom)
     return {x,y,...motion,operatorYaw:viewYaw-extraY,operatorPitch:viewPitch-extraP,hatchTime,panic:urgency,panicAge:flee?flight.age:-1,pushTime:push?.age??-1,
       pushX:push?.x??0,pushY:push?.y??0,pushZ:push?.z??0,pushSide:push?.side??0,pushMaterial:push?.material??'wall',

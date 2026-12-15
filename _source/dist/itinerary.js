@@ -36,6 +36,8 @@ export function itinerary(seed,first,choose,controls={}){
   }
   const names=Object.keys(routes),start=choose||openingRooms[first]
   let theme=names.find(k=>routes[k].includes(start))||(start==='laundry'?'service':'office')
+  if(start==='ferry')theme='hotel'
+  if(start==='studio')theme='house'
   if(start==='overflow')theme='service'
   if(start==='bowling'||start==='promenade')theme='hotel'
   if(start==='glasshouse'||start==='classrooms')theme='school'
@@ -52,6 +54,8 @@ export function itinerary(seed,first,choose,controls={}){
   // Reproducible hero sequences. Quiet passage and choice points stay
   // on the same side of each change in architecture.
   let initial=start==='lobby'?['lobby','shutter','cubicles','witness','below']:
+    start==='ferry'?['ferry','hotel','atrium']:
+    start==='studio'?['studio','house','bathroom']:
     start==='glasshouse'?['glasshouse','gallery','library']:
     start==='bowling'?['bowling','promenade','cinema']:
     start==='laundry'?['laundry','dogleg','laundry','narrow','laundry']:
@@ -126,6 +130,10 @@ export function itinerary(seed,first,choose,controls={}){
     }
     if(theme!=='office'&&theme!=='house'&&dice()<.38)wing.reverse()
     if((theme==='service'||theme==='school')&&dice()<.61)wing.push('laundry')
+    // Do not perturb the earlier wing variants. A production kitchen
+    // can lead into the house it copies, or follow it on another walk.
+    if(theme==='house'&&variant()<.65)wing.splice(variant()<.49?0:1,0,'studio')
+    if(theme==='hotel'&&variant()<.62)wing.splice(wing.indexOf('concourse')+1,0,'ferry')
     const length=1+Math.floor(2.4*coherent+.93*dice())
     const passages=tails[theme].filter(k=>k!==wing.at(-1))
     if(dice()<.48)passages.push('forks')

@@ -47,6 +47,8 @@ function previewProfile(room,seed,controls){
 const roomNames={
   glasshouse:'Glasshouse',
   bowling:'Bowling alley',
+  ferry:'Overnight car ferry',
+  studio:'Television studio',
   corridors:'Office maze',records:'Records rooms',works:'Service levels',exchanges:'Cubicles & phones',
   lobby:'CRT lobby',door:'Exit doors',phone:'Cubicles',extension:'Extension 402',hide:'Wired glass',jump:'Service gap',
   hotel:'Hotel corridor',projection:'Screening room',narrow:'Low passage',pool:'Swimming baths',

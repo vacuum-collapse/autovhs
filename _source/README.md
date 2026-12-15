@@ -1,7 +1,7 @@
 # No Through Way
 [New reels, bookmarks and settings](REELS.md) · [GitHub Pages and offline builds](PUBLISHING.md)
 
-A continuous first-person walk filmed on a fictional handheld camcorder, starting at 11:47 pm on 17 October 1996. On each refresh a fresh seed changes the route, sounds and encounters. The opening cycles through 47 starting areas in a shuffled order in the same tab. The First room menu groups related openings under Office maze, Records rooms, Service levels and Cubicles & phones. A link always identifies the individual opening. The operator starts on a clear approach to the first encounter.
+A continuous first-person walk filmed on a fictional handheld camcorder, starting at 11:47 pm on 17 October 1996. On each refresh a fresh seed changes the route, sounds and encounters. The opening cycles through 49 starting areas in a shuffled order in the same tab. The First room menu groups related openings under Office maze, Records rooms, Service levels and Cubicles & phones. A link always identifies the individual opening. The operator starts on a clear approach to the first encounter.
 
 ## Playback
 Serve the `dist` directory as static files. For a local preview run `python3 -m http.server 8362 --bind 127.0.0.1 --directory dist` and open [the local site](http://127.0.0.1:8362/). Use a browser with WebGL 2, ES module workers and Web Audio. No package installation or compilation is needed.
@@ -11,7 +11,9 @@ Sound starts after the viewer selects **Enable sound** or presses **M**. **Space
 
 ## Alternate takes
 
-Use **S** to select a location and the die next to the seed to roll another take. Under **Shops and leisure** look for the bowling alley and the glasshouse. Some things start out of sight or carry on after the operator passes. The [field notes](TAKES.md) include six short examples, from a winch on the far court to a storm outside the boarding bridge.
+Use **S** to select a location and the die next to the seed to roll another take. Find the overnight car ferry under **Public buildings** and the television studio, bowling alley and glasshouse under **Shops and leisure**. Some things start out of sight or carry on after the operator passes. The [field notes](TAKES.md) include the [night crossing and the studio floor](TAKES.md#night-service), a winch on the far court and a storm outside the boarding bridge.
+
+Both new locations keep time independently of the lens. Change the seed for different equipment, pauses and sightlines. Run `node check-locations.mjs` for mirrored walks, standing clearance, accelerated routes, the sightline through the kitchen and events with the camera turned away. Run `node check-rejoin-audio.mjs` to check the contacts after the microphone is switched on mid-take.
 
 ## Panic runs
 Occasionally the walk turns into a run for about a minute. Listen for a sleeve brushing the microphone, then watch the camera bank as the operator pushes off a wall. Most discoveries go unexamined. The operator still opens obstructing doors and slows for short steps. Under **S**, Panic runs controls the frequency. Use `?panic=0` to turn these runs off, `?panic=1` to begin one at five seconds or `?runAt=25.15` to choose the first onset. See [running and recovery](FLIGHT.md) for precise timings and tests.

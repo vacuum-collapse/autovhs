@@ -9,8 +9,8 @@ const families={
 }
 export const pickerGroups=[
   ['Offices',['lobby','offices','corridors','reception','exchanges','survey','salon','records']],
-  ['Public buildings',['school','classrooms','pool','municipal','library','gates','cloakroom']],
-  ['Shops and leisure',['mall','promenade','showroom','cinema','projection','banquet','bowling','glasshouse']],
+  ['Public buildings',['school','classrooms','pool','municipal','library','gates','ferry','cloakroom']],
+  ['Shops and leisure',['mall','promenade','showroom','cinema','projection','studio','banquet','bowling','glasshouse']],
   ['Living spaces',['house','enfilade','hotel','atrium','bathroom','laundry']],
   ['Back of house',['overflow','sorting','works','security','door','hide','jump','forks']]
 ]

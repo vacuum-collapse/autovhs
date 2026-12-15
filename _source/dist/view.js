@@ -58,6 +58,9 @@ import {slingVS,shopFS} from './linen-shop.js'
 import {laundryShader} from './laundry.js'
 import {sortingShader,sortingMotion} from './post-finish.js'
 import {hotelFS} from './hotel.js'
+import {locationTime} from './on-location.js'
+import {ferryVS,ferryFS} from './ferry.js'
+import {studioVS,studioFS} from './studio.js'
 import {venueTimes} from './venue.js'
 import {backgroundState} from './background.js'
 import {sheetVS,sheetFS,sheetContact} from './loose-sheet.js'
@@ -75,6 +78,7 @@ layout(location=5) in float material;
 layout(location=3) in vec3 energy;
 layout(location=4) in vec4 banks;
 uniform vec4 power,gameBall,tuckedChair,bathTag,background;
+uniform vec4 wing,takes,mechanism;
 uniform float encounter,seconds;
 uniform vec2 hatchSlide;
 uniform vec3 story;
@@ -193,6 +197,12 @@ void main(){
 #ifdef NTW_BOWLING
   ${bowlingVS}
 #endif
+#ifdef NTW_FERRY
+  ${ferryVS}
+#endif
+#ifdef NTW_STUDIO
+  ${studioVS}
+#endif
 #ifdef NTW_GYM
   ${schoolVS}
 #endif
@@ -271,6 +281,7 @@ uniform float seconds,exposure,blackout,encounter;
 uniform vec3 eye,rt,up,forward;
 uniform vec2 lens;
 uniform vec4 shade,rampEvent,gameBall,imprint,background;
+uniform vec4 wing,takes,mechanism;
 uniform sampler2D bedMap,bedDepth;
 uniform bool looseSheet;
 uniform bool bath;
@@ -903,6 +914,12 @@ void main(){
 #ifdef NTW_BOWLING
   ${bowlingFS}
 #endif
+#ifdef NTW_FERRY
+  ${ferryFS}
+#endif
+#ifdef NTW_STUDIO
+  ${studioFS}
+#endif
 #ifdef NTW_PRINT
   ${pressShader}
 #endif
@@ -992,7 +1009,7 @@ void main(){
   ${varnishFS}
   float veil=smoothstep(3.,16.,dist);
   film=mix(film,vec3(.298,.27,.15),.085*veil);
-  float fog=(kind>=70&&kind<=76)?0.:smoothstep(19.,43.,dist);
+  float fog=(kind>=70&&kind<=76||kind>=938&&kind<=945)?0.:smoothstep(19.,43.,dist);
 #ifdef NTW_OVERFLOW
   if(kind>=620&&kind<=639||story.x>6.&&story.x<11.&&kind>=600&&kind<=602){
     float fogDistance=max(0.,dist-4.);
@@ -1649,6 +1666,12 @@ export function createView(canvas,film=readFilm()){
         played&&info?.drumAt!=null?frame.t-info.drumAt:played?1000:-1
       gl.uniform1f(main.offset,r.offset);gl.uniform1f(main.phaseY,r.phaseY)
       gl.uniform1f(main.encounter,age)
+      if(info?.show){
+        const {state,tracks,motion}=locationTime(info,t,r.offset)
+        gl.uniform4fv(main.wing,state)
+        gl.uniform4fv(main.takes,tracks)
+        gl.uniform4fv(main.mechanism,motion)
+      }
       const ambient=backgroundState(r.background,t,r.offset)
       gl.uniform1i(main.looseSheet,r.background?.kind==='printout'?1:0)
       if(ambient)gl.uniform4fv(main.background,ambient)

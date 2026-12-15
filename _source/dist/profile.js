@@ -34,7 +34,7 @@ export function readControls(query){
   return values
 }
 export function roomProfile(seed,id,kind,part={},override={}){
-  const themes={glasshouse:'school',bowling:'hotel',promenade:'hotel',overflow:'service',cinema:'dispatch',showroom:'house',banquet:'hotel',classrooms:'school',school:'school',pool:'school',stairs:'school',hotel:'hotel',atrium:'hotel',concourse:'hotel',
+  const themes={ferry:'hotel',studio:'house',glasshouse:'school',bowling:'hotel',promenade:'hotel',overflow:'service',cinema:'dispatch',showroom:'house',banquet:'hotel',classrooms:'school',school:'school',pool:'school',stairs:'school',hotel:'hotel',atrium:'hotel',concourse:'hotel',
     enfilade:'house',bathroom:'house',house:'house',sorting:'dispatch',reception:'dispatch',arcade:'dispatch',
     laundry:'service',undercroft:'service',ramp:'service',security:'service',assembly:'service'}
   const theme=part.theme||themes[kind]||'office'

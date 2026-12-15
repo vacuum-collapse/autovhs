@@ -39,6 +39,8 @@ export function footSurface(room,f){
   if(kind==='cloakroom')return 'stone'
   if(kind==='salon')return c?.landings&&f?.y>=c.landings.start&&f.y<=c.landings.end?'stone':'oak'
   if(kind==='municipal')return ['stone','tile','oak','resin','linoleum'][c?.floorIndex??0]
+  if(kind==='ferry')return f&&f.y>=20.8&&f.y<48.43?'carpet':'resin'
+  if(kind==='studio')return f&&f.y>=26.03&&f.y<=35.23?'linoleum':'concrete'
   if(kind==='glasshouse')return 'tile'
   if(kind==='bowling')return f&&f.x*c.sign> -5.46?'oak':'carpet'
   if(kind==='survey')return p?.material==='wood'?'oak':p?.material==='tile'?'tile':'carpet'
@@ -67,7 +69,14 @@ function survey(r){
     lights.push({x:l.x,y:l.y,z:l.z??2.72,energy:Math.sqrt(l.energy),
       bank:l.practical?-1:l.circuit??Math.floor(l.y/4.8)%4,id})
   }
-  if(kind==='bowling'&&c){
+  if(kind==='ferry'&&c){
+    for(const y of [8.52,13.89,18.4])air(-4.81*c.sign,y,2.91,1.33,218,1.11)
+    for(const y of [36,41,46])air(-3.9*c.sign,y,1.57,.83,478,.794)
+  }else if(kind==='studio'&&c){
+    air(-4.976*c.sign,8.73,2.37,1.11,431,.87)
+    air(8.13*c.sign,23.41,3.26,.834,314,.59)
+    air(3.1*c.sign,54.86,1.28,.742,289,.94)
+  }else if(kind==='bowling'&&c){
     for(let i=0;i<7;i+=2)air(18.61*c.sign,8.1+3.3*i,.91,.86,153,.81)
   }else if(kind==='glasshouse'&&c){
     // Fine, diffuse rain on the panes, with a much closer filter pump.

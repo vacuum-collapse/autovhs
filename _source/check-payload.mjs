@@ -14,7 +14,7 @@ for(let i=0;i<200000&&h;i++){
 }
 const decode=x=>((x<<22)>>22)/511
 let vertices=0,byteTotal=0,rawTotal=0,maxDN=0,small=0,maxE=0
-for(const [id,choose] of [undefined,'glasshouse','bowling','municipal','salon','offices','columns','school','archive','below','pool','laundry','ramp','house','hotel','gallery','bathroom','atrium','assembly','shutter','concourse','sorting','forks','stairs','narrow'].entries()){
+for(const [id,choose] of [undefined,'glasshouse','bowling','municipal','salon','offices','columns','school','archive','below','pool','laundry','ramp','house','hotel','gallery','bathroom','atrium','assembly','shutter','concourse','sorting','forks','stairs','narrow','ferry','studio'].entries()){
   const args={id:id===0?0:13,seed:id===1?10:2592,choose}
   const a=build(args),v=a.v,n=v.length/12
   assert(a.i.BYTES_PER_ELEMENT===(n<65536?2:4))

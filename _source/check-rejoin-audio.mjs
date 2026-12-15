@@ -81,6 +81,8 @@ join('pool',10,[['washBack',1.28]],'')
 join('bowling',0,[['laneOiler',3.56]],'')
 join('columns',15,[['printout',.81]],'')
 join('gates',0,[['distantStorm',3.7],['distantStorm',6.49]],'')
+join('ferry',2592,[['dryWipers',.65],['cabinBells',1.7],['slipSaucer',2.04],['sisterShip',4.72]])
+join('studio',2592,[['drumDraw',1.73],['weatherMap',.861],['rainRig',2.93],['tallyChain',1.3]])
 
 // Arriving exactly on the contact tick can submit a fresh event
 // before the listener has been set up. Never schedule it twice.

@@ -35,6 +35,13 @@ A camcorder was left running on 17 October 1996. Each new recording follows a di
 
 Press **M** to hear the recording, **Space** to pause, **S** for tape settings and **F** for fullscreen. Drag to look around. The camera moves on its own. Copy a link from settings to return to a particular moment.
 
+## Night service
+
+- [Overnight car ferry]({base}?start=ferry&seed=2592&panic=0&zoom=1) · [Skip to the open deck]({base}?start=ferry&seed=2592&panic=0&zoom=1&at=36.57). Watch the water between the two ships.
+- [Television studio]({base}?start=studio&seed=2592&panic=0&zoom=1) · [Skip to the kitchen]({base}?start=studio&seed=2592&panic=0&zoom=1&at=25.79). Remember the number from the draw. Look through the front door on Bay Road.
+
+Try a different seed for a [quiet crossing]({base}?start=ferry&seed=2&panic=0&zoom=1&at=32) or a [studio without a draw]({base}?start=studio&seed=7&panic=0&zoom=1).
+
 ## At the edge of the frame
 
 These six links start a few steps before something happens. Press **M** to catch the first sound. The operator may keep walking or turn too late. You can drag to follow the action yourself.

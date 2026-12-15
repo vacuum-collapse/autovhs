@@ -33,8 +33,12 @@ const sets=[
   ['PROMENADE',[680,699],true],
   ['BOWLING',[900,901,902,903,904,905,906,907,908,909,923,924,925]],
   ['GLASSHOUSE',[910,919],true],
-  ['PRINT',[600,601,602,673,699]]
+  ['PRINT',[600,601,602,673,699]],
+  ['FERRY',[930,949],true],
+  ['STUDIO',[950,979],true]
 ]
+// All 32 bits are in use, including the sign bit. Never alias a new family to OFFICE.
+if(sets.length>32)throw Error('Material mask overflow')
 const features=new Uint32Array(1024)
 for(const [i,[name,kinds,range]] of sets.entries()){
   if(range){

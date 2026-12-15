@@ -29,6 +29,8 @@ for(const [start,expected,seed=2592] of [
   ['ramp',['ramp','undercroft'],2],
   ['glasshouse',['glasshouse','gallery','library']],
   ['bowling',['bowling','promenade','cinema']],
+  ['ferry',['ferry','hotel','atrium']],
+  ['studio',['studio','house','bathroom']],
   ['promenade',['promenade','cinema']],
   ['classrooms',['classrooms','offices']],
   ['enfilade',['enfilade','gallery']],
@@ -115,7 +117,7 @@ for(const [start,expected,seed=2592] of [
   const sandbox=isolated(script,ctx)
   await new Promise(resolve=>setImmediate(resolve))
   const seen=new Set()
-  for(let i=0;i<(start==='overflow'||start==='bowling'?2300:1500)&&seen.size<expected.length;i++){
+  for(let i=0;i<(['overflow','bowling','ferry','studio'].includes(start)?2500:1500)&&seen.size<expected.length;i++){
     if(requests.length){
       while(requests.length)requests.shift()()
       await new Promise(resolve=>setImmediate(resolve))

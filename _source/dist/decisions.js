@@ -1,4 +1,5 @@
 import {editStops,asideCue} from './scenarios.js'
+import {locationDirector} from './on-location.js'
 import {timeActivities,noticeActivity} from './activity.js'
 import {backgroundScene} from './background.js'
 import {bathCue,bathTimes} from './learner-story.js'
@@ -86,6 +87,7 @@ const actions={
 export function entryDistance(room,firstStop){
   const r=random(room.seed^Math.imul(room.id+1,0x2149d7))
   const {kind}=room
+  if(room.custom?.show)return room.custom.intro
   if(kind==='promenade')return 3.691+1.182*r()
   if(kind==='below')return .54+r()*1.04
   if(kind==='witness')return .7+r()*1.36
@@ -130,6 +132,7 @@ export function entryDistance(room,firstStop){
   return best
 }
 export function decisions(room,send,mild,take,varyTiming=false){
+  if(room.custom?.show)return locationDirector(room,send,mild,locate)
   const r=random(room.seed^Math.imul(room.id+43,0x5698b))
   let page=0
   let min=.7,active=null,last=null,ring=-1,screen=-1,water=-1,mark=null

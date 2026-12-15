@@ -8,7 +8,7 @@ import {ovenGlass} from './microwave.js'
 import {lightFittings,floorFixture,standardFlex} from './lamps.js'
 import {loungeShader,domesticBays,personalEffects,hiddenRoom} from './lounge.js'
 import {kitchen,kitchenShader} from './kitchen.js'
-import {domesticSeed,fitting} from './domestic.js'
+import {tenantDetails,fitting} from './domestic.js'
 import {television,cabinetFlex} from './receiver.js'
 import {televisionPane} from './picture-tube.js'
 import {suite,parlorOccluders,upholsteryShader} from './upholstery.js'
@@ -28,9 +28,7 @@ export function planHouse({last,entry,sign,r,ri,wall,node,depth,H,profile={}}){
   const L=c-w,R=c+w
   // The tenant and the building have separate seeds. The carpenter can
   // reassemble a room facing the other way without changing the tapes.
-  const roll=domesticSeed((profile.family??13)^0x5d1ef2)
-  const home={day:11+Math.floor(roll()*17),pattern:roll(),glass:roll(),casework:roll(),
-    sill:roll(),cloth:roll(),china:roll(),machine:roll(),note:roll()}
+  const home=tenantDetails(profile)
   const floorRuns=[[approach[0]-.03,approach[1]+.03,0,start,.14],
     [L-.028,R+.028,start,split+.16,.118],[exit-1.128,exit+1.128,end,depth,.16]]
   const soffits=[[approach[0]-.03,approach[1]+.03,0,start],

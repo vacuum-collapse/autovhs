@@ -4,6 +4,13 @@
 const top=[0,0,1],front=[0,1,0],black=[.015,.014,.013]
 const normalize=a=>{const inv=1/(Math.hypot(...a)||1);return a.map(v=>v*inv)}
 const emissive=m=>m===21||m===117
+// A set built for the same production has the household's exact
+// cabinet finish, china, note, calendar date and appliance choices.
+export function tenantDetails(profile){
+  const roll=domesticSeed((profile.family??13)^0x5d1ef2)
+  return {day:11+Math.floor(roll()*17),pattern:roll(),glass:roll(),casework:roll(),
+    sill:roll(),cloth:roll(),china:roll(),machine:roll(),note:roll()}
+}
 export function domesticSeed(key){
   return ()=>{
     key=(key+0x9e3779b9)|0

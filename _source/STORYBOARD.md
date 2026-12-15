@@ -241,3 +241,29 @@ For a shorter take start in the salon itself. Stay still for the first movement 
 | 00:26 | Read the four on the torn cover. | The operator backs away from the desk. |
 | 00:40 | Hold on a terminal in another bay. | The drive seeks twice and a relay closes. |
 | 00:41 | Watch the line status. | A brief pause in the breathing. |
+
+## Night service
+
+[Start on the car deck](https://vacuum-collapse.github.io/autovhs/?start=ferry&seed=2592&panic=0&zoom=1) · [Go straight to the rail](https://vacuum-collapse.github.io/autovhs/?start=ferry&seed=2592&panic=0&zoom=1&at=36.57)
+
+| Elapsed | Camera | Sound and continuity |
+| --- | --- | --- |
+| 00:01 | Keep walking down the marked aisle. One pair of headlights spills across the paint. | Two sweeps over dry glass. The second catches the light as we pass. |
+| 00:14 | Turn into the carpeted passage. | A short call at each door along the left wall. The last light stays on. |
+| 00:24 | Pass the long tables under the pendant lamps. | A cup and saucer slip together. The second slide brings them right to the edge of the table. |
+| 00:37 | Go outside. The bridge of another ferry has already cleared the doorway. | Air against the microphone. The engine is still audible through the deck. |
+| 00:42 | Follow the upper windows for a few seconds. | The horn sounds again as the stern comes level. Leave the other ship behind and walk straight into a hotel. |
+
+## Studio four
+
+[Cross the quiz floor](https://vacuum-collapse.github.io/autovhs/?start=studio&seed=2592&panic=0&zoom=1) · [The view through the window](https://vacuum-collapse.github.io/autovhs/?start=studio&seed=2592&panic=0&zoom=1&at=25.79)
+
+| Elapsed | Camera | Sound and continuity |
+| --- | --- | --- |
+| 00:04 | Stop in front of three empty lecterns. | The ratchets slow down one by one. The winning number is **413**. A short tune plays out to empty seats. |
+| 00:14 | Walk towards the weather chart at the side of the floor. | One of the suns has already turned over. Bay Road is due for rain. |
+| 00:26 | Step into a kitchen. Look out of the window between the curtains. | The shower is running across the soundstage. The wall takes the high notes out of it. |
+| 00:35 | Pass through the kitchen doorway. Look for red lights on the television cameras. | The red tally passes between cameras with a pair of dry clicks. |
+| 00:45 | Look back at the kitchen. The windowsill stops at the back of a plywood flat. | The same shower is much louder out here. |
+| 00:52 | Follow the water up to the pipes above the streetlamp. | The valve shuts. The last drops take almost a second to land. |
+| 01:01 | Walk through number 23 on Bay Road. | The front door opens onto a packing case marked **SET 413**. Keep walking. The kitchen will turn up again, this time in a house. |

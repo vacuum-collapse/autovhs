@@ -11,6 +11,8 @@ import {cinemaPlan} from './cinema.js'
 import {showroomPlan} from './showroom.js'
 import {planCloakroom} from './cloakroom.js'
 import {glasshousePlan} from './glasshouse.js'
+import {ferryPlan} from './ferry.js'
+import {studioPlan} from './studio.js'
 import {bowlingPlan} from './bowling.js'
 import {surveyPlan} from './survey.js'
 import {planBanquet} from './banquet.js'
@@ -96,7 +98,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const choices=types.filter(t=>t!==last)
   // The crossing follows the first encounter. Shuffle each later stretch
   // separately so changes to a prop cannot change the whole journey.
-  const wings={glasshouse:glasshousePlan,bowling:bowlingPlan,promenade:promenadePlan,classrooms:planClassrooms,enfilade:planEnfilade,overflow:planOverflow,cinema:cinemaPlan,showroom:showroomPlan,banquet:planBanquet,cloakroom:planCloakroom,survey:surveyPlan,salon:planSalon,municipal:planMunicipal,mall:planMall,library:planLibrary,forks:planForks,house:planHouse,bathroom:planBathroom,laundry:planLaundry,sorting:planSorting,school:planSchool,atrium:planAtrium,ramp:planRamp,pool:planPool,stairs:planStairs,hotel:planHotel,concourse:planConcourse,
+  const wings={ferry:ferryPlan,studio:studioPlan,glasshouse:glasshousePlan,bowling:bowlingPlan,promenade:promenadePlan,classrooms:planClassrooms,enfilade:planEnfilade,overflow:planOverflow,cinema:cinemaPlan,showroom:showroomPlan,banquet:planBanquet,cloakroom:planCloakroom,survey:surveyPlan,salon:planSalon,municipal:planMunicipal,mall:planMall,library:planLibrary,forks:planForks,house:planHouse,bathroom:planBathroom,laundry:planLaundry,sorting:planSorting,school:planSchool,atrium:planAtrium,ramp:planRamp,pool:planPool,stairs:planStairs,hotel:planHotel,concourse:planConcourse,
     shutter:planDetour,arcade:planDetour,undercroft:planDetour,assembly:planPlace,cubicles:planPlace}
   function nextWing(){
     if(id<prologue.length)return prologue[id]
@@ -116,7 +118,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const requested=choose||nextWing()
   const kind=requested==='security'?'assembly':requested==='extension'?'cubicles':requested
   const profile=roomProfile(seed,id,requested,part,controls)
-  const hall=kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{glasshouse:[13,42],bowling:[21,36],overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
+  const hall=kind==='laundry'?linenBounds(seed,profile,controls):kind==='pool'?bathBounds(seed,id,profile):kind==='promenade'?promenadeExtent(profile):kind==='classrooms'?classBounds(profile):kind==='enfilade'?enfiladeSize(profile):kind==='salon'?salonSize(profile):{ferry:[14,73.2],studio:[18,68.4],glasshouse:[13,42],bowling:[21,36],overflow:[1221,54],cinema:[38,44.4],showroom:[19,37.2],banquet:[20,64.8],cloakroom:[19,34.8],survey:[18,28.8],municipal:[28,38.4],mall:[24,60],library:[25,50.4],forks:[16,1.2*(36+Math.floor(33*(.59*profile.scale+.41*profile.weirdness)))],concourse:[14,51.6],sorting:[18,50],school:[24,60],atrium:[24,56],ramp:[21,52]}[kind]
   const width=hall?.[0]||W
   const bespoke=!!wings[kind]||kind==='below'
   let custom,lease
@@ -158,7 +160,7 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
       wall(entry+1.94,0,entry+2.44,16.9)
       voids.push([entry,7.23,4.36])
     }else{
-      const ctx={last,profile,controls,kind,id,seed,r,ri,entry,sign,wall,pillar,node,aim,props,voids,depth,H,W:width,security:requested==='security',extension:requested==='extension'}
+      const ctx={last,profile,controls,part,kind,id,seed,r,ri,entry,sign,wall,pillar,node,aim,props,voids,depth,H,W:width,security:requested==='security',extension:requested==='extension'}
       const planned=wings[kind](ctx)
       custom=planned.custom;exit=planned.exit;door=planned.door||2.4;ceiling=custom?.ceiling||null
     }

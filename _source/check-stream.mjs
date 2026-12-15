@@ -118,6 +118,25 @@ function lab({first=10,pair=false,depth=60,plan,requestRoom,restored,focus,refus
     get peak(){return peak},get cooling(){return cooling},get updates(){return updates}}
 }
 
+// First the next section is missing, then its paint is slow. Neither
+// may delay a shot behind the stage curtains or out over the water.
+for(const [kind,depth,y] of [['ferry',73.2,56],['studio',68.4,42]]){
+  const wait=defer(),t=lab({depth,ink:{11:wait}})
+  const shot={...camera(10,y),kind},leaving={...shot,y:depth-2}
+  t.deliver(0,room=>{room.kind=kind})
+  if(kind==='ferry'){
+    const back={...camera(10,14,Math.PI),kind}
+    assert(!ready(t.stream,back),'the first passage is visible from the car deck')
+  }
+  assert(ready(t.stream,shot))
+  assert(!ready(t.stream,leaving))
+  t.drain()
+  assert(ready(t.stream,shot))
+  assert(!ready(t.stream,leaving))
+  await wait.resolve()
+  assert(ready(t.stream,leaving))
+}
+
 // A hidden print can be developing while the tape plays. A look back
 // waits for the sheet and its mesh. A screen can require an unseen set.
 {

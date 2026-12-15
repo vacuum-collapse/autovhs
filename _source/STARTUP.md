@@ -4,6 +4,8 @@ The first worker request bakes the room under the camera. It derives the entry f
 
 The camera and streaming queue use the same field of view, including pitch, roll, zoom, temporal overscan and reflected floors. A monitor can require a second room before the camera reaches it. When a sharp turn or a slow print decode catches up with the worker, the player holds the last complete image. The next upload wakes playback at that exact exposure. The transport does not consume any extra simulation ticks while waiting.
 
+The next building stays behind the ferry's wind lobby or the studio's offset loading doors until the camera reaches the approach. The renderer and the queue use the same test. A room can keep loading out of sight while the camera crosses the open deck. The entrance to the car deck still shows the previous room if you turn around.
+
 Phones, touch screens, data-saving connections, unknown devices and machines reporting less than 8 GiB or six logical processors use one room builder. On a suitable desktop the player can use a second builder to prepare the opening approach. It releases that worker after one job. A rejected request for another worker falls back to the primary builder.
 
 The web page starts the worker graph in parallel with the player and hints one low-priority texture. The offline file shares one embedded builder source and omits the network hints. A sheet for a known location can develop during the opening bake. Empty office layouts still wait for the real list of materials before requesting their paper.

@@ -32,7 +32,7 @@ export function venue(room,api){
   function label(text,x,y,z,n,size,color,width,options={}){
     api.letter(text,p([x,y,z]),p(n),size,color,width,{tracking:.064,...options})
   }
-  function lathe(x,y,z,profile,color,m,count=12){
+  function lathe(x,y,z,profile,color,m=20,count=12){
     for(let i=0;i<profile.length;i++){
       const [radius,h]=profile[i],lo=profile[Math.max(i-1,0)],hi=profile[Math.min(i+1,profile.length-1)]
       const slope=Math.atan2(lo[0]-hi[0],hi[1]-lo[1])

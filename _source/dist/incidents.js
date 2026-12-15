@@ -1,3 +1,4 @@
+import {locationFoley} from './location-audio.js'
 import {grilleContacts,grilleImpact} from './ramp.js'
 
 // Direction is supplied by the walker. Pitch is positive toward the ceiling.
@@ -395,6 +396,7 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
     hiss(delay,1326,540,.246*v,.179,p,.002)
     hiss(delay+.014,240,97,.489*v,.397,p)
   }
+  if(locationFoley(kind,ping,hiss,metal,cycle))return
   switch(kind){
     case 'wetSteps':
       for(let i=0;i<5;i++){

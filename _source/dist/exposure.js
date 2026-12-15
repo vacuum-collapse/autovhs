@@ -6,8 +6,14 @@ import {at} from './plan.js'
 // point away from the adjacent section.
 export const stageDepth=35
 export function exposureWindow(frame,w,h,rooms){
-  const covered=screened(rooms?.find(r=>r.id===frame.id),frame)
   const {x,y,yaw,pitch,roll,zoom}=frame
+  // The channel extends beyond both ends of this section. Buildings
+  // behind the bulkheads must neither appear offshore nor hold the
+  // exposure while their buffers are being filled. The scene dock
+  // also hides the next room behind two offset doorways.
+  const offshore=frame.kind==='ferry'&&y>20.98&&y<68.13
+  const covered=offshore||frame.kind==='studio'&&y<55.11||
+    screened(rooms?.find(r=>r.id===frame.id),frame)
   const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.sin(pitch),d=Math.cos(pitch)
   const e=Math.sin(roll),f=Math.cos(roll)
   const fl=zoom/Math.min(.99,Math.max(.567,.645*h/w))
@@ -21,7 +27,7 @@ export function exposureWindow(frame,w,h,rooms){
   function inShot(r){
     // Leave room for thresholds, lamp lips and the skirting behind the
     // eye. A pan, wide crop, roll or steep tilt can bring them back.
-    if(covered&&r.id>frame.id)return false
+    if(covered&&r.id>frame.id||offshore&&r.id<frame.id)return false
     if(r.offset+r.depth<y-.44&&b*d>span)return false
     if(r.offset>y+.7&&b*d<-span)return false
     return true

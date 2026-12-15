@@ -1,4 +1,6 @@
 import {marketRain,marketFoley,marketStep} from './promenade-audio.js'
+import {vesselSound,locationMix} from './location-audio.js'
+import {crossingAt} from './on-location.js'
 import {oilerPosition} from './background.js'
 import {sheetPosition} from './loose-sheet.js'
 import {makeFootsteps} from './footsteps.js'
@@ -415,6 +417,7 @@ export function makeAudio(seed){
     update(s.tone.frequency,path.hz,.093,1.3)
     s.placed=true
   }
+  const vessel=vesselSound({gain,noise,oscillator,wobble,filter,pan,nudge,smooth,atmo})
   const carrier=makeSling({pan,gain,filter,position,ring,rush,dry})
   const laundryTone=laundryDrive({A,init,gain,filter,pan,transient,noise,oscillator,
     position,nudge,smooth,dry,routeFoley,effects,seed})
@@ -605,6 +608,9 @@ export function makeAudio(seed){
         stop(s,t,.15)
         continue
       }
+      if(s.kind==='sisterShip')s.y=crossingAt(t-s.start)-7.62
+      if(s.kind==='cabinBells')s.y=22.886+2.235*clamp(Math.floor((t-s.start-.284)/.604),0,4)
+      if(s.kind==='weatherMap')s.y=18.133+s.sign*2.39*clamp(Math.floor((t-s.start-.5)/1.583)-1,-1,1)
       if(s.kind==='laneOiler')s.x=oilerPosition(s.sign,t-s.start)
       if(s.kind==='printout')[s.x,s.y]=sheetPosition(s.site,t-s.start)
       if(s.kind==='washBack')s.y=s.from+s.travel*clamp((t-s.start-.32)/4.92,0,1)
@@ -917,6 +923,9 @@ export function makeAudio(seed){
     const type=f.action
     const room=scene.find(r=>r.id===f.id),bg=room?.background
     // A turn or an unrelated foreground sound doesn't own this clock.
+    if(room?.custom?.show)for(const d of room.custom.show.events){
+      if(d.t!=null&&f.t-d.t<d.span)joinRoute(d,f.t-d.t,now)
+    }
     if(bg?.t!=null&&f.t-bg.t<bg.span)joinRoute(bg,f.t-bg.t,now)
     if(!f.aside&&!['dispatch','delivery','board','release','extension','inside','drain',
       'surveillance','ascent','gym','ramp','atrium'].includes(type))return
@@ -1008,6 +1017,7 @@ export function makeAudio(seed){
     machinery(frame,t,skipped>.22)
     slideHatch(frame,t,skipped>.22)
     sortingTone(frame,t)
+    vessel(frame,t,kind==='ferry'?scene.find(r=>r.id===frame.id):null)
     aisle(frame,kind==='overflow'?scene.find(r=>r.id===frame.id):null,t,skipped>.22)
     apron(frame,kind==='concourse'?scene.find(r=>r.id===frame.id):null,t)
     projector(frame,t,kind==='assembly'?scene.find(r=>r.id===frame.id):null,skipped>.22)
@@ -1021,7 +1031,7 @@ export function makeAudio(seed){
     const screening=kind==='cinema'&&['tipUp','leader','changeover'].includes(frame.action)
     const baths=kind==='pool'&&['water','poolLine','poolLock','poolTap','poolReturn'].includes(frame.action)
     const serving=kind==='banquet'&&['breakfast','serviceLift','foldingRoom','coveredCourse'].includes(frame.action)
-    const blend=kind==='overflow'?section:civic||kind==='mall'||kind==='library'||kind==='banquet'?chamberMix(frame,scene.find(q=>q.id===frame.id)):section||schoolMix(frame,rooms)
+    const blend=kind==='ferry'||kind==='studio'?locationMix(frame):kind==='overflow'?section:civic||kind==='mall'||kind==='library'||kind==='banquet'?chamberMix(frame,scene.find(q=>q.id===frame.id)):section||schoolMix(frame,rooms)
     const open=kind==='atrium'||kind==='ramp'||sortingFloor
     const tiled=kind==='laundry'||kind==='bathroom'
     const hard=kind==='forks'||kind==='pool'||kind==='concourse'||kind==='stairs'||under||open||tiled
