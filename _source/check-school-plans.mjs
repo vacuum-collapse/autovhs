@@ -13,6 +13,8 @@ const regular={drift:1}
 const counts={runs:0,inlet:0,outlet:0,extra:0,twist:0,original:0,steps:0,cells:0,cuts:0,flyer:0,large:0,locker:0,case:0,bars:0,box:0,spring:0,mats:0,net:0,divide:0,awards:0,panes:0,closed:0,piers:0,probes:0}
 const layouts=new Set(),ends=new Set(),types=new Set(),plans=new Set(),routes=new Set()
 const gaps=[9,9,9]
+const additions={centre:0,end:0,booths:0,shutters:0,small:0,long:0,clipped:0,sideways:0,aisle:0}
+const sizes=new Set()
 let fail=0,ray=10,ballGap=10
 function check(seed,id,entry,controls){
   const room=plan({id,seed,entry,choose:'school',part:{span:5,step:0},controls})
@@ -20,6 +22,40 @@ function check(seed,id,entry,controls){
   routes.add(c.court.route)
   if(!q){counts.original++;return}
   counts.runs++
+  const end=c.annex,v=q.inlet
+  if(end){
+    sizes.add(n(end.extension)+'/'+n(end.width))
+    additions[['','small','long','clipped'][end.type]]++
+    if(end.skew)additions.sideways++
+    if(end.aisle)additions.aisle++
+    assert.equal(c.hoop.x,c.sign*end.rim)
+    assert.equal(c.hoop.y,29)
+    assert.equal(c.hoop.z,2.86)
+    assert(abs(c.hoop.x)<end.x&&end.a<c.hoop.y&&end.b>c.hoop.y)
+    assert.equal(abs(c.hoop.x)+.229>end.x,end.fault)
+    assert(end.width>11&&end.width<19)
+    assert(c.homeWalls.some(([x,y,z,X,Y,Z])=>x<=c.sign*end.x&&X>=c.sign*end.x&&y<29&&Y>29&&z===0&&Z>8))
+  }
+  if(v?.frontage){
+    additions[v.frontage]++
+    const {threshold:a}=v
+    const shifts=v.counters.filter(q=>q.shutter)
+    additions.booths+=v.counters.length
+    if(shifts.length){
+      assert.equal(c.background.kind,'cableBrake')
+      assert.equal(shifts.length,1)
+      assert(c.background.trigger>=0&&c.background.trigger<room.length)
+      additions.shutters++
+    }
+    assert(room.path.some(p=>hypot(a.x-p.x,a.y-p.y)<.79)||
+      room.path.some((p,i)=>{
+        if(!i)return false
+        const u=room.path[i-1]
+        if(a.nx)return (u.x-a.x)*(p.x-a.x)<=0&&max(abs(u.y-a.y),abs(p.y-a.y))<1.07
+        return (u.y-a.y)*(p.y-a.y)<=0&&max(abs(u.x-a.x),abs(p.x-a.x))<1.07
+      }),'unreached entrance '+seed)
+    assert(v.counters.every(w=>q.blocks.includes(w.block)))
+  }
   layouts.add(q.layout)
   types.add(q.subtype||'clear')
   plans.add([q.layout,c.sign,c.court.route,q.subtype,q.lead.toFixed(2),n(q.through?.y||0)].join('/'))
@@ -141,10 +177,11 @@ for(let s=0;s<total;s++){
   check(s,13,0,regular)
   check(s,16+s%11,[-9.44,-7.42,-3.03,-1,0,1.35,3.54,8.84,9.78][s%9],s%3===2?bare:wide)
 }
-console.log({counts,layouts:layouts.size,ends:ends.size,plans:plans.size,routes:[...routes].sort(),types:[...types],
+console.log({counts,additions,sizes:sizes.size,layouts:layouts.size,ends:ends.size,plans:plans.size,routes:[...routes].sort(),types:[...types],
   gaps:gaps.map(n),ballGap:n(ballGap),ray:n(ray),fail})
 assert.equal(fail,0)
 if(total>=128){
+  assert(sizes.size>=17&&Object.values(additions).every(Boolean))
   assert(routes.size===7&&types.size===6)
   assert(layouts.size>=24&&ends.size>=74)
   assert(counts.inlet>=total&&counts.outlet>=total*.61)

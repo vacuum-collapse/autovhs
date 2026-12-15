@@ -67,7 +67,7 @@ source.energy=0
 assert.equal(lamp().length,0)
 const controls=readControls(new URLSearchParams('layout=linked&density=1&weirdness=1&clutter=.94&zoom=1'))
 const marks=[['columns',6,'lesson'],['offices',1,'terminal']]
-let most=0,largest=0,fields=0,hot=0,shows=0,pan=0,worst
+let most=0,largest=0,fields=0,hot=0,shows=0,pan=0,studies=0,worst
 for(const [start,seed,kind] of marks){
   const {recording}=run(start,seed,controls,true)
   assert.equal(recording.kind,kind)
@@ -85,12 +85,17 @@ for(const start of ['columns','offices','islands','gallery','reception']){
         const f=walk.advance(1/72,rooms)
         if(f.id!==first||f.progress>recording.at+5)break
         if(f.progress<recording.at-3)continue
-        const camera=officeAttention(f,rooms)
-        const feed=monitorShot(camera,rooms)
+        // A monitor can never pull the view away from the simulated
+        // travel direction, even with the zoom control at maximum.
+        assert.equal(officeAttention(f,rooms),f)
+        const feed=monitorShot(f,rooms)
+        const study={...f,study:true}
+        const camera=officeAttention(study,rooms)
+        if(camera.zoom>f.zoom+.1)studies++
         for(const k of ['zoom','turn','tilt','focalRate','yaw','pitch'])assert(Number.isFinite(camera[k]))
         if(setting===.24)assert.equal(camera.zoom,f.zoom)
         if(f.panic>.5)assert.equal(camera.zoom,f.zoom)
-        const manual=officeAttention({...f,yaw:f.yaw+.164},rooms)
+        const manual=officeAttention({...study,yaw:f.yaw+.164},rooms)
         assert(abs(manual.yaw-camera.yaw-.164)<1e-8)
         pan++
         if(feed?.lesson){
@@ -114,6 +119,7 @@ for(const start of ['columns','offices','islands','gallery','reception']){
     }
   }
 }
-console.log({fields,hot,shows,pan,most,largest,worst})
+console.log({fields,hot,shows,pan,most,largest,worst,studies})
+assert(studies>0)
 assert(most<.24&&largest<.165)
 assert(shows>0&&pan>500)

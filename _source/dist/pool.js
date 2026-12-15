@@ -1,6 +1,8 @@
 // The tiled baths. The deck, pool lining, immersed fixtures and camera use
 // the same datum. A short ramp on either side joins the office floor.
-import {learnerHeight,planLearner} from './learner-plan.js'
+import {driftingToy,inflate} from './pool-current.js'
+import {joinHall,linkBasins,linkFittings} from './pool-links.js'
+import {learnerHeight,planLearner,bathStream} from './learner-plan.js'
 import {learnerShell} from './learner-shell.js'
 import {changing} from './pool-changing.js'
 import {surfaced,hydraulics,notices,coaching} from './pool-objects.js'
@@ -27,11 +29,14 @@ export function planPool(ctx){
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
   const A=clamp(entry,-9.6,9.6)
   if(Math.abs(A)>1)sign=-Math.sign(A)
-  const pitch=3.96+.31*r()
+  const linked=depth>28.8,draw=bathStream(ctx.profile.seed)
+  let pitch=3.96+.31*r()
   const span=channel===1||channel===0&&r()<.52?2:1
+  if(linked)pitch=Math.min((9.64-A*sign)/span,3.994+1.567*draw(498))
   const B=A+sign*pitch*span
   const X=u=>A+sign*u
-  const bend=(channel===2?11.98:14.11)+1.55*r(),walkWidth=1.18+r()*.19
+  const bend=linked?12.748+4.33*draw(499):(channel===2?11.98:14.11)+1.55*r()
+  const walkWidth=1.18+r()*.19
   const wet=[],ladders=[],steps=[],shafts=[],openings=[],piers=[],lights=[],basins=[]
   const edge=bend-walkWidth,far=bend+walkWidth
   function bath(from,to,a,b,d,lanes=false){
@@ -66,7 +71,7 @@ export function planPool(ctx){
   }
   // Long views of water through vaulted openings in one layout, a single
   // colonnade beyond the lap pool in the other, a blind return in the last.
-  function vault(y,cx){
+  function vault(y,cx,continuous=false){
     const deep=.48+.26*r(),radius=1.47+.146*r(),rise=1.18+.1*r()
     let last=-W
     function pier(l,h){
@@ -76,7 +81,7 @@ export function planPool(ctx){
     }
     for(let i=-6;i<=6;i++){
       const x=cx+i*pitch
-      if(Math.abs(x)>W-radius-.06||i!==0&&!(channel===1&&i===-sign)&&r()<.094)continue
+      if(Math.abs(x)>W-radius-.06||!continuous&&i!==0&&!(channel===1&&i===-sign)&&r()<.094)continue
       const top=H-.153-r()*.076
       const left=x-radius,right=x+radius
       pier(last,left)
@@ -89,6 +94,7 @@ export function planPool(ctx){
   if(channel!==1)vault(4.09+r()*.27,A)
   if(channel===0)vault(edge-5.31,A)
   if(channel===2)vault(far+4.11,B)
+  const links=linked&&linkBasins(ctx,draw,{B,sign,pitch,basins,wet,wash,piers,ladders},bath,vault)
   vault(depth-5.17-r()*.39,B)
   // Every accessible flight goes down into the bath. The handrails anchor
   // in the deck and continue down to the last submerged tread.
@@ -111,6 +117,10 @@ export function planPool(ctx){
   shaft(B-sign*2.26,far+1.64,2.41,1.98,!night||channel===2)
   shaft(B,channel===2?far+6.34:far+4.68,1.93,2.21)
   const ys=[1.59,6.31,bend,20.56,depth-1.92]
+  if(links){
+    for(let y=25.322;y<depth-4.39;y+=4.656)ys.push(y)
+    if(!links.paired)shaft((B+links.D)*.5,links.S,2.194,1.936,!night)
+  }
   for(const y of ys)for(let k=-2;k<=2;k++){
     const x=(y<=bend?A:B)+k*4.8
     if(Math.abs(x)>11.28||shafts.some(p=>Math.abs(p.x-x)<p.width*.5+1.24&&Math.abs(p.y-y)<p.depth*.5+.7))continue
@@ -119,6 +129,7 @@ export function planPool(ctx){
   if(Math.abs(entry-A)>.001)node(entry,1.04,.47)
   node(A,2.41,.63)
   node(A,bend,1.3);node(B,bend,1.2)
+  if(links)for(const [x,y] of links.legs)node(x,y,.986)
   let exit=B
   if(channel===2){
     const turn=depth-1.68
@@ -129,7 +140,10 @@ export function planPool(ctx){
   }else node(B,depth-2.51)
   const custom={type:'pool',A,B,sign,ring,wet,waterCue,basins,wash,ladders,steps,openings,piers,shafts,lights,
     noAuto:true,night,bend,channel,pitch}
+  if(links)custom.links=links
   fitBaths(custom,ctx,exit)
+  if(links)joinHall(custom,exit,ctx)
+  if(!ctx.profile.original&&!ctx.profile.classic&&ctx.profile.span>1)driftingToy(custom,ctx.profile,draw)
   return {exit,door:2.61,custom}
 }
 
@@ -138,6 +152,8 @@ export function buildPool(room,api){
   const shop=poolShop(room,api)
   const passage=room.custom.tunnel
   if(passage)learnerShell(shop)
+  if(room.custom.links)linkFittings(shop)
+  if(room.custom.float)inflate(shop,room.custom.float)
   hallShell(shop)
   gallery(shop)
   islandBath(shop)

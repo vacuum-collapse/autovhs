@@ -35,11 +35,13 @@ export function exposureWindow(frame,w,h,rooms){
   return {near,facing,inShot,covered}
 }
 
-// A sideways look at a running tube is an optical correction after
-// transport. The mark depends on the worker's fitted furniture. Keep it
-// out of the random sequence and the saved pose so a seek is identical.
 const step=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
+// A close study can deliberately frame the running tube. The glass is
+// placed by the mesh worker after the walk has been planned. During a
+// normal take let the programme play in passing. Redirecting the view
+// here would override both the stride limits and the inspection clock.
 export function officeAttention(frame,rooms){
+  if(!frame.study)return frame
   const current=rooms.find(q=>q.id===frame.id)
   const log=current?.mesh?.recording
   if(!log||frame.operatorYaw==null||frame.progress<log.at-2.37||frame.progress>log.at+3.36)return frame

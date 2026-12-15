@@ -1,23 +1,31 @@
+import {serviceRoute} from './service-kit.js'
+import {landingOrder,approach,lowerHall,dressServiceLanding} from './service-landing.js'
+
 // A lower service concourse joins two office wings. All dimensions in metres.
 // The stair mesh and camera share the same risers and landing elevations.
-export function planStairs({r,ri,entry,sign,wall,node,depth,H,W}) {
-  const turn=13.22+2.52*r(), span=ri(8,12)*.6
-  const exit=entry+sign*span
+export function planStairs({r,ri,entry:port,sign,wall,node,depth,H,W,profile}) {
+  const turn=13.22+2.52*r(), crossing=ri(8,12)*.6
+  const exit=port+sign*crossing
   const count=ri(9,12),rise=.156+.011*r(),floorZ=-rise*count
   const scene=r()<.53?'lift':'booth',scheme=ri(0,2)
-  const width=Math.min(2*(W-.19-Math.max(Math.abs(entry),Math.abs(exit))),2.17+.39*r())
+  const width=Math.min(2*(W-.19-Math.max(Math.abs(port),Math.abs(exit))),2.17+.39*r())
   const flights=[]
   function flight(cx,base,dir) {
     const run=.302+.038*r(),top=base+dir*(count-1)*run
     flights.push({cx,base,top,dir,count,rise,run,width})
   }
-  flight(entry,turn-3.56-1.57*r(),-1)
+  flight(port,turn-3.56-1.57*r(),-1)
   flight(exit,turn+3.82+1.76*r(),1)
   const [down,up]=flights
-  const front=turn+(scene==='lift'?1.68:1.41),rear=turn-(2.36+r()*.65)
+  const landing=profile.original?null:landingOrder(profile,port,sign,down,crossing,W)
+  const route=serviceRoute(port,node)
+  const span=landing?.span??crossing,entry=down.cx=landing?.x??port
+  const front=turn+(scene==='lift'?1.68:1.41),back=turn-(2.36+r()*.65)
+  const rear=!landing||landing.crossing==='passage'?back:Math.max(turn-3.531,down.base+.124)
   const side=width*.5
   const left=sign>0?entry-side:exit-side,right=sign>0?exit+side:entry+side
   const cut=(a,b,c,d,z=floorZ,Z=H)=>wall(a,b,c,d,z,Z)
+  if(landing)approach(landing,wall,port,sign,route,down)
   // Two stairwells with a reveal on the turn. Close the sides all the
   // way to the bottom slab, including the perimeter beyond the counters.
   for(const [x,edge] of [[left,-1],[right,1]]){
@@ -25,7 +33,7 @@ export function planStairs({r,ri,entry,sign,wall,node,depth,H,W}) {
   }
   for(const f of flights){
     const y=f.dir<0?rear:front
-    const a=f.dir<0?1.38:depth-1.35
+    const a=f.dir<0?(landing?.side?landing.turn:1.38):depth-1.35
     for(const k of [-1,1]){
       const x=f.cx+k*side
       const end=(f.dir<0?k===sign:k!==sign)?y:f.base
@@ -46,20 +54,27 @@ export function planStairs({r,ri,entry,sign,wall,node,depth,H,W}) {
   const well=scene==='lift'?1.67:1.37
   for(const k of [-1,1])cut(entry+k*1.126,front+.21,entry+k*1.185,front+well)
   cut(entry-1.19,front+well,entry+1.19,front+well+.17)
-  node(entry,turn,.99)
-  node(exit,turn,1.26)
-  node(exit,depth-2)
-  const focal={scene,x:entry,y:front+(scene==='lift'?.103:.24),z:floorZ+(scene==='lift'?1.24:1.335),s:turn-1.12,floorZ}
+  const s=landing?.side?route.length(entry,turn-1.12):turn-1.12
+  const focal={scene,x:entry,y:front+(scene==='lift'?.103:.24),z:floorZ+(scene==='lift'?1.24:1.335),s,floorZ}
   const stops=[{type:'ascent',s:focal.s,atX:focal.x,atY:focal.y,z:focal.z,scene}]
   const lights=[],practicals=[]
   const fixture=(x,y,v,type=v?'light':'dead')=>lights.push([x,y,v,type])
   const practical=(x,y,h,power,tint,w,d)=>practicals.push([x,y,floorZ+h,power,...tint,w,d])
-  fixture(entry,1.95,.68)
+  const custom={type:'stairs',sign,scheme,front,rear,left,right,turn,
+    flights,focal,stops,lights,practicals,noAuto:true}
+  route.via(entry,turn,.99)
+  if(landing){
+    custom.landing=landing
+    lowerHall(landing,custom,port,exit,sign,route,cut,fixture,turn,rear,front,floorZ)
+  }else route.via(exit,turn,1.26)
+  route.via(exit,depth-2)
+  fixture(entry,landing?.side?landing.turn-1.863:1.95,.68)
   fixture(entry,down.top-.66,.71)
   fixture(entry,(down.base+down.top)*.5,scene==='lift'?0:.61)
   fixture(entry,down.base+.39,.81)
   fixture(entry,turn-.47,0,'vent')
-  fixture(entry+sign*span*.58,turn-.46,.46+.34*r())
+  const middle=.46+.34*r()
+  if(!landing?.inverted)fixture(entry+sign*span*.58,turn-.46,middle)
   fixture(exit,turn+.92,.67)
   fixture(exit,up.base-1.46,0)
   fixture(exit,(up.top+up.base)*.5,.57)
@@ -72,8 +87,7 @@ export function planStairs({r,ri,entry,sign,wall,node,depth,H,W}) {
     practical(entry-.646,front+.044,1.41,.148,[1.7,.98,.408],.117,.089)
     practical(entry,front-.07,1.341,.04,[.289,.885,1.136],.168,.124)
   }
-  return {exit,door:2.41,custom:{type:'stairs',sign,scheme,front,rear,left,right,turn,
-    flights,focal,stops,lights,practicals,noAuto:true}}
+  return {exit,door:2.41,custom}
 }
 
 // Ease a little either side of each tread edge. The end landings remain
@@ -218,7 +232,8 @@ export function railShop({vert,quad,face},probe){
 
 export function buildStairs(room,api) {
   const {face,box,tube,light,vert,quad,rounded}=api
-  const {entry,exit,depth}=room,{flights,focal,scheme,front,rear,left,right,sign}=room.custom
+  const {exit,depth}=room,{flights,focal,scheme,front,rear,left,right,sign,landing}=room.custom
+  const entry=focal.x
   const [down,up]=flights,F=focal.floorZ
   const top=[0,0,1],toward=[0,-1,0],away=[0,1,0],identity=p=>p
   const enamel=[[.13,.21,.182],[.305,.131,.071],[.198,.214,.245]][scheme]
@@ -325,7 +340,7 @@ export function buildStairs(room,api) {
       }
       for(const [offset,h,c,m] of [[-.08,.235,scale(dark,.968),40],[.996,.096,scale(enamel,.9),42],[1.098,.013,scale(cream,.73),42]]){
         ribbon(a,b,F,0,offset,h,c,m)
-        ribbon(b,dir<0?1.39:depth-1.358,0,0,offset,h,c,m)
+        ribbon(b,dir<0?(landing?.side?landing.turn:1.39):depth-1.358,0,0,offset,h,c,m)
         const inside=dir<0?k===sign:k!==sign
         ribbon(a,inside?(dir<0?rear:front):base,F,F,offset,h,c,m)
       }
@@ -408,6 +423,7 @@ export function buildStairs(room,api) {
   slab(sx-sign*.019,sy,F+.053,.031,1.92,.166,tint(rim,metal),42)
   rod([sx-.026*sign,sy,F+1.91],[sx-.026*sign,sy,2.733],.015,scale(metal,.56),40)
   for(let i=0;i<4;i++)slab(sx-.026*sign,sy,F+2.18+.59*i,.041,.086,.029,scale(metal,.341),42)
+  if(landing)dressServiceLanding(room,api)
   // The kiosk opens on the same axis as the descending stair. Cabin
   // walls, end panels and the threshold are behind the moving leaves.
   const x=entry,y=front

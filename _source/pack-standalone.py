@@ -16,9 +16,16 @@ def image_url(file):
         (path.parent/name).write_bytes(data)
         return './'+name
     return 'data:image/webp;base64,'+base64.b64encode(data).decode()
+def symbols(items):
+    for spec in items.split(','):
+        names=re.split(r'\s+as\s+',spec.strip())
+        assert 1<=len(names)<=2 and all(n.isidentifier() for n in names),spec
+        yield names[0],names[-1]
 def source(module):
     js=(src/(module+'.js')).read_text()
-    js=re.sub(r'^import .*?\n','',js,flags=re.M)
+    def local(match):
+        return ''.join(f'const {alias}={name}\n' for name,alias in symbols(match[1]) if alias!=name)
+    js=re.sub(r'^import \{(.*)\} from .*?\n',local,js,flags=re.M)
     return js
 def module(name,bindings):
     code=source(name)
@@ -28,42 +35,75 @@ def module(name,bindings):
     code=re.sub(r'^export ', '', code, flags=re.M)
     names=','.join(item for item,dep in bindings.items() if dep==name)
     return 'const {'+names+'}=(()=>{\n'+code+'\nreturn {'+names+'}})();\n'
-def bundle(entry):
+def graph(entry):
     # Traverse the same graph as the browser. Shared references in the
     # plan/gaze cycle are used only inside functions, after initialization.
     ordered=[]
     seen=set()
     bindings={}
+    uses={}
     def visit(name):
         if name in seen:return
         seen.add(name)
+        uses[name]=[]
         code=(src/(name+'.js')).read_text()
         imports=re.findall(r"^import \{(.*)\} from '\./([a-z0-9-]+)\.js'$",code,re.M)
         assert len(imports)==len(re.findall(r'^import ',code,re.M)),name
         for items,dep in imports:
             visit(dep)
-            for item in items.split(','):
-                item=item.strip()
+            for item,alias in symbols(items):
+                uses[name].append(item)
                 assert bindings.setdefault(item,dep)==dep,(item,name,dep)
         ordered.append(name)
     visit(entry)
-    code=''.join(module(i,bindings) for i in ordered if i!='main')
+    return ordered,bindings,uses
+
+# The walk and the mesh worker use the same planners. Ship the intersection
+# of their import graphs only once. It is closed under imports, so neither
+# side has to see the other's private modules or mutable state. In each
+# realm a call creates a fresh set of lexical bindings. Function source
+# round trips without eval, base64 or an additional HTTP request.
+graphs={entry:graph(entry) for entry in ['main','build']}
+common=set(graphs['main'][0]).intersection(graphs['build'][0])
+shared={}
+ports={}
+for entry,(order,bindings,uses) in graphs.items():
+    imports=[]
+    for name in order:
+        for item in uses[name]:
+            dep=bindings[item]
+            if name in common:
+                assert dep in common,(name,item,dep)
+            if dep in common:
+                assert shared.setdefault(item,dep)==dep,(item,dep)
+                if name not in common:imports.append(item)
+    ports[entry]=','.join(dict.fromkeys(imports))
+
+public=','.join(sorted({item for port in ports.values() for item in port.split(',') if item}))
+core=''.join(module(i,shared) for i in graphs['main'][0] if i in common)
+foundation='function tapeBuildings(){\n'+core+'return {'+public+'}\n}\n'
+def bundle(entry):
+    ordered,bindings,uses=graphs[entry]
+    code='const {'+ports[entry]+'}=tapeBuildings();\n'
+    code+=''.join(module(i,bindings) for i in ordered if i not in common and i!='main')
     if entry=='main':
         # Only the entry's own imports may enter the player's scope.
         # A helper imported by a remote module (e.g. the terminal's
         # frame transform) can legally share a player variable's name.
-        script=(src/'main.js').read_text()
-        names=','.join(re.findall(r"^import \{(.*)\} from ",script,re.M))
+        names=','.join(dict.fromkeys(uses[entry]))
         return 'const {'+names+'}=(()=>{\n'+code+'\nreturn {'+names+'}})();\n'
     return code
-worker="'use strict';\n"+bundle('build')
+worker='function tapeWorker(){\n'+bundle('build')+'}\n'
 maps=[image_url(src/f'map{i}.webp') for i in range(10)]
 pages={p.stem[6:]:image_url(p) for p in sorted(src.glob('print-*.webp'))}
 player=bundle('main')+source('main')
 player=player.replace("new Worker(new URL('./build.js',import.meta.url),{type:'module'})","new Worker(offlineURL)")
 player=player.replace("im.src='./map'+i+'.webp'","im.src=offlineArt[i]")
 player=player.replace("const src='./print-'+key+'.webp'","const src=offlinePages[key]")
-player="'use strict';\nconst offlineBuilder="+json.dumps(worker)+";\nconst offlineURL=URL.createObjectURL(new Blob([offlineBuilder],{type:'text/javascript'}));\nconst offlineArt="+json.dumps(maps)+";\nconst offlinePages="+json.dumps(pages)+";\n"+player
+workerURL="""const offlineBuilder="'use strict';\\n"+tapeBuildings.toString()+"\\n("+tapeWorker.toString()+")();";
+const offlineURL=URL.createObjectURL(new Blob([offlineBuilder],{type:'text/javascript'}));
+"""
+player="'use strict';\n"+foundation+worker+workerURL+"const offlineArt="+json.dumps(maps)+";\nconst offlinePages="+json.dumps(pages)+";\n"+player
 assert 'import.meta' not in player and '</script' not in player
 html=(src/'index.html').read_text()
 html=re.sub(r'  <link rel="(?:modulepreload|preload)".*?\n','',html)

@@ -5,7 +5,7 @@ import {transmission,reflections} from './dist/acoustic.js'
 const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} vs ${b}`)
 let windows=0,piers=0,jambs=0,sealed=0
 for(const seed of [48,52,1,2592]){
-  const b=bench('school',seed,'panic=0&drift=1&zoom=1')
+  const b=bench('school',seed,'panic=0&drift=1&zoom=1&layout=original')
   const r=b.room,c=r.custom
   const forward=(t,z)=>({x:t*c.sign,y:14.81,z,yaw:0,id:r.id,kind:r.kind})
   const ray=(t,z)=>{
@@ -59,5 +59,21 @@ for(const seed of [48,52,1,2592]){
     edge=p.right
   }
 }
+// The later entrance turns the corner and seals the old observation
+// door. Sound can still reach the passage through the new end opening.
+for(let seed=0;seed<64;seed++){
+  const b=bench('school',seed,'panic=0&drift=1&zoom=1')
+  const r=b.room,c=r.custom,entry=c.crossing?.inlet
+  if(entry?.frontage!=='end')continue
+  const f={x:c.sign*19.412,y:entry.door,z:1.55,yaw:0,id:r.id,kind:r.kind}
+  const a=transmission({...f,x:c.sign*17.66},f,b.rooms)
+  near(a.loss,0)
+  near(a.glass,0)
+  const g={...f,x:c.sign*c.turn,y:14.81}
+  assert(transmission({...g,y:17},g,b.rooms).loss>.6)
+  jambs++
+  break
+}
+assert.equal(jambs,5)
 assert(windows>=4&&piers>2*windows&&sealed===1)
 console.log({windows,piers,jambs,sealed})

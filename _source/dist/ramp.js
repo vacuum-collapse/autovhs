@@ -1,3 +1,6 @@
+import {layOutRamp,layOutDock,loadingFloor,swell} from './loading.js'
+import {serviceRoute} from './service-kit.js'
+
 // The ground, lamp suspension points and operator's height all follow the
 // same two half-helices. The cross-dock runs a full storey below the street.
 const subdivisions=64
@@ -12,16 +15,20 @@ function arc(p,a,r=axis,h=0){
 export function rampHeight(room,x,y){
   const p=room.custom.arcs[y>26?1:0]
   const u=(x-p.cx)*p.dx,v=(y-p.cy)*p.dy
+  // The return aisles continue past the outer shoulder on level concrete.
+  if(v>=outside)return -level
   if(u<=0)return v<0?0:-level
   return fall(Math.atan2(u,-v)/pi)
 }
-export function planRamp({entry,sign,r,wall,node,depth,W}){
+export function planRamp({entry,sign,r,wall,node,depth,W,profile}){
+  const route=serviceRoute(entry,node)
   const exit=sign*(r()*6-1.6),centerX=sign*(5.32+1.6*r()),centerY=13.4
   const arcs=[{cx:centerX,cy:centerY,dx:sign,dy:1},{cx:-sign*(5.46+1.4*r()),cy:depth-centerY,dx:-sign,dy:-1}]
   const stops=[{x:centerX,y:centerY+5.59,type:'ramp',atX:centerX,atY:centerY-inside,z:-5.32,sign}]
   const practicals=[],partitions=[],fixtures=[],columns=[]
   const custom={type:'ramp',arcs,centerX,centerY,sign,stops,noAuto:true,practicals,partitions,fixtures,columns,
     band:r()<.5?[.083,.326,.298]:[.228,.351,.464],hue:r()}
+  if(!profile.original)layOutRamp(custom,profile)
   function part(x,y,X,Y,z,Z){
     wall(x,y,X,Y,z,Z)
     partitions.push([Math.min(x,X),Math.min(y,Y),z,Math.max(x,X),Math.max(y,Y),Z])
@@ -55,24 +62,33 @@ export function planRamp({entry,sign,r,wall,node,depth,W}){
     for(let k=0;k<n;k++)fixture(l+(cx-l)*(k+.5)/n,y,3.08,0,i?mint:ivory,1.13)
     for(let j=0;j<7;j++){
       const a=(j+.52)*pi/7
-      const [x0,y0,z0]=arc(p,a,axis-.19,3.21)
-      fixture(x0,y0,z0,dx*dy*a,j===2||j===5?sodium:i?ivory:mint,j===4&&r()<.62?0:1.41)
+      const {width=0,lamps=sodium}=p.siding||{},f=swell(a/pi)
+      const [x0,y0,z0]=arc(p,a,axis-.19-(width ? .4*f : 0),3.21)
+      fixture(x0,y0,z0,dx*dy*a,j===2||j===5?lamps:i?ivory:mint,j===4&&r()<.62?0:1.41)
+      if(width&&f>.26){
+        const [u,v,z]=arc(p,a,axis+1.6+width*f*.61,3.13)
+        fixture(u,v,z,dx*dy*a,j%2?lamps:mint,1.26)
+      }
     }
   }
   function point(p,a,radius){
+    if(p.siding)radius+=p.siding.offset*swell(a/pi)
     const [x,y]=arc(p,a,radius)
-    node(x,y,.76)
+    route.via(x,y,.76)
   }
   const [a,b]=arcs
-  node(entry,a.cy-axis,1.96)
+  route.via(entry,a.cy-axis,1.96)
   for(let k=0;k<=17;k++)point(a,k*pi/18,axis-.34-.98*cap((k-13)/4))
   point(a,pi,5.59)
-  node(a.cx-sign*2.58,20.64,1.8)
   const side=r()<.5?1:-1
-  node(sign*side*1.52,25.89,2.33)
-  node(b.cx+sign*2.62,31.42,1.97)
+  if(custom.order)layOutDock(custom,profile,route,wall,-level)
+  else{
+    route.via(a.cx-sign*2.58,20.64,1.8)
+    route.via(sign*side*1.52,25.89,2.33)
+    route.via(b.cx+sign*2.62,31.42,1.97)
+  }
   for(let k=18;k>=0;k--)point(b,k*pi/18,axis+.42*Math.cos(k*.51))
-  node(exit,b.cy+axis,1.53)
+  route.via(exit,b.cy+axis,1.53)
   for(const x of [-15.4,-9.6,-4.76,4.76,9.6,15.4]){
     const y=26
     columns.push([x,y]);wall(x-.32,y-.39,x+.32,y+.39,-level,3.8)
@@ -188,12 +204,21 @@ export function buildRamp(room,api){
   function bend(p){
     const {dx,dy,cx,cy}=p
     const N=pi/subdivisions
-    const road=(a,r,z)=>arc(p,a,r,z)
+    const siding=p.siding
+    const extension=a=>siding?.width?siding.width*swell(a/pi):0
+    const shoulder=(a,r)=>r+extension(a)*cap((r-axis)/(outside-axis))
+    const road=(a,r,z)=>arc(p,a,shoulder(a,r),z)
     const inner=inside+.089
     for(let i=0;i<subdivisions;i++){
       const a=i*N,b=(i+1)*N,h=(a+b)*.5
       const cos=Math.cos(h),sin=Math.sin(h)
-      const normal=[-dx*sin,dy*cos,0]
+      const radial=[-dx*sin,dy*cos,0]
+      let normal=radial
+      if(siding?.width){
+        const [x,y]=road(a,outside,0),[X,Y]=road(b,outside,0)
+        const d=Math.hypot(X-x,Y-y)
+        normal=[-dx*dy*(Y-y)/d,dx*dy*(X-x)/d,0]
+      }
       const tilt=(fall(b/pi)-fall(a/pi))/(N*axis)
       const surface=[-tilt*dx*cos,-tilt*dy*sin,1]
       const bandFace=(radius,z,Z,n,m,c,c2)=>{
@@ -201,6 +226,12 @@ export function buildRamp(room,api){
       }
       const horizontal=(r,R,z,n,m,c,c2)=>{
         panel(road(a,r,z),road(b,r,z),road(a,R,z),road(b,R,z),n,m,c,c2)
+      }
+      // The outside tyre marks and road line follow the widened shoulder.
+      // Paint width and tyre spacing stay constant through the fork.
+      const stripe=(r,w,z,m,c,d)=>{
+        const x=r+(r>axis?extension(a):0),y=r+(r>axis?extension(b):0)
+        panel(arc(p,a,x,z),arc(p,b,y,z),arc(p,a,x+w,z),arc(p,b,y+w,z),surface,m,c,d)
       }
       for(let j=0;j<12;j++){
         const s=(outside-inside)/12,r=inside+j*s
@@ -211,12 +242,29 @@ export function buildRamp(room,api){
       for(let j=0;j<9;j++)bandFace(outside,j*.42,(j+1)*.42,normal,77)
       const probe=(angle,r,z,n)=>light(...road(angle,r,z),n)
       const u1=probe(a,outside-.03,1,normal),u2=probe(b,outside-.03,1,normal)
-      bandFace(outside-.015,.62,1.09,normal,20,tint(u1,band),tint(u2,band))
-      bandFace(outside-.016,1.138,1.192,normal,20,tint(u1,white),tint(u2,white))
+      if(!siding?.inverted||i<5||i>55){
+        bandFace(outside-.015,.62,1.09,normal,20,tint(u1,band),tint(u2,band))
+        bandFace(outside-.016,1.138,1.192,normal,20,tint(u1,white),tint(u2,white))
+      }else{
+        // A second roadway bends up on the wall. The lane markings, wheel
+        // tracks, drain and ankle-high kerb all make the quarter turn.
+        bandFace(outside-.01,.096,3.408,normal,78,gain(u1,.62),gain(u2,.62))
+        for(const z of [.614,1.34,2.14,2.923]){
+          bandFace(outside-.018,z,z+.147,normal,78,gain(u1,.43),gain(u2,.43))
+        }
+        for(const z of [.313,1.821,3.18]){
+          if(z===1.821&&i%8>=4)continue
+          const c=z===1.821?yellow:white
+          bandFace(outside-.028,z,z+.095,normal,20,tint(u1,c),tint(u2,c))
+        }
+        bandFace(outside-.152,3.41,3.611,normal,20,tint(u1,yellow),tint(u2,yellow))
+        horizontal(outside-.152,outside,3.412,down,20,tint(u1,band),tint(u2,band))
+        if(i%3===0)bandFace(outside-.014,.121,.219,normal,20,dark)
+      }
       const q=probe(a,inner,.12,up),t=probe(b,inner,.12,up)
       const lip1=tint(q,yellow),lip2=tint(t,yellow)
-      bandFace(inside,-.336,.178,normal,77,gain(q,.49),gain(t,.49))
-      bandFace(inside+.194,0,.184,normal.map(x=>-x),20,lip1,lip2)
+      bandFace(inside,-.336,.178,radial,77,gain(q,.49),gain(t,.49))
+      bandFace(inside+.194,0,.184,radial.map(x=>-x),20,lip1,lip2)
       horizontal(inside,inside+.194,.184,up,20,lip1,lip2)
       for(const z of [.63,1.043])tube(road(a,inner,z),road(b,inner,z),.033,40,gain(lip1,.87),9)
       if(i%4===0)railPost(...road(a,inner,.184),gain(lip1,.73))
@@ -224,10 +272,10 @@ export function buildRamp(room,api){
       for(const k of [inside+.48,outside-.43,axis]){
         if(k===axis&&(i%8>=4))continue
         const hue=k===axis?yellow:white
-        horizontal(k,k+.098,.008,surface,20,tint(hue,probe(a,k,.01,up)),tint(hue,probe(b,k,.01,up)))
+        stripe(k,.098,.008,20,tint(hue,probe(a,k,.01,up)),tint(hue,probe(b,k,.01,up)))
       }
       for(const k of [inside+.94,inside+1.79,outside-1.24,outside-2.1]){
-        horizontal(k,k+.22,.006,surface,78,gain(probe(a,k,0,up),.66),gain(probe(b,k,0,up),.66))
+        stripe(k,.22,.006,78,gain(probe(a,k,0,up),.66),gain(probe(b,k,0,up),.66))
       }
       for(const [r,z,e,colour] of [[outside-.33,3.12,.131,steel],[outside-.22,2.81,.045,[.38,.074,.026]],[inside+.43,3.39,.051,steel]]){
         const c=tint(probe(a,r,z,down),colour)
@@ -237,7 +285,66 @@ export function buildRamp(room,api){
           tube(road(a,r,z),road(a+.009,r,z),e+.018,40,gain(c,.72),10)
         }
       }
-      if(i%6===1){
+      if(siding){
+        const rise=(r,z,Z,m,c,n=radial)=>{
+          const pt=(angle,k)=>arc(p,angle,r,k)
+          panel(pt(a,z),pt(b,z),pt(a,Z),pt(b,Z),n,m,c)
+        }
+        if(siding.wall==='screens'&&i<40){
+          const rgb=gain(band,.367+.132*Math.cos(i*.257))
+          rise(inner-.082,.15,3.749,40,rgb)
+          if(i%4){
+            rise(inner-.066,1.363,2.93,52,i%16>11?[.221,.275,.218]:[.052,.073,.064])
+            rise(inner-.048,2.614,2.67,40,gain(steel,.71))
+          }
+          if(i%4===0)tube(arc(p,a,inner-.02,.222),arc(p,a,inner-.02,3.75),.057,40,steel,6)
+        }
+        if(siding.wall==='ribs'&&i%5===1&&i<49){
+          const footing=road(a,inner+.062,.171),c=gain(steel,.79)
+          const lintel=road(a,inner+.062,3.603)
+          tube(footing,lintel,.086,40,c,8)
+          tube(lintel,road(a,outside,3.603),.101,40,c,8)
+          tube(road(a,inner+.062,2.881),road(a,inner+1,3.598),.064,40,c,8)
+          if(i%10===1)tube(road(a,inner+.062,1.39),road(a,inner+.062,1.796),.087,21,gain(yellow,.933),8)
+        }
+        if(siding.width&&i>=26&&i<38){
+          const glass=siding.booth==='office'
+          const c=gain(probe(a,axis,1.1,radial),.74)
+          const paint=k=>tint(c,k)
+          for(const [k,r] of [[-1,8.068],[1,9.441]]){
+            const normal=radial.map(v=>-k*v)
+            rise(r,0,.253,20,paint(yellow),normal)
+            rise(r,.253,3.746,77,c,normal)
+            rise(r+k*.018,.355,1.08,20,paint(band),normal)
+            rise(r+k*.019,1.12,1.181,20,paint(white),normal)
+            if(glass){
+              const glow=i===29||i===30?[.517,.437,.248]:[.083,.112,.13]
+              rise(r+k*.024,1.214,2.36,52,glow,normal)
+              rise(r+k*.026,2.127,2.193,40,paint(steel),normal)
+              if(i%2===0)tube(arc(p,a,r+k*.044,1.21),arc(p,a,r+k*.044,2.379),.037,40,paint(steel),6)
+            }
+          }
+          for(const k of [26,38])if(i===(k===26?26:37)){
+            const theta=k*N,dir=k===26?-1:1
+            const n=[dx*dir*Math.cos(theta),dy*dir*Math.sin(theta),0]
+            const end=(l,r,z,Z,m,colour,d=0)=>{
+              const at=(u,h)=>arc(p,theta+d*dir,u,h)
+              panel(at(l,z),at(r,z),at(l,Z),at(r,Z),n,m,colour)
+            }
+            end(8.068,9.441,0,3.746,77,c)
+            end(8.065,9.445,.061,1.109,20,paint(band),.002)
+            for(let j=0;j<4;j++)end(8.18+.31*j,8.32+.31*j,.219,.942,20,paint(yellow),.003)
+            if(glass)end(8.16,9.346,1.226,2.364,52,[.412,.334,.178],.002)
+            end(8.14,9.363,2.465,2.91,20,paint(band),.002)
+            api.letter(String(siding.number),arc(p,theta+dir*.003,8.75,2.69),n,.293,[.96,.935,.702],.991)
+            for(const z of [1.681,2.023]){
+              end(8.52,8.986,z,z+.173,40,steel,.004)
+              end(8.576,8.93,z+.036,z+.137,21,z>2?[1.86,.13,.051]:[.017,.09,.032],.005)
+            }
+          }
+        }
+      }
+      if(i%6===1&&!siding?.inverted){
         // Recessed wall reflectors and their cast-metal plate.
         const wall=outside-.034,A=a+.011,B=b-.003
         const at=(theta,z)=>road(theta,wall,z)
@@ -483,6 +590,7 @@ export function buildRamp(room,api){
       }
     }
   }
+  if(room.custom.dock)loadingFloor(room,api,g)
   // Flush slot drain between the bays.
   plane(-w,25.79,w,25.916,g+.006,up,20,[.034,.035,.032],14)
   for(let j=-110;j<110;j++){

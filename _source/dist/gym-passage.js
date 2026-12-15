@@ -1,3 +1,4 @@
+import {buildMembersHall} from './gym-entry.js'
 import {schoolTraining} from './gym-training.js'
 import {printUV} from './printing.js'
 import {schoolHonours,schoolPlinth,schoolBars,schoolBench,schoolSpring,schoolMatCart} from './gym-awards.js'
@@ -43,7 +44,8 @@ function aisles(room,api,g,v,front){
   // Continue the finish into each jamb up to the middle of the opening.
   // Leave no common surface between two adjacent runs, even at grazing
   // angles from the rearmost entrance to the main hall.
-  for(const [j,cell] of v.cells.entries()){
+  if(v.frontage)buildMembersHall(room,api,g,v,courtSheet)
+  else for(const [j,cell] of v.cells.entries()){
     const x=j?.5*(cell.l+v.cells[j-1].r):front?v.l:min(v.l,v.join-.095*room.custom.sign)
     const X=j+1<v.cells.length?.5*(cell.r+v.cells[j+1].l):front?v.r:max(v.r,v.join-.095*room.custom.sign)
     const y=front?0:v.a,Y=v.b+.2
@@ -58,7 +60,7 @@ function aisles(room,api,g,v,front){
   }
   // A low metal divider takes the change in tile direction. Countersunk
   // fixings alternate across the two turned-down edges of the strip.
-  const length=front?3.628:2.287,join=v.b+.2,x0=v.mouth-length*.5
+  const length=v.frontage==='centre'?2.077:front?3.628:2.287,join=v.b+.2,x0=v.mouth-length*.5
   const joint=tint(steel,light(v.mouth,join,.009,up))
   block(v.mouth,join,.0008,length,.061,.002,tint(joint,.344),131)
   block(v.mouth,join,.0012,length-.007,.049,.004,tint(joint,1.688),131)
@@ -74,7 +76,7 @@ function aisles(room,api,g,v,front){
   }
   for(const edge of [0,1]){
     const x=edge?v.mouth:v.entry,y=edge?v.b:v.a
-    const half=edge?front?1.83:1.16:front?1.2:0
+    const half=edge?v.frontage==='centre'?1.07:front?1.83:1.16:front?1.2:0
     const spans=half?[[v.l,x-half],[x+half,v.r]]:[[v.l,v.r]]
     for(const [a,b] of spans)if(b-a>.018)cove(wallFrame(.5*(a+b),y,0,edge?-1:1),b-a)
   }

@@ -186,7 +186,7 @@ The operator usually stays wide and still turns, crouches, leans or stops to loo
 
 ## 22 · Visitor 0402
 
-* [The visitor book](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&at=25) still has one record open. [The training tape](https://vacuum-collapse.github.io/autovhs/?start=columns&seed=6&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&at=53) knows what is around the next corner. Try both again with **V**. **M** brings up the drive and the small loudspeaker.
+* [The visitor book](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&at=25) still has one record open. [The training tape](https://vacuum-collapse.github.io/autovhs/?start=columns&seed=6&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&at=53) knows what is around the next corner. Try both again with **V**. **M** brings up the drive and the small loudspeaker.
 * [The red waiting room](https://vacuum-collapse.github.io/autovhs/?start=reception&seed=2592&layout=linked&density=.82&clutter=.53&hue=red&at=2.4&clean) has three-seat beams, paper slips and pens on chains. [The typing pool](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=4&layout=linked&density=1&clutter=.94&at=20.1&clean) has equipment, day planners and personal effects. [The same floor before occupation](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=4&layout=linked&density=0&clutter=0&rubble=0&at=20.1&clean) keeps the doors and partitions.
 * [How the departments are placed](PARTITIONS.md) · [Clerical equipment and references](LOT-CLERICAL.md)
 
@@ -199,7 +199,7 @@ The operator usually stays wide and still turns, crouches, leans or stops to loo
 ## 24 · Les deux exemplaires
 
 * [The clerk's desk](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2584&layout=original&sequence=full&zoom=1&at=3.72&clean) sits under the survey plan. Check the crossed-out entries and the copy stamp before and after the page turns. With **M** the paper lifts in three stages and lands with a brush against the blotter. [Furniture, books and duplicate documents](SALON-REGISTRE.md)
-* [The chair legs and keyboard](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&at=25&clean) have softer contact shade. The effect follows the same models when they are facing downwards or stacked in the [overflow hall](https://vacuum-collapse.github.io/autovhs/?start=overflow&seed=417&density=1&clutter=.88&disorder=.94). [Visibility bake](LOT-RELIEF.md)
+* [The chair legs and keyboard](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&at=25&clean) have softer contact shade. The effect follows the same models when they are facing downwards or stacked in the [overflow hall](https://vacuum-collapse.github.io/autovhs/?start=overflow&seed=417&density=1&clutter=.88&disorder=.94). [Visibility bake](LOT-RELIEF.md)
 * Walk from [the empty hall into the court](https://vacuum-collapse.github.io/autovhs/?start=school&seed=2592&at=15&score=0) with **M**. The steps follow the floor divisions and surface condition. A departed room's timer now clears on the exact step over the threshold. [Footstep study](AUDIO.md)
 
 ## 25 · Thursday's paper

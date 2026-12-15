@@ -22,10 +22,16 @@ Times are seconds from the beginning of the take.
 | --- | --- |
 | `?start=pool&seed=18&panic=0&drift=1` | Follow the first descent. A key comes to the window at 21.56 s. Read the number at 23.5 s, then watch it drift up past the frame. |
 | `?start=pool&seed=6&panic=0&zoom=1` | Two marks appear on the pool side of the window. Watch what happens to the first one as the second lands at about 14.4 s. |
-| `?start=pool&seed=31&panic=0&drift=1&zoom=1&sequence=full` | This night visit begins in the teaching room. Follow the tap at 8.8 s, look across the long lane at 36.3 s, then look back through the same window at 70.9 s. The last row of cubicles opens at 117.7 s. |
+| `?start=pool&seed=31&panic=0&drift=1&zoom=1&sequence=full` | This night visit begins in the teaching room. Follow the tap at 8.8 s, look across the long lane at 36.3 s, then look back through the same window at 70.9 s. The last row of cubicles opens after the tiled showers. |
 | `?start=pool&seed=6&panic=0&drift=1&zoom=1&sequence=full` | On the complete route, the camera finds the numbered key behind the glass first. Look for an empty hook on the return rail. The last sound is water falling into the shallower bath. |
-| `?start=pool&seed=52&panic=0&drift=1&zoom=1&sequence=full` | The changing court comes first. The same side of the pool appears from above at 66.8 s and below at 101.5 s. |
-| `?start=pool&seed=52&panic=1&runAt=102.5&drift=1&sequence=full` | A sudden run interrupts a look through the lower windows. The stairs and tiled rims remain physical constraints. |
+| `?start=pool&seed=52&panic=0&drift=1&zoom=1&sequence=full` | The changing court comes first. Follow the return rail to see the same side of the pool from above and then below. |
+| `?start=pool&seed=52&panic=1&runAt=128.6&drift=1&sequence=full` | A sudden run interrupts a look through the lower windows. The stairs and tiled rims remain physical constraints. |
+
+For a quieter visit, try `?start=pool&seed=38&panic=0&drift=1&zoom=1`.
+Listen along the shower wall as the camera passes the first pillars. On
+seed 104, look for a short training lane near the tap and a length of
+coloured rope under a small return motor. These two events can start out
+of sight. The complete sequence setting leaves them switched off.
 
 Append `&clean` to see the picture before the tape transfer. Append
 `&at=23.5&paused` to begin on a particular frame. The camera can still
@@ -47,7 +53,15 @@ or three of the following spaces in either direction of traversal.
   passages. A short route may go straight through one aisle. A long
   one can double back twice, passing a shower and payphone, laminate
   cubicles, pressed lockers and hooks for towels. Panel hinges, catches
-  and indicators share the motion of the individual leaves.
+  and indicators share the motion of the individual leaves. A side
+  chamber can extend either end of the changing room. The altered route
+  threads a bank of ceiling showers and screened washing stalls before
+  it reaches the next doorway. The pressure in one pipe can briefly
+  recover, sending drops across the tile.
+* Some teaching rooms have a second, narrower training tank behind the
+  footbath. Its starting end can face either way. When the reel runs,
+  the collars on the lane rope travel towards the housing and vanish
+  beneath its lip.
 * The teaching room can have a second, still smaller pool past the
   first one. A low tiled opening over a wet ramp makes the operator duck.
   A wall of dark glazed tiles carries a swimmer in glass mosaic, and
@@ -114,7 +128,7 @@ footprints are schematic.
 | `TRIALS=1200 node check-learner-plans.mjs` | 2,400 seeded visits with different floor plans, route directions, extreme profiles, walking and flight offsets, headroom and the original takes. |
 | `node check-learner.mjs` | Mesh and lightweight plan parity, body clearance on the real stairs, moving cubicle sweeps, glass sightlines, the key at its highest point and interruptions. |
 | `node check-learner-lens.mjs` | Ordinary and mirrored sightlines through openings, with different focal lengths, manual pan, tilt, roll and room offsets. |
-| `CONTROLS='panic=0&drift=1&zoom=1' node check-cues.mjs 102.34 pool 52` | Continuous playback compared with a direct seek into the return encounter and its continuation. |
+| `CONTROLS='panic=0&drift=1&zoom=1' node check-cues.mjs 128.34 pool 52` | Continuous playback compared with a direct seek into the return encounter and its continuation. |
 | `node check-pool.mjs` | Earlier Riverside layouts and the existing school connection. |
 | `node --expose-gc check-resources.mjs 8 18 pool` | Mesh uploads, buffer lifetime and stream retirement across subsequent rooms. |
 

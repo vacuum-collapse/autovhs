@@ -1,3 +1,4 @@
+import {membersEntrance,closingTime} from './gym-entry.js'
 // The standard gym occupies the centre of a much larger masonry shell.
 // The accommodation at either end was converted more than once. Start
 // with the through doors, solve a chain of connected locker aisles, then
@@ -168,11 +169,16 @@ function equipmentRooms(far,sign,r,p){
 export function schoolCrossings(seed,id,profile,entry,sign,far){
   if(profile.span<=1||profile.classic||seed===2592&&id<=18)return null
   const r=field(profile.seed^0x21e61c73),k=profile.complexity
-  const inlet=r(0)<.49+.478*k?lockerAisles(entry,sign,r,profile):null
+  let inlet=r(0)<.49+.478*k?lockerAisles(entry,sign,r,profile):null
   const outlet=r(1)<.27+.411*k?equipmentRooms(far,sign,r,profile):null
   const equipment=r(2)<.178+.427*k+.547*profile.density
+  // Keep the paired locker-and-store circuit available for Winter Games.
+  // Single-ended buildings are candidates for the members' addition.
+  if(!profile.original&&!(inlet&&outlet)&&r(203)<.53+.316*k)
+    inlet=membersEntrance(profile,entry,sign,r)
   if(!inlet&&!outlet&&!equipment)return null
-  const lead=inlet?.mouth??entry,glass=sightGlass(profile)
+  const lead=inlet?.mouth??entry,glass=sightGlass(profile)||{}
+  if(inlet?.frontage==='centre')Object.assign(glass,{turn:inlet.door,panes:inlet.panes,notices:[]})
   const layout=(inlet?inlet.indices.join('.'):'I')+
     (outlet?outlet.twist?'ZZ':'L':'I')
   return {inlet,outlet,equipment,lead,layout,...glass,subtype:'',exit:outlet?sign*(.558+1.414*r(3)):null,
@@ -192,6 +198,11 @@ export function schoolConnections(c,profile,wall){
         q.blocks.push({x:door.x-door.d-.049,y:y-.06,X:door.x+door.d+.049,Y:y+.06})
       }
     }
+    if(v.frontage){
+      for(const q0 of v.counters)q.blocks.push(q0.block)
+      q.lights.push(...v.lights)
+      continue
+    }
     for(const {x,occupied} of v.cells){
       const a=v.a,d=v.b-a
       const offset=v===q.inlet?[.167,.497,.83]:[.228,.734]
@@ -206,6 +217,7 @@ export function schoolConnections(c,profile,wall){
   if(q.outlet)storage(q,profile,q.outlet,false)
   awards(c,profile)
   stageBoards(c,profile)
+  if(q.inlet?.frontage)closingTime(c,profile)
   c.walkMargin=.414
   c.walkBlocks=q.blocks
 }
@@ -223,7 +235,7 @@ function storage(q,p,v,front){
     const b=min(s.y+.5*s.w-.131,v.b-.829)
     if(b-a>.461)slots.push({...s,w:b-a,y:.5*(a+b)})
   }
-  for(const a of v.cells){
+  if(!v.frontage)for(const a of v.cells){
     if(a.x!==v.entry)slots.push({x:a.x,y:v.a,nx:0,ny:1,w:2*min(a.x-a.l,a.r-a.x)-.289,cell:a.i})
     if(a.x!==v.mouth)slots.push({x:a.x,y:v.b,nx:0,ny:-1,w:2*min(a.x-a.l,a.r-a.x)-.289,cell:a.i})
   }
@@ -293,6 +305,7 @@ function storage(q,p,v,front){
       const dy=max(0,min(a.y,a.Y)-box.Y,box.y-max(a.y,a.Y))
       return hypot(dx,dy)<1.024
     }))continue
+    if(v.frontage&&v.walls.some(b=>b.z<1.922&&!(box.x>b.X-.001||box.X<b.x+.001||box.y>b.Y-.001||box.Y<b.y+.001)))continue
     if(q.blocks.some(b=>!(box.x>b.X+.023||box.X<b.x-.023||box.y>b.Y+.023||box.Y<b.y-.023)))continue
     const obj={x,y,nx:n,ny:f,w,depth:dep,seed:s.seed,type,art:pic,front,block:q.blocks.length}
     q.blocks.push(box);q.projects.push(obj)
@@ -486,7 +499,7 @@ function stageBoards(c,p){
     }
   }
   if(p.density<.153||r(61)>.11+.664*p.density+.249*p.clutter)return
-  const side=c.turn>11.524||r(62)<.817?-c.sign:c.sign
+  const side=c.annex||q.inlet?.frontage==='end'||c.turn>11.524||r(62)<.817?-c.sign:c.sign
   const x=side*(13.814+1.93*r(65)),y=17.172+r(66)*.916
   const count=2+floor(3.88*p.density+.764*r(68))
   const t={type:'mats',x,y,nx:0,ny:1,w:2.368,depth:1.398,count,seed:floor(4294967296*r(67)),block:q.blocks.length}

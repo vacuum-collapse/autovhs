@@ -1,3 +1,4 @@
+import {rolledGoal} from './gym-survey.js'
 // The depth of each corridor defines which side of a masonry wall is
 // actually visible. The closed service voids have no ceiling or flooring.
 // Retain the outside entrance and exit faces for a look back from the pool.
@@ -127,7 +128,8 @@ export function installLights(room,api,fit){
   const {highBays,court}=room.custom,{vert,quad,face}=api
   const {steel,white,block,rod,tint,rand}=fit
   const dark=tint(steel,.382)
-  for(const {x,y,power:p} of highBays){
+  for(const {x,y,power:p,hidden} of highBays){
+    if(hidden)continue
     const live=p>0
     const strength=live?p*(.946+rand()*.185):0
     if(court.pendants){
@@ -239,7 +241,7 @@ export function installSeating(room,api,fit){
     const center=sign*s*6.79,folded=s===1&&retracted
     const w=4.62+.51*court.density,gap=6.26-w-.026
     const rows=folded?court.rows:Math.max(4,court.rows-(s===1?1:0))
-    const depth=folded?.081:.562+.038*court.scale
+    const depth=folded?.081:s===-1&&court.visitorTread?court.visitorTread:.562+.038*court.scale
     const rise=.325
     const start=41.87-rows*depth
     const striped=court.scheme%2===0
@@ -436,9 +438,9 @@ export function installClock(room,api,fit){
 }
 // Twelve hooks carry two crossing families of braided cord. The hems and
 // the enameled ring share the same centre as the painted free-throw lane.
-function basket(api,fit,frame,depth,team){
+function basket(api,fit,frame,depth,team,wallMount=false){
   const {vert,quad}=api,{tint,steel,ink,white}=fit
-  const {b,t,f,at,normal,along}=frame
+  const {b,t,f,at,normal,along,vertical=up}=frame
   const radius=.229,z=3.048
   const beam=tint(steel,.856),metal=tint(steel,.598),chrome=tint(steel,1.392)
   const target=[.88,.876,.793],rim=[.729,.082,.01],darkRim=[.29,.041,.013]
@@ -447,16 +449,21 @@ function basket(api,fit,frame,depth,team){
   for(const s of sides){
     b(s*.416,depth-.109,2.978,.061,.099,.882,beam,404)
     b(s*.408,depth-.179,3.407,.132,.082,.19,metal,404)
-    t([s*.417,depth-.197,3.197],[s*.719,depth-1.042,7.53],.052,steel,404,8)
-    t([s*.417,depth-.168,3.542],[s*.72,depth+1.226,7.53],.036,metal,404,8)
-    t([s*.417,depth-.219,3.265],[s*1.336,.068,6.813],.011,ink,43,5)
-    b(s*1.336,.049,6.747,.106,.107,.194,chrome,131)
-    t([s*.417,depth-.197,3.971],[-s*.465,depth-.633,5.291],.022,metal,404,5)
-    t([s*.719,depth-1.042,7.53],[s*.72,depth+1.226,7.53],.041,metal,404)
-    b(s*.72,depth+.043,7.34,.097,6.193,.123,metal,404)
-    for(const v of [3.30,8.30])b(s*.72,v,7.128,.134,.116,.281,metal,404)
-    for(const v of [depth-1.042,depth+1.226])
-      b(s*.72,v,7.381,.138,.164,.195,chrome,404)
+    if(wallMount){
+      b(s*.416,.017,2.978,.127,.046,.891,metal,404)
+      t([s*.416,0,3.756],[s*.416,depth-.026,3.224],.024,metal,404)
+    }else{
+      t([s*.417,depth-.197,3.197],[s*.719,depth-1.042,7.53],.052,steel,404,8)
+      t([s*.417,depth-.168,3.542],[s*.72,depth+1.226,7.53],.036,metal,404,8)
+      t([s*.417,depth-.219,3.265],[s*1.336,.068,6.813],.011,ink,43,5)
+      b(s*1.336,.049,6.747,.106,.107,.194,chrome,131)
+      t([s*.417,depth-.197,3.971],[-s*.465,depth-.633,5.291],.022,metal,404,5)
+      t([s*.719,depth-1.042,7.53],[s*.72,depth+1.226,7.53],.041,metal,404)
+      b(s*.72,depth+.043,7.34,.097,6.193,.123,metal,404)
+      for(const v of [depth-2.2,depth+2.8])b(s*.72,v,7.128,.134,.116,.281,metal,404)
+      for(const v of [depth-1.042,depth+1.226])
+        b(s*.72,v,7.381,.138,.164,.195,chrome,404)
+    }
     // Rear frame and bolted brackets around a glass 72 x 42 inch board.
     b(s*.895,depth-.026,2.89,.038,.071,1.087,beam,131)
     b(0,depth-.032,s>0?3.927:2.894,1.829,.063,.045,beam,131)
@@ -484,7 +491,7 @@ function basket(api,fit,frame,depth,team){
   for(let j=0;j<=32;j++)for(let k=0;k<=6;k++){
     const a=2*Math.PI*j/32,d=Math.PI*k/3
     const x=Math.sin(a),y=Math.cos(a),r=Math.cos(d),v=Math.sin(d)
-    const n=normal.map((p,i)=>(p*y+along[i]*x)*r+up[i]*v)
+    const n=normal.map((p,i)=>(p*y+along[i]*x)*r+vertical[i]*v)
     const id=vert(at(...pos(a,radius+.011*r,z+.011*v)),n,40,j/32,k/6,tint(rim,.889+.309*v))
     if(j&&k)quad(id-8,id-7,id-1,id)
   }
@@ -497,7 +504,7 @@ function basket(api,fit,frame,depth,team){
       for(let i=0;i<shape.length;i++){
         const [r,h]=shape[i],angle=a+s*i*Math.PI/12
         for(const v of sides){
-          const id=vert(at(...pos(angle+.0051*v/r,r,z-h)),normal,920,v*.5+.5,i*.2,cord)
+          const id=vert(at(...pos(angle+.0051*v/r,r,z-h)),normal,frame.vertical?20:920,v*.5+.5,i*.2,cord)
           if(i&&v>0)quad(id-3,id-2,id-1,id)
         }
       }
@@ -542,6 +549,10 @@ export function installRebound(room,api,fit){
   const teams=[['NORTH','UNION'],['NORTH','STARS'],['VALLEY','HIGH'],['FALCON','HILL']]
   const words=teams[court.scheme]
   const stencils=(court.roomKey>>>2)%7<4
+  if(room.custom.annex?.aisle){
+    const support=wallFrame(0,42,0,-1)
+    basket(api,fit,rolledGoal(support,room.custom.annex.skew),.321,changing,true)
+  }
   // The visiting end retains its signwriter's stencils. The home end
   // has been recently re-covered in plain vinyl after the post repair.
   if(stencils){
@@ -549,8 +560,10 @@ export function installRebound(room,api,fit){
     if(court.rows<7)api.letter(words.join(' '),[0,37.192,.0023],up,.461,tint(teal,.829),7.726,{tracking:.236,up:[0,1,0]})
   }
   for(const s of sides){
-    const frame=wallFrame(s*18.3,29,-s,0)
-    const local=wallFrame(s*18.3,28.96,-s,0)
+    const annex=s===sign?room.custom.annex:null
+    const extent=annex?.x??18.3
+    const frame=wallFrame(s*extent,29,-s,0)
+    const local=wallFrame(s*extent,28.96,-s,0)
     const {b,f,t,at}=local
     const metal=tint(steel,.621)
     for(const a of sides){
@@ -603,20 +616,33 @@ export function installRebound(room,api,fit){
     }
     if(wood)for(let k=-3;k<3;k++){
       const u=(k+.5)*4.16
+      const inlet=room.custom.crossing?.inlet
+      if(annex?.inset&&Math.abs(u)>4.16)continue
+      if(inlet?.frontage==='end'&&s===sign&&Math.abs(28.96-u*s-inlet.door)<3.05)continue
       const blocked=Math.abs(u)<4.16,z=blocked?2.08:.113
       b(u,.031,z,3.795,.057,3.728-z,tint(oak,.364),404)
       f(u,.064,z,3.762,3.712-z,tint(oak,.614),407)
       b(u,.061,3.701,3.794,.049,.067,tint(oak,.451),403)
     }
-    basket(api,fit,frame,18.3-12.8,color)
+    const depth=annex?extent-annex.rim-.375:5.5
+    basket(api,fit,frame,depth,color,!!annex?.fault)
+    if(annex?.skew){
+      for(const q of annex.paired?sides:[annex.skew]){
+        const end=wallFrame(s*extent,29+q*3.108,-s,0)
+        basket(api,fit,rolledGoal(end,q*s),.291,changing,true)
+      }
+    }
     // Steel industrial windows with two tall lights beneath an inward
     // opening ventilator. A few darkened panes are sheet repairs. Put a
     // stool and cold shadow under the reveal at the foot of each bank.
     for(const side of sides){
-      const u0=side*7.722
+      const short=annex?.inset
+      const panes=short?court.panes.slice(0,3):court.panes
+      const u0=side*(short?2.871:7.722),width=short?4.94:8.122
       const l=tint(steel,.684)
-      b(u0,.026,5.037,8.122,.048,1.864,tint(ink,.93))
-      for(const [u,level] of court.panes){
+      b(u0,.026,5.037,width,.048,1.864,tint(ink,.93))
+      for(const [pos,level] of panes){
+        const u=pos-(short?3.238:0)
         const x=side*u,flat=level<.14
         const base=flat?tint(steel,.514):tint([.29,.452,.573],level)
         f(x,.054,5.095,1.573,1.771,base,flat?404:408)
@@ -628,9 +654,9 @@ export function installRebound(room,api,fit){
           t([x-.314,.091,6.034],[x-.314,.116,6.172],.009,l,131,5)
         }
       }
-      b(u0,.139,5.015,8.183,.272,.057,tint(l,.899),404)
-      b(u0,.133,5.071,8.183,.106,.021,tint(steel,.843),131)
-      b(u0,.123,6.869,8.163,.118,.043,tint(l,.751),404)
+      b(u0,.139,5.015,width+.061,.272,.057,tint(l,.899),404)
+      b(u0,.133,5.071,width+.061,.106,.021,tint(steel,.843),131)
+      b(u0,.123,6.869,width+.041,.118,.043,tint(l,.751),404)
     }
   }
 }
@@ -738,7 +764,7 @@ export function installBenches(room,api,fit){
   const {entry,exit}=room
   const inlet=room.custom.crossing?.inlet
   const last=inlet?.cells.find(a=>a.x===inlet.mouth)
-  const hanger=wallFrame(last?last.r-.414:entry+1.411,10.631,0,-1)
+  const hanger=wallFrame(inlet?.frontage?inlet.r-.414:last?last.r-.414:entry+1.411,10.631,0,-1)
   hanger.b(.402,0,2.081,.038,.216,.259,finish,404)
   hanger.b(.401,.001,2.098,.041,.201,.226,ink,404)
   for(const z of [2.148,2.262])hanger.t([.147,.041,z],[.416,.041,z],.021,ink,131)
@@ -758,6 +784,7 @@ export function installBenches(room,api,fit){
   }
   // Flexible threshold changes to straight millwork between floor types.
   for(const [x,y,a] of [[sign*far,42,-1],[sign*room.custom.turn,16,1]]){
+    if(y===16&&inlet?.frontage==='end')continue
     const l=light(x,y,.097,up)
     const stone=tint(tint(steel,l),1.68)
     block(x,y+.028*a,.002,2.007,.056,.005,stone,131)
@@ -789,6 +816,9 @@ export function installFrame(room,api,fit){
   const {steel,teal,white,ink,block,rod,tint,wallFrame,shadow}=fit
   const {face,letter,vert,quad}=api
   const zinc=tint(steel,.845),light=tint(white,.518)
+  const extent=room.custom.annex
+  const extra=extent&&!extent.inset?extent.x-18.3:0
+  const l=-18.3-(sign<0?extra:0),r=18.3+(sign>0?extra:0)
   const frame=court.scheme===3?[.071,.11,.182]:[.274,.284,.272]
   const pigment=tint(frame,.872),web=tint(frame,.537)
   // The pendant stem seats into the lower face of each purlin.
@@ -796,24 +826,33 @@ export function installFrame(room,api,fit){
     beam(api,(s,a,b)=>[x+a,29+s*13,7.088+b],(a,b)=>[a,0,b],.067,.078,frame)
   for(let i=0;i<=6;i++){
     const y=16.48+i*4.16
+    const end=room.custom.annex
+    const shift=end&&y>end.a&&y<end.b?end.x-18.3:0
+    const left=-18.3+(sign<0?-shift:0),right=18.3+(sign>0?shift:0)
     for(const z of [7.221,8.448])
-      beam(api,(s,a,b)=>[s*18.3,y+a,z+b],(a,b)=>[0,a,b],.085,.102,pigment)
-    const w=36.6/18
+      beam(api,(s,a,b)=>[s<0?left:right,y+a,z+b],(a,b)=>[0,a,b],.085,.102,pigment)
+    const w=(right-left)/18
     for(let j=0;j<18;j++){
-      const x=-18.3+j*w
+      const x=left+j*w
       rod([x,y,7.244+1.151*(j%2)],[x+w,y,7.244+1.151*((j+1)%2)],.046,web,404,4)
       if(j%3===0)rod([x,y,7.261],[x,y,8.402],.021,zinc,404,4)
     }
     for(const s of sides){
-      beam(api,(d,a,b)=>[s*18.13+b,y+a,3.55+d*3.55],(a,b)=>[b,a,0],.168,.146,frame)
-      block(s*18.123,y,7.059,.369,.434,.084,pigment,404)
-      block(s*18.13,y,.001,.34,.369,.099,web,404)
-      rod([s*18.099,y,6.835],[s*17.458,y,7.181],.041,zinc,404,5)
+      const d=s===sign?shift:0
+      // A newer block wall picks up the centre post over the ghost
+      // bracket. Leave the protruding net clear below the transfer beam.
+      const nib=s===sign&&end?.fault&&i===3
+      const foot=nib?4.256:0
+      beam(api,(u,a,b)=>[s*(18.13+d)+b,y+a,foot+(u+1)*.5*(7.1-foot)],(a,b)=>[b,a,0],.168,.146,frame)
+      block(s*(18.123+d),y,7.059,.369,.434,.084,pigment,404)
+      block(s*(18.13+d),y,foot+.001,.34,.369,.099,web,404)
+      rod([s*(18.099+d),y,6.835],[s*(17.458+d),y,7.181],.041,zinc,404,5)
+      if(nib)continue
       for(const q of sides){
         // Flange doubler and holding bolts just above impact height.
-        face([s*17.981,y+q*.087-.033,2.139],[0,.066,0],[0,0,.192],[-s,0,0],410,1,zinc)
+        face([s*(17.981+d),y+q*.087-.033,2.139],[0,.066,0],[0,0,.192],[-s,0,0],410,1,zinc)
       }
-      shadow(s*18.156,y,.986,1.073)
+      shadow(s*(18.156+d),y,.986,1.073)
     }
   }
   // Braced outer bays keep a visible load path above the trusses. The
@@ -825,14 +864,14 @@ export function installFrame(room,api,fit){
       rod([5.21,y+2.08*s,8.398],[14.7,y-2.08*s,8.398],.016,zinc,404,5)
     }
     for(const h of [7.382,7.491])
-      rod([-18.3,y,h],[18.3,y,h],.023,light,404,6)
+      rod([l,y,h],[r,y,h],.023,light,404,6)
     for(const x of [-15,-10,-5,0,5,10,15])
       block(x,y,7.146,.053,.041,.417,zinc,404)
   }
   // The neck of each diffuser enters a single spiral galvanised duct.
   // Its three-dimensional louvres share the acoustic source's coordinates.
   for(const y of [16.82,41.28]){
-    rod([-18.3,y,6.587],[18.3,y,6.587],.336,light,409,16)
+    rod([l,y,6.587],[r,y,6.587],.336,light,409,16)
     for(let i=-5;i<=5;i++){
       const x=i*3.09
       rod([x-.043,y,6.587],[x+.043,y,6.587],.352,zinc,404,14)

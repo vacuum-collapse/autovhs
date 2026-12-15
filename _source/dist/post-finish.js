@@ -2,6 +2,51 @@
 // make/break actions, the heavy release and finally a little air on the
 // loose end of the tie. Only the latch and flexible cage parts can move.
 export const sortingMotion=`
+  // Service machinery uses the same steel and lamp stock as the mail
+  // frames. The room clock keeps running off screen and on a replay.
+  if(kind==851||kind==854){
+    float t=max(0.,background.w);
+    int motion=int(uv.x+.5);
+    bool lamp=kind==854;
+    if(motion==1){
+      // The capsule leaves the retainer, then hits the stop at 1.02 s.
+      float drop=clamp((t-.186)/.834,0.,1.);
+      float hit=max(t-1.02,0.);
+      if(lamp)L*=.033+.967*smoothstep(1.02,1.14,t);
+      else P.z+=.902*(1.-drop*drop)+.101*abs(sin(hit*19.))*exp(-5.4*hit);
+    }else if(motion==2){
+      // Inverse of the eight chain contacts at .141*i+.021*i*i.
+      float link=clamp((sqrt(.019881+.084*t)-.141)/.042,0.,7.);
+      float rest=max(0.,t-2.016);
+      if(lamp)L*=1.-.946*smoothstep(1.99,2.13,t);
+      else P.z+=min(uv.y,.181*link+.039*sin(16.*rest)*exp(-6.*rest));
+    }else if((motion==3||motion==4)&&background.w>=0.){
+      // The top vanes lose pressure first. Stagger the release, then
+      // seat the stops together on the last contact of the motor.
+      float swing=smoothstep(.15+.49*(2.-uv.y),1.71,t);
+      float hit=max(t-1.71,0.);
+      swing-=.126*abs(sin(hit*18.))*exp(-5.71*hit);
+      float a=(motion==4?-1.5708:1.47)*swing;
+      mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+      vec2 hinge=vec2(background.y,uv.y);
+      P.yz=hinge+turn*(P.yz-hinge);
+      N.yz=turn*norm.yz;
+    }else if(motion==5&&background.w>=0.){
+      // The clock ratchet advances on the same chain as the shutters.
+      // A missed tooth can pull both hands backwards in the last bay.
+      float link=clamp((sqrt(.019881+.084*t)-.141)/.042,0.,7.);
+      float tick=floor(link)+smoothstep(.59,.99,fract(link));
+      float settle=max(0.,t-2.016);
+      float a=uv.y*(.418879*tick+.076*sin(settle*26.)*exp(-7.*settle));
+      mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+      vec2 pivot=vec2(background.x,1.824);
+      P.xz=pivot+turn*(P.xz-pivot);
+      N.xz=turn*norm.xz;
+    }
+    kind=lamp?21:835;
+    local.z=P.z;
+    uv=vec2(.5);
+  }
   if(kind==848||kind==849||kind==850){
     float t=encounter;
     if(t>.18&&t<5.24){

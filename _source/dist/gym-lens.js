@@ -9,7 +9,10 @@ function throats(r){
   const {entry,exit,depth,custom:c}=r
   const {turn,far,sign,crossing:q}=c
   const a=sign*far,b=sign*turn
-  const gym=[[b-1.07,b+1.07,2.31]]
+  const end=q?.inlet?.frontage==='end',centre=q?.inlet?.frontage==='centre'
+  const gym=end?[]:[[b-1.07,b+1.07,2.31]]
+  const returnWay=end&&(sign>0?[18.54,q.inlet.r,2.76]:[q.inlet.l,-18.54,2.76])
+  if(end)gym.push(returnWay)
   for(const g of q?.panes||[{left:-10.7,right:turn-1.51,top:2.32}]){
     gym.push(sign>0?[g.left,g.right,g.top]:[-g.right,-g.left,g.top])
   }
@@ -17,7 +20,6 @@ function throats(r){
   if(q?.outlet)store.push([q.outlet.mouth-1.16,q.outlet.mouth+1.16,2.284])
   const mouth=q?.inlet?.mouth??entry
   const out=[
-    [11.34,[[mouth-1.83,mouth+1.83,2.76]]],
     [15.88,gym],
     [42.1,[[a-1.1,a+1.1,2.31]]],
     [49.64,store],
@@ -25,6 +27,7 @@ function throats(r){
     [depth-.1,[[exit-1.2,exit+1.2,2.24]]],
     [.1,[[entry-1.2,entry+1.2,2.24]]]
   ]
+  if(!centre)out.push([11.34,[end?returnWay:[mouth-1.83,mouth+1.83,2.76]]])
   cached.set(r,out)
   return out
 }

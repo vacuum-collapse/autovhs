@@ -62,7 +62,9 @@ function check(seed,r){
     if(mesh.v[i+6]===139&&mesh.v[i+8]>=0)knots++
     if(mesh.v[i+6]===64){
       const nets=Boolean(q?.screens.some(a=>a.kind==='net'))
-      assert.equal(mesh.v[i+8]>>22,Number(nets))
+      assert.equal(mesh.v[i+7]>>22,c.annex?.type??0)
+      assert.equal(mesh.v[i+8]>>23,Number(!!c.annex?.inset))
+      assert.equal(mesh.v[i+8]>>22&1,Number(nets))
       assert.equal(mesh.v[i+8]>>21&1,Number(c.court.echoes))
     }
   }

@@ -24,7 +24,7 @@ const noop=()=>{}
 for(const [start,expected,seed=2592,generated=false] of [
   // Real generated walks, including a repeated room family and a
   // junction where two adjacent buildings occupy the same door.
-  ['salon',['salon','salon','enfilade'],11,true],
+  ['salon',['salon','salon','enfilade','salon','gallery'],11,true],
   ['house',['house','bathroom','narrow','forks'],584,true],
   ['lobby',['lobby','shutter']],
   ['hide',['witness','below'],4],
@@ -138,7 +138,13 @@ for(const [start,expected,seed=2592,generated=false] of [
       sections.push(f.kind)
       if(generated){
         const room=sandbox.state().rooms.find(q=>q.id===f.id)
-        if(start==='salon')assert.equal(room.profile.parisIndex,sections.length-1)
+        if(start==='salon'){
+          if(sections.length<=4)assert.equal(room.profile.parisIndex,sections.length-1)
+          else{
+            assert(!room.profile.paris)
+            assert(f.t>=105&&f.t<184,'Long apartment visit '+f.t)
+          }
+        }
         if(f.kind==='forks')assert(room.custom.pays.some(q=>q.splice))
       }
       last=f.id

@@ -6,9 +6,17 @@ A camcorder was left running on 17 October 1996. Each new recording follows a di
 
 Press **M** to hear the recording, **Space** to pause, **S** for tape settings and **F** for fullscreen. Drag to look around. The camera moves on its own. Copy a link from settings to return to a particular moment.
 
+## After hours
+
+- [District finals](https://vacuum-collapse.github.io/autovhs/?start=school&seed=69&panic=0&zoom=1) · [Under the basket](https://vacuum-collapse.github.io/autovhs/?start=school&seed=19&panic=0&zoom=1). Try both entrances. One school keeps a sideways hoop above the stands.
+- [Five swimming pools](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=56&panic=0) · [The return motor](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=104&panic=0). Watch the line of floats near the end wall.
+- [The left-luggage hotel](https://vacuum-collapse.github.io/autovhs/?start=hotel&seed=3&panic=0) · [Beyond the curtains](https://vacuum-collapse.github.io/autovhs/?start=hotel&seed=51&panic=0&zoom=1). Another corridor is lying on its side.
+- [The last crossing](https://vacuum-collapse.github.io/autovhs/?start=atrium&seed=61&panic=0&zoom=1&at=8). Look out for a baggage carrier before stepping onto the bridge.
+- [The station clock](https://vacuum-collapse.github.io/autovhs/?start=arches&seed=7&panic=0&zoom=1&at=10). Follow the minute hand through the arch.
+
 ## Behind the next door
 
-- [The unending apartment](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=11&panic=0). Keep walking past the arch and the chequered floor. There’s always another room before you reach the street.
+- [The long way out of Paris](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=11&panic=0). Follow the archways past the chequered floor. After a few minutes the apartments give way to another part of the building.
 - [The winter garden](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=5&panic=0). Beyond the clerk’s desk, listen for a change in the sound under the glass.
 - [The upstairs neighbours](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=13&density=1&clutter=1&panic=0&at=3&tilt=28&paused). Count the chairs above the cornice.
 - [The side entrance](https://vacuum-collapse.github.io/autovhs/?start=forks&seed=0&panic=0). There’s more than one way through. Listen for a shutter off to one side.

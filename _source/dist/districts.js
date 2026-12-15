@@ -85,13 +85,13 @@ export function neighbourhoods(seed,first,choose,start,openingTheme,controls){
     }
     return items.at(-1)
   }
-  // An occasional tape never gets out of the apartments. A fully
-  // consistent, unmixed Paris start can also be used to stay there.
-  const unending=flat(start)&&(flats()<.134||controls.consistency===1&&controls.mixedness===0)
+  // Preserve the longer Paris openings. Four linked sections usually
+  // take a little over two minutes at a walk. Even the most consistent
+  // building has an exit, followed by a change of use.
+  const longVisit=flat(start)&&(flats()<.134||controls.consistency===1&&controls.mixedness===0)
   const parts=new Map(),history=[],pending=[],editions={}
   let nextId=first,epoch=-1,theme=openingTheme
   let bag=families.filter(k=>k!==openingTheme)
-  let flatNumber=0,flatKey,flatEdition,previousType,streak=0
   const last=()=>history.at(-1)
   function changeWing(){
     if(!bag.length)bag=families.slice()
@@ -110,22 +110,22 @@ export function neighbourhoods(seed,first,choose,start,openingTheme,controls){
   function fill(){
     const initial=++epoch===0
     const old=theme
-    if(!initial&&!unending)theme=changeWing()
+    if(!initial)theme=changeWing()
     const same=controls.consistency??(.17+.79*turn())
     const blend=controls.mixedness??(.11+.61*turn())
     const firstDoor=initial?start:null
-    const Paris=unending||(initial?flat(start)&&flats()<.62:
-      (theme==='house'||theme==='office')&&flats()<(theme==='house'?.215:.046)&&!flat(last()))
-    const size=Paris?3+Math.floor(flats()*6):2+Math.floor(2.77*turn()+3.57*same)
+    const recentFlat=history.slice(-3).some(flat)
+    const Paris=initial?longVisit||flat(start)&&flats()<.62:
+      (theme==='house'||theme==='office')&&flats()<(theme==='house'?.215:.046)&&!recentFlat
+    const duration=Paris?flats():0
+    const size=Paris?(initial&&longVisit||duration>.58?4:duration>.16?3:2):
+      2+Math.floor(2.77*turn()+3.57*same)
     const wing=[]
     const push=(name,extras)=>wing.push({name,part:extras||{}})
     if(Paris){
-      if(!unending||initial){
-        flatKey=1+Math.floor(flats()*0x7ffffffe)
-        flatNumber=0
-        flatEdition=edition(firstDoor||'salon')
-        previousType=null;streak=0
-      }
+      const flatKey=1+Math.floor(flats()*0x7ffffffe)
+      const flatEdition=edition(firstDoor||'salon')
+      let flatNumber=0,previousType,streak=0
       while(wing.length<size){
         // A whole suite can lead to another suite. Avoid a recognisable
         // alternation between the offices and the furnished apartments.
@@ -155,7 +155,10 @@ export function neighbourhoods(seed,first,choose,start,openingTheme,controls){
         const options=new Set(familiar)
         if(blend>0&&draw()<blend*.49)for(const k of cross)options.add(k)
         if(!history.slice(-6).includes('forks')&&!used('forks')&&draw()<.16)options.add('forks')
-        let choices=[...options].filter(k=>alias(k)!==alias(prev)&&!used(k))
+        // Don't send the operator straight back through an apartment
+        // door on the next landing, even on a mixed floor.
+        let choices=[...options].filter(k=>alias(k)!==alias(prev)&&!used(k)&&
+          !(flat(k)&&history.concat(sequence).slice(-3).some(flat)))
         const recent=history.slice(-4)
         const fresh=choices.filter(k=>!recent.some(q=>alias(q)===alias(k)))
         if(fresh.length>=3)choices=fresh

@@ -1,16 +1,23 @@
 // Service roofs between two hotel wings. All positions are relative to the
 // lounge so the far building never gives a view through the next walk.
-export function airside(room,{face,box,tube}){
-  const {c,lobbyStart,lobbyEnd}=room.custom
+export function airside(room,api){
+  const {face,box,tube}=api
+  const {c,lobbyStart,lobbyEnd,win}=room.custom
   const lo=lobbyStart+.03,hi=lobbyEnd-.03,height=16,base=-5.4,end=23
   const coal=[.013,.018,.024],sky=[.036,.051,.081],slate=[.041,.056,.073]
   const sill=[.07,.093,.122],zinc=[.105,.129,.15],rim=[.132,.134,.118]
   const cool=[.77,1.12,1.31],sodium=[1.54,.668,.164],oxide=[.119,.061,.033]
   for(const s of [-1,1]){
-    const p=(u,v,w)=>[c+s*u,v,w]
+    const fault=room.custom.anomaly
+    if(fault?.kind==='crossFloor'&&fault.wall===s){
+      for(const p of room.custom.windows)if(Math.sign(p.a)===s)crossFloor(room,api,p,s,fault.up)
+      continue
+    }
+    const axis=c+s*(win-4.96)
+    const p=(u,v,w)=>[axis+s*u,v,w]
     const panel=(a,b,h,col,n,m=20)=>face(p(...a),[s*b[0],b[1],0],[0,0,h],n,m,80,col)
     const deck=(u,v,w,U,V,col)=>face(p(u,v,w),[s*(U-u),0,0],[0,V-v,0],[0,0,w>10?-1:1],20,80,col)
-    const block=(u,v,w,U,V,W,col,m=20)=>box(c+s*(s>0?u:U),v,w,c+s*(s>0?U:u),V,W,m,80,col)
+    const block=(u,v,w,U,V,W,col,m=20)=>box(axis+s*(s>0?u:U),v,w,axis+s*(s>0?U:u),V,W,m,80,col)
     const rod=(a,b,r,col)=>tube(p(...a),p(...b),r,20,col,8)
     deck(5.22,lo,height,end,hi,sky)
     deck(5.22,lo,base,end,hi,slate)
@@ -100,4 +107,45 @@ export function airside(room,{face,box,tube}){
     block(a-.284,y-.097,1.79,a-.096,y+.097,1.985,[2.52,.087,.015],21)
     rod([a-.19,y,1.984],[a-.19,y,2.026],.14,coal)
   }
+}
+
+// Sometimes the adjoining wing has been built on its side. A whole
+// corridor extends out of each window. The door plates and fluorescent
+// fittings have the same local up vector as their floor and skirting.
+function crossFloor(room,{face,letter},window,side,up){
+  const spin=side*up
+  const p=(u,v,h)=>[window.x+side*u,window.y+up*(h-1.59),1.36+spin*v]
+  const rot=([u,v,h])=>[side*u,up*h,spin*v]
+  const wall=(o,a,b,n,m,rgb)=>face(p(...o),rot(a),rot(b),rot(n),m,80,rgb)
+  const lamp=[2.19,1.991,1.214],metal=[.38,.214,.072],oak=[.212,.079,.031]
+  const end=14.85,low=.041
+  const strip=(u,v,h,w,d,m,col,n=1)=>wall([u,v,h],[w,0,0],[0,d,0],[0,0,n],m,col)
+  const carpet=[[.119,.013,.024],[.054,.129,.085],[.14,.079,.023],[.111,.031,.081]][room.custom.decor.rug]
+  strip(low,-1.132,0,end-low,2.264,212,carpet)
+  strip(low,-1.132,3.18,end-low,2.264,20,[.34,.311,.256],-1)
+  for(let i=0;i<6;i++)for(const s of [-1,1]){
+    const x=low+(end-low)*i/6,step=(end-low)/6,y=s*1.132,u=x+step*.5
+    const panel=(a,w,h,H,k,col,m=20)=>wall([a,y-k*s,h],[w,0,0],[0,0,H-h],[0,-s,0],m,col)
+    const live=(i+(s>0?1:0)+room.custom.colour)%4!==2
+    panel(x,step,0,3.18,0,live?[.46,.344,.242]:[.176,.123,.082])
+    panel(x,step,.04,.731,.01,oak,210)
+    panel(x,step,.724,.789,.023,metal,211)
+    panel(x,step,.01,.101,.023,metal,211)
+    panel(u-.594,1.191,0,2.32,.031,metal,211)
+    panel(u-.541,1.082,.041,2.265,.046,[.034,.021,.015])
+    panel(u-.519,1.038,.052,2.242,.05,oak,210)
+    panel(u-.434,.868,1.369,2.131,.062,[.296,.113,.049],210)
+    panel(u-.163,.326,1.762,1.886,.078,metal,211)
+    panel(u+.338,.098,.913,1.156,.076,metal,211)
+    panel(u+.202,.246,1,1.049,.091,metal,211)
+    panel(u-.919,.199,1.421,1.852,.119,live?lamp:metal,live?21:211)
+    strip(x,s*.754,.003,step,.03,211,metal)
+    if(s===1){
+      strip(u-.79,-.314,3.137,1.577,.628,20,oak,-1)
+      strip(u-.727,-.274,3.117,1.451,.548,21,live?lamp:[.13,.124,.109],-1)
+    }
+  }
+  wall([end,-1.132,0],[0,2.264,0],[0,0,3.18],[-1,0,0],210,oak)
+  wall([end-.015,-.81,1.32],[0,1.62,0],[0,0,.616],[-1,0,0],20,[.022,.076,.054])
+  letter('EXIT',p(end-.019,0,1.63),rot([-1,0,0]),.41,lamp,1.313,{up:rot([0,0,1])})
 }

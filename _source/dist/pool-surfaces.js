@@ -1,8 +1,37 @@
+import {takeupVS,takeupWater} from './learner-line.js'
+import {sprayVS,sprayFS} from './learner-rinse.js'
 import {learnerVS,learnerFS,learnerWindowFS} from './learner-finish.js'
+// The same low-frequency motion moves the inflated shell, its reflected
+// view, the contact shadow and the trailing ripples. gameBall.xy are
+// signed offsets, so changing the absolute origin leaves this intact.
+const undertow=`
+    bool tube=gameBall.x>64.;
+    vec2 rest=splash.xy+vec2(gameBall.x-(tube?96.:32.),gameBall.y);
+    float phase=seconds*.239+3.173*rest.x;
+    vec2 pull=vec2(.269*sin(phase)+.086*cos(phase*1.873),
+                   .419*cos(phase*.83)-.114*sin(phase*1.245));
+`
 // Movement is driven by the very same water clock as the pressure
 // disturbances and the recording heard in the changing court.
 export const poolVS=`
   ${learnerVS}
+  ${sprayVS}
+  ${takeupVS}
+  if(kind==996){
+    ${undertow}
+    vec3 hub=vec3(rest,tube?.098:.205);
+    vec3 off=P-hub;
+    float spin=phase*.683+.216*sin(phase);
+    float tilt=(tube?.077:.321)*sin(2.139*phase)+.046*sin(seconds*2.39);
+    float beat=.068*cos(phase*2.78)+.023*sin(seconds*2.873);
+    mat2 R=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
+    mat2 T=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+    mat2 B=mat2(cos(beat),sin(beat),-sin(beat),cos(beat));
+    off.xy=R*off.xy;off.xz=T*off.xz;off.yz=B*off.yz;
+    N.xy=R*N.xy;N.xz=T*N.xz;N.yz=B*N.yz;
+    P=hub+off+vec3(pull,.0097*sin(seconds*2.021+rest.x)-.0034*cos(seconds*3.13));
+    local=off;
+  }
   if(kind==550||kind==551||(kind>=558&&kind<=561)){
     float side=gameBall.z;
     vec3 anchor=vec3(splash.xy+vec2(.316*side,-.436),.042);
@@ -60,6 +89,18 @@ export const poolVS=`
 
 export const poolFS=`
   ${learnerFS}
+  ${sprayFS}
+  if(kind==996){
+    float weld=line(min(uv.x,1.-uv.x),.014);
+    float lip=line(abs(uv.y-.5)-.486,.006);
+    vec3 tooth=tex(wear,local.xy*vec2(4.5,4.2));
+    float dull=.088*finish.r+.037*tooth.r+.039*(1.-upkeep.x);
+    c=vec3(1.034-.441*weld-.197*lip-.541*dull);
+    vec3 N2=normalize(n+.012*(tooth-.5));
+    float glaze=.187+.268*(1.-smoothstep(.068,.14,P.z));
+    highlight(reflect(-v,N2),.047+dull,glaze);
+    spec+=vec3(.11)*pow(1.-facing,3.)*smoothstep(.007,.31,L.g);
+  }
   // Colors on m22 and m23 come from the ceramic body. m540 accepts
   // locally coloured straps, nosings and individual hand-set borders.
   if(kind==22||kind==23||kind==540){
@@ -270,6 +311,21 @@ export const poolWaterFS=`
       ripple+=normalize(q-center+.00001)*.86*exp(-27.*abs(rim))*contact;
       meniscus=contact*exp(-max(.0,rim)*31.);
     }
+    if(gameBall.x>8.){
+      ${undertow}
+      vec2 relative=q-rest-pull;
+      float radius=length(relative);
+      if(radius<1.528){
+        float rim=tube?abs(radius-.269)-.087:radius-.151;
+        meniscus+=.96*exp(-max(.0,rim)*31.);
+        float push=exp(-19.*abs(rim));
+        float trail=max(.0,rim);
+        float bow=sin(43.*trail-4.1*seconds-.81*dot(relative,pull));
+        vec2 rad=relative/(radius+.016);
+        ripple+=rad*(push*1.42+.716*bow*exp(-3.78*trail));
+        wake+=.341*bow*exp(-4.3*trail);
+      }
+    }
     // The tiny teaching pool is fed by an old drinking tap on a stand.
     // Successive wavefronts start at the foot of the jet, after its free
     // fall, and carry on spreading while the final drops disappear.
@@ -286,11 +342,12 @@ export const poolWaterFS=`
       ripple+=from/radius*impulse*(3.74*fineWake+1.13*sin(17.86*age));
       meniscus+=.58*impulse*exp(-22.*radius);
     }
+    ${takeupWater}
     // A pressure wave crosses the unoccupied tank. Two trains of
     // transverse ripples trail the bow. At the coping their energy
     // spreads back into the water from a stationary point of impact.
     float aeration=0.;
-    if(background.w>=0.){
+    if(background.w>=0.&&abs(background.z)>1.5){
       vec2 p=q-background.xy;
       float dir=sign(background.z),run=abs(background.z);
       float along=p.y*dir;

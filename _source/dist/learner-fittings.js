@@ -1,6 +1,8 @@
 // Pressed steel, high pressure laminate and the improvised repairs in
 // the older school section. A numbered changing key hangs on a split ring.
 // Only its edge breaks the surface of the main bath.
+import {trainLane} from './learner-line.js'
+import {rinseRoom} from './learner-rinse.js'
 import {foldedBathTowels,bathDrape} from './pool-changing.js'
 const {abs,min,max,hypot,sin,cos,PI,ceil,floor}=Math
 const H=2.76,deck=.205,up=[0,0,1],front=[0,-1,0]
@@ -406,13 +408,17 @@ function nursery(g,b){
     f.label('Please use the footbath',0,-.027,deck+h.z+.113,.076,cream,1.674)
   }
   tap(g,c.tap)
+  trainLane(g,b)
 }
 
 export function bathFittings(g){
   const c=g.c,{key:q}=c
   tag(g.frame(q.x,q.y,q.z,-PI*q.nx/2),q.number,true)
   for(const b of c.bands){
-    if(b.type==='change')changingBays(g,b)
+    if(b.type==='change'){
+      changingBays(g,b)
+      rinseRoom(g,b)
+    }
     if(b.type==='nursery')nursery(g,b)
   }
 }

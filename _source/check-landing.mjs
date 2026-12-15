@@ -44,9 +44,9 @@ for(const seed of [1,2,9,28,30,34,3571908897,2592,59101]){
         const hit=trace(eye,target)
         if(!hit){seen.add(name);views++}
       }
-      if(a>1.98&&a<2.58)check('cab',[room.entry,c.front+1.577,F+1.55],open,.989)
-      if(a>4.65&&a<4.96&&f.zoom>1.65)check('B1',[room.entry,c.front-.137,F+2.364],shut,.98)
-      if(a>5.18&&a<6.17&&f.zoom>1.74)check('B2',[room.entry,c.front-.137,F+2.364],shut,.98)
+      if(a>1.98&&a<2.58)check('cab',[c.focal.x,c.front+1.577,F+1.55],open,.989)
+      if(a>4.65&&a<4.96&&f.zoom>1.65)check('B1',[c.focal.x,c.front-.137,F+2.364],shut,.98)
+      if(a>5.18&&a<6.17&&f.zoom>1.74)check('B2',[c.focal.x,c.front-.137,F+2.364],shut,.98)
     }
     assert.ok(floor>5&&passed)
     assert.deepEqual(heard.filter(k=>['lift','booth','counterweight'].includes(k)),lift?['lift','counterweight']:['booth'])

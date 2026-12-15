@@ -1,10 +1,12 @@
 // A municipal teaching pool cut down into the old school baths. Dimensions
 // are resolved before the section is meshed so the lower route, two wet
 // plans, door reveals, acoustics and story all share the same coordinates.
+import {training,winch} from './learner-line.js'
+import {washHouse,throughRinse} from './learner-rinse.js'
 const {abs,min,max,floor,ceil,sqrt,PI}=Math
 const H=2.76,deck=.205,surface=.042,W=12
 const clamp=(v,l,h)=>min(h,max(l,v))
-function stream(seed){
+export function bathStream(seed){
   return i=>{
     let n=seed^Math.imul(i+31,0xb75cf297)
     n=Math.imul(n^n>>>16,0x21f0aaad);n=Math.imul(n^n>>>15,0x735a2d97)
@@ -14,16 +16,23 @@ function stream(seed){
 
 // Standalone geometry and the historic exposed channels retain the original
 // section. Linked visits can inherit an older, much larger chapter of baths.
+function linked(seed,id,p){
+  return !p.original&&!p.classic&&p.span>1&&!(id<=18&&[3,4,11,14,2578,2592].includes(seed))
+}
 function layout(seed,id,p){
-  if(p.classic||p.span<=1||id<=18&&[3,4,11,14,2578,2592].includes(seed))return null
-  const r=stream(p.seed),t=p.complexity
+  if(!linked(seed,id,p))return null
+  const r=bathStream(p.seed),t=p.complexity
   if(r(0)>.31+.53*t)return null
   const count=3+floor(3*t+r(1)*(3.89+t*5.2))
   const run=.302+.032*r(2),steps=15+floor(1.2+3*r(3)),rise=.155+.009*r(4)
   const pitch=1.73+.644*r(5)
   const bands=[{type:'hall',length:6.82+2*steps*run+pitch*count}]
   const change=r(6)<.61+.28*t,infants=!change||r(7)<.517+.426*t
-  if(change)bands.push({type:'change',length:10.94+r(8)*3.76})
+  if(change){
+    const longer=(!infants||count<=10)&&r(604)<.338+.509*t
+    const extra=longer?8.639+1.084*r(605):0
+    bands.push({type:'change',length:10.94+r(8)*3.76+extra,extra,front:r(606)<.5})
+  }
   if(infants)bands.push({type:'nursery',length:9.83+r(9)*(2.68+2.25*t)})
   bands.forEach((v,i)=>v.sort=r(12+i))
   bands.sort((a,b)=>a.sort-b.sort)
@@ -31,9 +40,15 @@ function layout(seed,id,p){
   for(const band of bands){band.a=depth;band.b=depth+=band.length}
   return {depth,bands,count,pitch,run,rise,stairCount:steps}
 }
+function reserveHall(p,r){
+  if(p.complexity<.292||r(496)>.46+.234*p.complexity+.253*p.weirdness)return
+  return 46.74+3.238*p.scale+6.152*r(497)
+}
 export function bathBounds(seed,id,p){
   const q=layout(seed,id,p)
-  return q&&[W,q.depth]
+  if(q)return [W,q.depth]
+  const depth=linked(seed,id,p)&&reserveHall(p,bathStream(p.seed))
+  return depth?[W,depth]:null
 }
 
 export function learnerHeight(c,x,y){
@@ -132,7 +147,8 @@ function changingCourt(c,b,ctx,r){
   const p=ctx.profile,{a,b:end}=b
   const dir=r(97)<.5?-1:1,count=3+floor(r(98)+.944*p.complexity)
   const pitch=4.017+r(99)*.249,mid=(r(100)-.5)*3.223
-  const start=a+3.044,stop=end-3.051
+  const start=a+3.044+(b.front?b.extra:0),stop=end-3.051-(b.front?0:b.extra)
+  if(b.extra)washHouse(c,b,ctx,r)
   const axes=Array.from({length:count},(_,i)=>mid+dir*pitch*(i-.5*(count-1)))
   const loop=r(101)<p.complexity*.46
   const i=floor(r(102)*count)
@@ -237,12 +253,14 @@ function lightBaths(c,p,r){
   for(const s of [-1,1])for(const t of [.18,.47,.77])
     c.vents.push({x:s*(W-.09),y:h.a+(h.b-h.a)*t,z:2.387,nx:-s,ny:0})
   for(const b of c.bands)if(b.type!=='hall'){
-    for(let i=0;i<3;i++)for(let j=0;j<5;j++){
+    const rows=b.extra?5:3
+    for(let i=0;i<rows;i++)for(let j=0;j<5;j++){
       // In each changing court one row is squarely over the open aisle.
       // The second row keeps the original measured four-bay spacing.
       const centre=b.type==='change'?b.rows[b.active].x:0
       const follow=b.type==='change'&&j===Math.round((centre+9.5)/4.75)
-      const x=follow?centre:-9.5+4.75*j,y=b.a+b.length*(i+.54)/3
+      const x=follow?centre:-9.5+4.75*j,y=b.a+b.length*(i+.54)/rows
+      if(b.rinse&&abs(y-b.rinse.y)<.73&&abs(x-b.rinse.x)<6.13)continue
       if(c.ceiling&&abs(x-c.A)<1.717&&y>c.ceiling.y-.711&&y<c.ceiling.Y+.72)continue
       c.lights.push([x,y,(night?.249:.597)+r(271+i*5+j)*.235+(follow?.233:0),'light'])
     }
@@ -252,6 +270,9 @@ function lightBaths(c,p,r){
 // The scoreboard, low stools and tier ends occupy genuinely spare space.
 // In a compact hall the same depth only admits a single stained timber
 // bench. Neither rail can intrude into the operator's spare flight line.
+const entering=b=>b.rinse?.front?b.rinse.enter:b.route[0]
+const leaving=b=>b.rinse&&!b.rinse.front?b.rinse.leave:b.route.at(-1)
+
 function fitCourts(c,p,r){
   const g=c.tunnel,s=g.dir
   const side=Math.abs(g.back)<Math.abs(g.high)?s:-s
@@ -287,7 +308,7 @@ function fitCourts(c,p,r){
       }
     }
     for(const i of [0,1]){
-      const x=i===0?b.entry:b.exit,X=i===0?b.route[0]:b.route.at(-1),delta=X-x
+      const x=i===0?b.entry:b.exit,X=i===0?entering(b):leaving(b),delta=X-x
       const dir=abs(delta)>1.904?Math.sign(delta):x>0?-1:1
       const pos=clamp(x+dir*max(2.932,abs(delta)+.283),-W+1.611,W-1.611)
       if(abs(x-pos)<2.656)continue
@@ -305,7 +326,7 @@ function fitCourts(c,p,r){
   if(!b||p.density<=.163)return
   for(const [x,lead,ny,door] of [[b.route[0],b.b,-1,b.exit],
       [b.route[1],b.a,1,b.entry],[b.route[2],b.b,-1,b.exit]]){
-    if(x==null||abs(x-door)<2.329||abs(x)>W-1.049)continue
+    if(x==null||b.rinse&&b.front===(ny>0)||abs(x-door)<2.329||abs(x)>W-1.049)continue
     if(c.showcases.some(q=>abs(q.lead-lead)<.01&&q.ny===ny&&abs(q.x-x)<2.159))continue
     const y=lead+.138*ny
     c.returns={x,y,z:1.482,nx:0,ny,lead,key:c.number,missing:2+floor(3*r(428))}
@@ -319,7 +340,7 @@ export function planLearner(ctx){
   const {seed,id,profile:p,entry,depth,node,wall}=ctx
   const dims=layout(seed,id,p)
   if(!dims)return null
-  const {bands}=dims,r=stream(p.seed)
+  const {bands}=dims,r=bathStream(p.seed)
   const c={type:'pool',learner:true,...dims,sign:r(16)<.5?-1:1,night:r(17)<.263,channel:3,
     finish:floor(r(18)*4),trim:p.material==='yellow'?3:floor(r(19)*3),retiled:p.material==='tile'||r(20)<p.ornament,
     number:47+floor(143*r(21)),walkMargin:.457,walkBlocks:[],noAuto:true,wet:[],ladders:[],steps:[],
@@ -331,6 +352,7 @@ export function planLearner(ctx){
     if(b.type==='change')changingCourt(c,b,ctx,r)
     if(b.type==='nursery')lessonBaths(c,b,ctx,r)
   }
+  for(const b of bands)if(b.type==='nursery')training(c,b,p,r)
   for(const q of c.basins)c.wet.push([q.l,q.a,q.r,q.b])
   if(c.wash){
     const {l,r,a,b,slope}=c.wash,dry=slope*(deck-surface)/(deck+.018)
@@ -338,7 +360,7 @@ export function planLearner(ctx){
   }
   // Alternate a direct doorway with one offset across the cross passage.
   // Align the door with one of its two destinations, never with a pier.
-  const exit=clamp(bands.at(-1).route.at(-1),-8.72,8.72)
+  const exit=clamp(leaving(bands.at(-1)),-8.72,8.72)
   function gate(x,y){
     const half=1.261,a=max(0,y-.109),b=min(depth,y+.109)
     const z=y===0||y===depth?2.283:2.392
@@ -347,20 +369,36 @@ export function planLearner(ctx){
   }
   gate(entry,0);gate(exit,depth)
   wall(-W-.283,0,-W,depth);wall(W,0,W+.283,depth)
-  let last=entry,ly=0
-  const move=(x,y,k=.79)=>{
-    if(Math.hypot(x-last,y-ly)>.008){node(x,y,k);last=x;ly=y}
+  let last=entry,ly=0,progress=0,previous=0,rad=0
+  function move(x,y,k=.79){
+    const d=Math.hypot(x-last,y-ly)
+    if(d<=.008)return
+    // Arc-length correction for a rounded right angle. Only the sound
+    // lead uses this estimate. Feet and cues use the precise path below.
+    progress+=d-.376775*min(previous*.435,d*.435,rad)
+    node(x,y,k)
+    last=x;ly=y;previous=d;rad=k
   }
   for(const [j,b] of bands.entries()){
-    const x=b.route[0],y=b.a+1.529,Y=b.b-1.529
-    const X=j+1<bands.length?(r(351+j)<.628?b.route.at(-1):bands[j+1].route[0]):exit
+    const y=b.a+1.529+(b.front?b.extra:0),Y=b.b-1.529-(b.extra&&!b.front?b.extra:0)
+    const X=j+1<bands.length?(r(351+j)<.628?leaving(b):entering(bands[j+1])):exit
     b.entry=last;b.exit=X
-    move(last,y);move(x,y)
+    move(last,b.a+1.529);move(entering(b),b.a+1.529)
+    if(b.rinse?.front){
+      throughRinse(c,b,move,()=>progress)
+      move(last,y);move(b.route[0],y)
+    }
     for(const [i,ax] of b.route.entries()){
       if(i)move(ax,i%2?Y:y,.937)
+      if(ax===b.lane?.outer)winch(c,b,progress)
       move(ax,i%2?y:Y,.899)
     }
-    move(X,Y)
+    if(b.rinse&&!b.rinse.front){
+      move(b.rinse.enter,Y)
+      throughRinse(c,b,move,()=>progress)
+      move(last,b.b-1.529)
+    }
+    move(X,b.b-1.529)
     c.stops.push(...b.cues)
     if(j+1<bands.length)gate(X,b.b)
   }

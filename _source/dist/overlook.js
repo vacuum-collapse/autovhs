@@ -6,6 +6,7 @@ import {poolMix,poolPanels} from './pool-audio.js'
 import {theatreMix,theatrePanels,theatreFloor} from './cinema-audio.js'
 import {houseMix,housePanels} from './house-audio.js'
 import {rampHeight,rampLights} from './ramp.js'
+import {swell} from './loading.js'
 import {localSound,localMix,localPanels,localFloor} from './partition-sound.js'
 
 const unit=x=>Math.min(1,Math.max(0,x))
@@ -33,7 +34,13 @@ function bridge(f){
 function loadingBay(f,r){
   const p=r.custom.arcs[f.y>26?1:0]
   const u=(f.x-p.cx)*p.dx,v=(f.y-p.cy)*p.dy,rho=Math.hypot(u,v)
-  const curve=u>=0&&rho>=4.86&&rho<9.62
+  const turn=Math.atan2(u,-v)/Math.PI
+  const outside=9.62+(p.siding?.width||0)*swell(turn)
+  const curve=u>=0&&rho>=4.86&&rho<outside
+  const island=p.siding?.width&&turn>=26/64&&turn<=38/64
+  const screened=p.siding?.wall==='screens'&&turn<40/64
+  const inward=island&&rho>9.441?9.441:screened?4.867:f.z<-.49?-5.62:-4.86
+  const outward=island&&rho<8.068?8.068:outside
   const roof=curve?rampHeight(r,f.x,f.y)+3.75:v>=0?.764:v< -9.62?2.76:3.75
   // Both wells continue more than twenty metres below the visible deck.
   const entrance=fade(v,-10.59,-8.22)
@@ -41,7 +48,7 @@ function loadingBay(f,r){
   const dock=fade(-u,-2.14,3.54)*fade(v,2.43,5.47)
   return {space:.307+entrance*.301+voidMix*.233+dock*.113,
     tail:.051+entrance*.104+voidMix*.119+dock*.063,roof,bright:.81+entrance*.13,
-    arc:curve?p:undefined,rho}
+    arc:curve?p:undefined,rho,inward,outward}
 }
 // The frames along the loading floor can turn a quarter turn. Work in
 // each frame's coordinates. Local -Y is the open side facing the sorter.
@@ -172,13 +179,12 @@ export function sectionPanels(f,r,mix,add){
     for(const [x,y,X,Y] of c.sides)add(x,y,X-x,Y-y,.893)
   }else if(f.kind==='ramp'&&mix.arc){
     const {arc:p,rho}=mix
-    // At the nearest image point the tangent of the cylinder is
-    // perpendicular to the radius. The opposite side is recessed below
-    // the slab and gets the additional path across the open shaft.
+    // At the island use the face in the listener's own lane. At a bare
+    // parapet the extra sound path continues across the open shaft.
     const u=(f.x-p.cx)/rho,v=(f.y-p.cy)/rho
     const radial=(d,g)=>add(p.cx+d*u-v,p.cy+d*v+u,2*v,-2*u,g)
-    radial(9.62,.94)
-    radial(f.z<-.49?-5.62:-4.86,.52)
+    radial(mix.outward,.94)
+    radial(mix.inward,mix.inward>0?.81:.52)
   }else if(f.kind==='sorting'){
     if(f.z>.68&&f.z<2.48)add(r.entry-2.55,13.12,5.1,0,.91)
     postFrames(f,r,add)

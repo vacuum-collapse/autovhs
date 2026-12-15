@@ -45,6 +45,34 @@ filtered playback begin 0.24 s and 0.54 s after arrival. The water clock
 keeps running throughout. The shorter branch retains the original
 disturbance and ordinary through walk. Playback continues without any viewer input.
 
+## Beyond the arcade
+
+Some of the longer baths continue past the old end wall. A cross aisle
+can lead to a single long basin, two staggered tanks divided by a relay
+deck or a pair of narrow lanes with separate outward and return walks.
+The route still reaches the telephone. Look for an overturned ladder on
+a tiled end wall, sometimes with the bed stripe continuing up behind it.
+
+Use `?start=pool&panic=0&drift=1&zoom=1` with these seeds.
+
+| Seed | What to watch |
+| --- | --- |
+| 2 | A vinyl ring drifting on the first pool. |
+| 19 | A striped ball already turning in the water. |
+| 32 | The crossing between two training pools. |
+| 56 | Two long narrow lanes, numbered starting gear and an upended ladder. |
+| 38 and 104 | A wall of showers and a mechanical return in the [learners’ baths](LEARNERS.md). |
+
+The breeze on the loose floats starts before the first water cue. The
+drift, small wake and underwater shadow use the same clock, so the object
+is still in place on a direct seek. These floats can share a hall with
+the old kickboard or the pressure pulse.
+
+`FILE=pool.svg node pool-floor.mjs 2 56 38 104` draws a measured comparison
+with the route, depths, fixed fittings and incidental sounds. Run
+`node check-pool-links.mjs` to check seeded plans, body clearance in
+the mesh, the extra wet edges and playback of both mechanical events.
+
 ## Layout and finish
 
 The original route stream still chooses the approach, deep and shallow

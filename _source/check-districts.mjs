@@ -13,7 +13,7 @@ const book=(start,seed,controls={})=>{
 }
 // Audit the rooms actually reached from every entrance. Gear changes
 // are independent of the decoration, lens, lighting and running clocks.
-let routes=0,least=Infinity,largest=0,short=0,endless=0,mixed=0,pairs=0,era=0,ordinary=0
+let routes=0,least=Infinity,largest=0,short=0,longest=0,mixed=0,pairs=0,era=0,ordinary=0
 const examples=[],linkages=new Set(),editions=new Map()
 for(const start of entrances){
   const second=new Set(),paths=new Set(),seen=new Set()
@@ -22,7 +22,7 @@ for(const start of entrances){
     assert.equal(story(first),choose)
     const again=itinerary(seed,first,choose,{wear:1,density:1,panic:1,lighting:0,zoom:.9})
     const path=[]
-    let last,previous
+    let last,previous,run=0,visit=0
     for(let i=0;i<21;i++){
       const id=first+i,name=story(id)??openingRooms[id],part=story.part(id)
       assert.equal(again(id)??openingRooms[id],name)
@@ -41,7 +41,11 @@ for(const start of entrances){
           assert.equal(previous.theme,part.theme)
         }
       }
+      run=flat(name)?run+1:0
+      assert(run<=4,start+' excessive Paris run '+run)
+      if(run===i+1)visit=run
       if(part.paris){
+        assert(part.span<=4&&part.parisIndex===part.step)
         assert(flat(name)&&Number.isSafeInteger(part.parisKey)&&part.parisKey>0)
         if(part.parisIndex){
           assert.equal(previous.parisIndex+1,part.parisIndex)
@@ -68,7 +72,7 @@ for(const start of entrances){
     paths.add(path.join('/'))
     routes++
     if(flat(start)){
-      if(previous.parisIndex===20){if(examples.length<5)examples.push([start,seed]);endless++}
+      if(visit===4){if(examples.length<5)examples.push([start,seed]);longest++}
       else short++
     }
   }
@@ -80,33 +84,37 @@ for(const start of entrances){
 assert([...editions.values()].every(s=>s.size===4))
 assert(mixed>era*.064&&mixed<era*.39&&ordinary>mixed*2)
 assert.equal(linkages.size,30)
-assert(short>endless*3&&endless>10&&pairs)
-console.log({routes,least,largest,mixed,ordinary,era,pairs,short,endless,examples})
+assert(short>longest&&longest>20&&pairs)
+console.log({routes,least,largest,mixed,ordinary,era,pairs,short,longest,examples})
 
-// No terminal room. Only the six descriptors in use are retained. The
-// underlying house stays recognizable even after the section number wraps
-// to the next small batch of rooms in the renderer.
+// A high-consistency start gets the longest visit. It still has an
+// exit. Long recordings can return to different apartments later.
 for(const start of ['salon','enfilade']){
   const controls={consistency:1,mixedness:0,panic:0}
   const {first,story}=book(start,12775,controls)
   const key=story.part(first).parisKey
-  let entry=0,prior,last,together=0
+  let entry=0,prior,last,together=0,run=0,returns=0
   for(let i=0;i<12500;i++){
     const id=first+i,name=story(id),part=story.part(id)
-    assert(flat(name))
-    assert.equal(part.parisIndex,i)
+    if(i<4){
+      assert(flat(name))
+      assert.equal(part.parisIndex,i)
+      assert.equal(part.parisKey,key)
+    }else if(i<7)assert(!flat(name))
+    run=flat(name)?run+1:0
+    assert(run<=4)
+    if(part.paris&&part.step===0&&i)returns++
     if(name===last){assert.notEqual(name,prior);together++}
     prior=last;last=name
-    assert.equal(part.parisKey,key)
     assert.equal(story.part(id-6),undefined)
-    if(i<128){
+    if(i<8){
       const room=plan({id,seed:12775,entry,choose:name,part,controls})
-      assert(room.profile.paris&&room.profile.parisKey===key&&room.profile.parisIndex===i)
+      if(i<4)assert(room.profile.paris&&room.profile.parisKey===key&&room.profile.parisIndex===i)
       assert(Number.isFinite(room.length+room.exit)&&room.length>1)
       entry=room.exit
     }
   }
-  assert(together>2100&&together<6100)
+  assert(together>10&&returns>10)
 }
 // Traverse some full connections including the arrivals, linked rooms,
 // intervening flights of stairs, and the next seam on a long recording.

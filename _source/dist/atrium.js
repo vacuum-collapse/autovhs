@@ -1,19 +1,30 @@
-// The exchange. An enclosed dogleg hangs in a sixteenth-storey light well.
-// Coordinates outside the two service lobbies stay inside the same Y slab,
-// so a long look along the galleries can never see the next section load.
+import {crossing} from './atrium-plan.js'
+import {bridgeFixtures,rotateWalk} from './atrium-service.js'
+
+// The exchange. Spans hang in a sixteen-storey light well between two
+// service lobbies. Even a long look along the galleries stays inside this
+// section, so the next room is always out of sight when it loads.
 const half=1.64,north=9.5,south=46.5,storey=3.85
-export function planAtrium({r,ri,entry,sign,wall,node,depth}){
+function dogleg({r,ri,sign}){
   const A=sign*(6.8+r()*2.1),B=-sign*(7.4+r()*2.34)
   const exit=-sign*(1.2*ri(1,4)),mid=ri(0,1)?28.8:31.2
   const liftX=A-sign*(15.44+r()*2.82)
   const liftY=north+(mid-half-north)*4.5/8
+  return {A,B,exit,mid,liftX,liftY}
+}
+export function planAtrium(ctx){
+  const {r,ri,entry,sign,wall,node,depth}=ctx
+  const base=dogleg(ctx),{exit}=base
+  const plan=crossing(ctx,base,half,north,south)
+  const {A,B,mid,liftX,liftY}=plan
   const stops=[
     {type:'atrium',x:A,y:liftY,atX:liftX,atY:liftY,z:-4.15,sign:-sign},
     {type:'vista',x:B+sign*1.04,y:mid,atX:B-sign*75,atY:mid,z:1.55,sign:-sign}
   ]
   const nodeAt=(x,y)=>node(x,y,1.21)
-  nodeAt(entry,4.7);nodeAt(A,4.7);nodeAt(A,mid)
-  nodeAt(B,mid);nodeAt(B,depth-4.7);nodeAt(exit,depth-4.7)
+  nodeAt(entry,4.7);nodeAt(A,4.7)
+  for(const [x,y] of plan.route||[[A,mid],[B,mid]])nodeAt(x,y)
+  nodeAt(B,depth-4.7);nodeAt(exit,depth-4.7)
   const partitions=[]
   function part(x,y,X,Y,z=0,Z=2.76){
     wall(x,y,X,Y,z,Z)
@@ -34,7 +45,7 @@ export function planAtrium({r,ri,entry,sign,wall,node,depth}){
   }
   // The clear glass starts above a solid upstand. Keep collision rails
   // low enough that a gaze through a window remains a valid sightline.
-  const sides=[
+  const sides=plan.sides||[
     [A-sign*half,north,A-sign*half,mid-half,8],
     [A+sign*half,north,A+sign*half,mid-half,8],
     [A+sign*half,mid-half,A+sign*half,mid+half,1],
@@ -65,7 +76,12 @@ export function planAtrium({r,ri,entry,sign,wall,node,depth}){
     }
     practicals.push([p,y+k*9.39,1.73,.79,.69,.88,1.01,1.2,.37])
   }
-  const spans=[[A,north,A,mid-half,4],[A,mid,B,mid,4],[B,mid+half,B,south,3]]
+  for(const p of plan.stations||[]){
+    // The light boxes do double duty as task lighting for the bays.
+    for(const dy of [-1.04,1.04])practicals.push([p.outer-1.228*p.d,
+      (p.y+p.Y)*.5+dy,1.978,.718,1.117,1.052,.892,.184,.731])
+  }
+  const spans=plan.spans||[[A,north,A,mid-half,4],[A,mid,B,mid,4],[B,mid+half,B,south,3]]
   const lamps=[]
   for(const [x,y,X,Y,count] of spans){
     for(let i=0;i<count;i++){
@@ -75,7 +91,7 @@ export function planAtrium({r,ri,entry,sign,wall,node,depth}){
       if(lit)practicals.push([u,v,2.677,.91,1.,.976,.77,.41,.19])
     }
   }
-  return {exit,door:2.34,custom:{type:'atrium',A,B,mid,sign,liftX,liftY,partitions,sides,lamps,
+  return {exit,door:2.34,custom:{type:'atrium',...plan,sign,partitions,sides,lamps,
     stops,lights,practicals,directions,noAuto:true,blue:r()>.42,tone:r(),stairSide:ri(0,1)?-1:1}}
 }
 
@@ -130,7 +146,7 @@ export const atriumShader=`
     // The switching runs in banks of three offices. It doubles back one
     // floor up, leaving a single lit bay behind after the breakers fall.
     float shift=0.,powerDown=0.;
-    if(background.w>=0.&&abs(P.y-background.y)<2.78&&(kind==70||kind==73||kind==76)){
+    if(background.w>=0.&&abs(background.z)>.5&&abs(P.y-background.y)<2.78&&(kind==70||kind==73||kind==76)){
       float x=(floor(P.x*.46)+.5)/.46;
       float zone=(x-background.x)*background.z;
       float floorNo=floor((P.z+.17)/3.85);
@@ -213,7 +229,8 @@ const up=[0,0,1],down=[0,0,-1]
 const mul=(v,s)=>v.map(x=>s*x)
 const steel=[.113,.13,.129],coal=[.039,.041,.039],concrete=[.459,.461,.419]
 const light=[1.69,1.63,1.34],cream=[.61,.62,.571],bronze=[.212,.167,.118]
-export function buildAtrium(room,{face,tube,rand,vert,quad}){
+export function buildAtrium(room,api){
+  const {face,tube,rand,vert,quad}=api
   const {entry,exit,depth}=room
   const {A,B,mid,sign,liftX,liftY,partitions,sides,lamps,blue,tone,stairSide}=room.custom
   const accent=blue?[.065,.149,.158]:[.241,.085,.044]
@@ -294,28 +311,35 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     const x=s*(25.9+i*21+rand()*2.2)
     const w=2.12+i%2*.214
     for(const a of [-1,1])block(x-.59,28+a*11-.59,bottom,x+.59,28+a*11+.59,top,70,mul(concrete,.65))
+    const fault=room.custom.anomaly
+    const tilted=fault?.kind==='sideBridge'&&s===-sign&&i<2
     for(let j=-7;j<8;j++){
-      if((j+2*i)%3||j===0||rand()<.11)continue
+      const extra=tilted&&i===0&&Math.abs(j)===1
+      if(!extra&&((j+2*i)%3||j===0||rand()<.11))continue
       const z=j*storey,c=mul(concrete,.41+(j+7)*.043)
-      // Seat the slab ends inside the galleries, behind the fascia.
-      block(x-w,north+2.58,z-.485,x+w,south-2.58,z,70,c)
-      block(x-w,north+2.58,z+2.99,x+w,south-2.58,z+3.18,70,c)
-      for(const dir of [-1,1]){
-        const a=x+dir*w
-        side(a,north+2.7,z,a,south-2.7,z+.76,70,c,dir)
-        side(a,north+2.7,z+.76,a,south-2.7,z+1.02,76,mul(accent,.72),dir)
-        if(i<2){
-          for(let k=0;k<11;k++){
-            const t=north+2.7+k*2.85
-            side(a,t,z+1.02,a,t+.135,z+2.99,76,mul(steel,1.32),dir)
-            if(rand()>.46)side(a-dir*.22,t+.87,z+2.83,a-dir*.22,t+2.04,z+2.968,76,mul(light,.84),dir)
+      function passage(){
+        // Seat the slab ends inside the galleries, behind the fascia.
+        block(x-w,north+2.58,z-.485,x+w,south-2.58,z,70,c)
+        block(x-w,north+2.58,z+2.99,x+w,south-2.58,z+3.18,70,c)
+        for(const dir of [-1,1]){
+          const a=x+dir*w
+          side(a,north+2.7,z,a,south-2.7,z+.76,70,c,dir)
+          side(a,north+2.7,z+.76,a,south-2.7,z+1.02,76,mul(accent,.72),dir)
+          if(i<2){
+            for(let k=0;k<11;k++){
+              const t=north+2.7+k*2.85
+              side(a,t,z+1.02,a,t+.135,z+2.99,76,mul(steel,1.32),dir)
+              if(rand()>.46)side(a-dir*.22,t+.87,z+2.83,a-dir*.22,t+2.04,z+2.968,76,mul(light,.84),dir)
+            }
           }
         }
+        for(const k of [-1,1])for(const dir of [-1,1]){
+          tube([x+dir*w*.8,28+11*k,z-.4],[x+dir*w*.8,28+6*k,z-1.6],.103,76,steel,4)
+          tube([x+dir*w*.8,28,z-.4],[x+dir*w*.8,28+6*k,z-1.6],.103,76,steel,4)
+        }
       }
-      for(const k of [-1,1])for(const dir of [-1,1]){
-        tube([x+dir*w*.8,28+11*k,z-.4],[x+dir*w*.8,28+6*k,z-1.6],.103,76,steel,4)
-        tube([x+dir*w*.8,28,z-.4],[x+dir*w*.8,28+6*k,z-1.6],.103,76,steel,4)
-      }
+      if(tilted)rotateWalk(api,passage,x,z+1.36,fault.d)
+      else passage()
     }
   }
   // A pair of switchback fire escapes. The treads meet a real landing at
@@ -402,15 +426,20 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     for(const u of [-.71,.71])block(X-.13*sign,y+u-.034,z+2.84,X-.184*sign,y+u+.034,top+6,m,coal)
   }
 
-  // Three spanning decks share mitred corners. The open edges of the
-  // junctions are defined by the same plan used for the collision rails.
-  for(const [x,y,X,Y] of [[A-half,north,A+half,mid-half],[Math.min(A,B)-half,mid-half,Math.max(A,B)+half,mid+half],[B-half,mid+half,B+half,south]]){
-    block(x,y,-.492,X,Y,-.003,70,concrete)
-    block(x,y,2.77,X,Y,3.124,70,concrete)
+  // Spanning decks and waiting rooms share a non-overlapping floor.
+  const decks=room.custom.decks
+  const pitch=decks?.161:.14
+  for(const [x,y,X,Y] of decks||[[A-half,north,A+half,mid-half],[Math.min(A,B)-half,mid-half,Math.max(A,B)+half,mid+half],[B-half,mid+half,B+half,south]]){
+    for(const [z,Z] of [[-.492,-.003],[2.77,3.124]]){
+      if(decks){
+        flat(x,y,Z,X,Y,70,concrete)
+        flat(x,y,z,X,Y,70,mul(concrete,.68),-1)
+      }else block(x,y,z,X,Y,Z,70,concrete)
+    }
     // Fine-grained floor and corrugated ceiling, fixed atmospheric fill
     // mixed with spot light from the suspended fittings.
     const vertical=Y-y>X-x
-    const nx=Math.ceil((X-x)/.14),ny=Math.ceil((Y-y)/.14)
+    const nx=Math.ceil((X-x)/pitch),ny=Math.ceil((Y-y)/pitch)
     // Bake the narrow bands of diffuse shadow cast by the mullions. A
     // generous penumbra is appropriate for the large roof light overhead.
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
@@ -450,8 +479,10 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
   // A single continuous steel post owns each corner, including where
   // a picture window and a regular bay meet with different sill heights.
   const posts=new Set()
-  for(const [x,y,X,Y,count] of sides){
+  for(const [x,y,X,Y,count,inward] of sides){
     const vertical=x===X,picture=count===1
+    if(decks)for(const [z,Z] of [[-.492,-.003],[2.77,3.124]])
+      side(x,y,z,X,Y,Z,70,vertical?mul(concrete,.94):concrete,-inward)
     const length=vertical?Math.abs(Y-y):Math.abs(X-x)
     const r=vertical?Math.sign(Y-y):Math.sign(X-x)
     function cuboid(a,b,z,Z,halfWidth,m,c,offset=0){
@@ -505,7 +536,7 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
       }
       // Framed transoms and a low handrail fastened to each upright.
       if(!picture){
-        const offset=vertical?(Math.abs(x-A)<2?Math.sign(A-x):Math.sign(B-x)):Math.sign(mid-y)
+        const offset=inward||(vertical?(Math.abs(x-A)<2?Math.sign(A-x):Math.sign(B-x)):Math.sign(mid-y))
         const axis=(t,h)=>vertical?[x+.201*offset,y+t*r,h]:[x+t*r,y+.201*offset,h]
         tube(axis(p,.815),axis(b+.05,.815),.032,31,steel,8)
         cuboid(p-.024,p+.024,.748,.78,.089,40,steel,.131*offset)
@@ -525,6 +556,8 @@ export function buildAtrium(room,{face,tube,rand,vert,quad}){
     // A soft ramp of light on the painted metal lip underneath each lamp.
     block(x-u-.012,y-v-.015,2.647,x+u+.012,y+v+.015,2.682,76,lit?cream:steel)
   }
+
+  if(decks)bridgeFixtures(room,api,{flat,block,side,steel,cream,coal,bronze})
 
   // Service lobbies. Carry the steel crash rails through the door jambs.
   for(const [x,y,dir] of room.custom.directions){

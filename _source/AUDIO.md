@@ -239,14 +239,14 @@ The lounge absorbs the overhead return and the floor changes from carpet to shee
 
 ### Visitor register and training cassette
 
-Use `?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&score=0`. Near 27.65 s, the drive makes a short seek and the Return key clicks as the register changes. Neither touch repeats while the operator is still.
+Use `?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&score=0`. Near 27.65 s, the drive makes a short seek and the Return key clicks as the register changes. Neither touch repeats while the operator is still.
 
 Use the same settings with `start=columns&seed=6`. At about 56.35 s the deck catches on the lower shelf of the A/V trolley. The right grille briefly carries a training film. Its indistinct voice is made from changing mouth resonances under hiss and unstable tape speed. There is no recorded dialogue. A bookmark can enter the middle of the film, and a sprint past the monitor can cut it short. Only a selected, timed screen can trigger these sounds.
 
 `node check-office-audio.mjs` builds both placements, checks the sources in four orientations and tests muted, late and stationary playback. The offline recorder can build the selected room's furniture when `OFFICE=1` is set. For an isolated take with the optional native audio package, use
 
 ```sh
-OFFICE=1 CONTROLS='layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&score=0&at=54.74' node art/audio/study.mjs columns 6 9.46 /tmp/trolley.wav
+OFFICE=1 CONTROLS='layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&score=0&at=54.74' node art/audio/study.mjs columns 6 9.46 /tmp/trolley.wav
 ```
 
 ### Extension 402

@@ -1,10 +1,18 @@
+import {moving,serviceRoute} from './service-kit.js'
+import {fireLanes,buildFireLanes} from './fire-lane.js'
+import {planVaults,buildVaults} from './vaults.js'
+import {planPlenum,buildPlenum} from './plenum.js'
+
 // A false exit, a pair of forgotten vaulted passages and a half-height
 // return air plenum. Local +u always points toward the available room.
 // All stops point at built landmarks. Their order matters on the return.
-export function planDetour({kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H,W}){
+export function planDetour(ctx){
+  const {kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H,W}=ctx
+  if(kind==='undercroft'&&!ctx.profile.original)return planPlenum(ctx)
   const pos=u=>entry+sign*u
   const stop=(type,u,y,v,Y,z)=>stops.push({type,x:pos(u),y,atX:pos(v),atY:Y,z})
-  const go=(u,y,radius)=>node(pos(u),y,radius)
+  const route=serviceRoute(entry,node)
+  const go=(u,y,radius)=>route.via(pos(u),y,radius)
   const part=(u,y,v,Y,z,Z)=>wall(pos(u),y,pos(v),Y,z,Z)
   const lights=[],practicals=[],stops=[]
   const light=(u,y,power,type)=>lights.push([pos(u),y,power,type||(power?'light':'dead')])
@@ -18,29 +26,33 @@ export function planDetour({kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H
     const lane=1.22+r()*.21,turn=dead+2.42+r()*.82
     const change=ri(0,2),finish=entry*sign<-6?3.6:[.12,1.18,2.1][change]
     Object.assign(custom,{fork,dead,cross,width,turn,change})
-    part(-width-.34,.38,-width,dead+.47)
-    part(width,.38,width+.38,fork-1.21)
-    part(width,fork+1.23,width+.38,dead+.47)
-    part(-width,dead,width,dead+.43)
-    part(width+.38,fork-1.63,cross+lane+.34,fork-1.21)
-    part(width+.38,fork+1.23,cross-lane,fork+1.6)
-    part(cross-lane-.41,fork+1.6,cross-lane,turn-1.35)
-    part(cross+lane,fork-1.21,cross+lane+.39,turn+1.56)
-    part(finish+1.28,turn+1.26,cross+lane,turn+1.67)
-    part(finish-1.57,dead+.47,finish-1.17,depth-.22)
-    part(finish+1.28,turn+1.67,finish+1.67,depth-3.63)
-    part(finish+2.03,depth-2.67,finish+5.25,depth-2.09)
+    const lanes=!ctx.profile.original&&fireLanes(ctx,custom,route,{left,right,finish,lane})
+    if(!lanes){
+      part(-width-.34,.38,-width,dead+.47)
+      part(width,.38,width+.38,fork-1.21)
+      part(width,fork+1.23,width+.38,dead+.47)
+      part(-width,dead,width,dead+.43)
+      part(width+.38,fork-1.63,cross+lane+.34,fork-1.21)
+      part(width+.38,fork+1.23,cross-lane,fork+1.6)
+      part(cross-lane-.41,fork+1.6,cross-lane,turn-1.35)
+      part(cross+lane,fork-1.21,cross+lane+.39,turn+1.56)
+      part(finish+1.28,turn+1.26,cross+lane,turn+1.67)
+      part(finish-1.57,dead+.47,finish-1.17,depth-.22)
+      part(finish+1.28,turn+1.67,finish+1.67,depth-3.63)
+      part(finish+2.03,depth-2.67,finish+5.25,depth-2.09)
+    }
     // Keep alternating approaches on different sides of the carpet seam.
     // The operator does not trace the same camera track in reverse.
-    go(-.08,2.37)
     // On a return visit the operator often recognizes the padlock
     // through the zoom and takes the other route at the first junction.
     custom.recognized=id>12&&r()<.78
+    const separate=lanes&&lanes.enter()
+    if(!separate)go(-.08,2.37)
     if(custom.recognized){
       go(.025,fork,1.02)
       stop('recognize',0,fork-.84,0,dead-.21,1.13)
     }else{
-      go(-.15,fork)
+      if(!separate)go(-.15,fork)
       go(-.14,dead-3.8)
       go(-.1,dead-1.36,.22)
       go(.019,dead-1.024,.117)
@@ -50,21 +62,26 @@ export function planDetour({kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H
       stop('barred',.019,dead-1.04,.045,dead-.192,1.103)
       stop('junction',.18,fork+.46,cross-.18,fork,1.5)
     }
-    go(cross,fork,1.39)
-    go(cross+.04,(fork+turn)*.5)
-    go(cross-.14,turn,1.29)
-    go(finish,turn,1.14)
-    go(finish,depth-2.4)
+    if(lanes)lanes.leave()
+    else{
+      go(cross,fork,1.39)
+      go(cross+.04,(fork+turn)*.5)
+      go(cross-.14,turn,1.29)
+      go(finish,turn,1.14)
+      go(finish,depth-2.4)
+    }
     aim(pos(cross),fork)
     light(0,2.1,.64)
     light(-.03,fork+.3,.56)
     light(0,fork+4.5,0)
     light(0,dead-2.1,.24)
     light(cross*.5,fork,0,'vent')
-    light(cross,fork+5.11,.61)
-    light(cross,turn-2.1,.91)
-    light((cross+finish)/2,turn-.09,.52)
-    light(finish,(turn+depth)*.5,.87)
+    if(!lanes){
+      light(cross,fork+5.11,.61)
+      light(cross,turn-2.1,.91)
+      light((cross+finish)/2,turn-.09,.52)
+      light(finish,(turn+depth)*.5,.87)
+    }
     light(finish,depth-1.61,.62)
     practical(0,dead-.263,2.37,.154,[1.84,.216,.043],.32,.052)
     practical(.02,dead-1.03,2.48,.29,[1.3,1.07,.6],.39,.15)
@@ -79,6 +96,7 @@ export function planDetour({kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H
     const bays=Array.from({length:rows},(_,i)=>first+i*(far-first-3.41)/(rows-1))
     const half=1.345+.083*r(),skew=ri(0,3),start=turn-bank*1.51-1.42
     Object.assign(custom,{bank,start,turn,mid,end,aisle,back,bays,half,far,skew,stock:ri(1,32767)})
+    if(!ctx.profile.original)return planVaults(ctx,custom,route,{left,right})
     // The proud steel lips and boxes stop a hand well before the backing
     // wall. Both rows reduce the clear width by approximately 43 cm.
     custom.walkBlocks=[-1.339,mid-1.119].map(u=>{
@@ -199,9 +217,10 @@ export function planDetour({kind,id,entry,sign,r,ri,wall,pillar,node,aim,depth,H
 
 // Custom trim and practical lamps share the same light probes as the
 // architecture. Geometry uses the floor-plan coordinates, even when mirrored.
-export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
+export function buildDetour(room,api){
+  const {face,box,tube,vert,quad,light,rounded}=api
   const c=room.custom,{sign}=c,up=[0,0,1],front=[0,-1,0],down=[0,0,-1]
-  const at=(u,y,z)=>[room.entry+u*sign,y,z],rot=([x,y,z])=>[x*sign,y,z]
+  const at=(u,y,z)=>[(c.axis??room.entry)+u*sign,y,z],rot=([x,y,z])=>[x*sign,y,z]
   const dim=(rgb,f)=>rgb.map(k=>k*f)
   const iron=[.064,.06,.044],olive=[.216,.25,.192],nickel=[.37,.362,.329]
   const charcoal=[.017,.014,.01],brick=[.429,.088,.038],tan=[.52,.401,.236],enamel=[.78,.753,.62]
@@ -239,6 +258,7 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
   }
   if(room.kind==='shutter'){
     const {dead:D,lampU:L,fork:F}=c
+    if(c.lanes)buildFireLanes(room,api)
     // A panic bar on the wrong side of two fire doors. A hasp bridges the
     // leaves and a second steel rail has been bolted through the jambs.
     contact(0,D-.01,2.7,.67)
@@ -310,11 +330,12 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
   }
   if(room.kind==='arcade'){
     const {bank,start,mid,end,aisle,bays,half,far,skew}=c
+    if(c.gallery)buildVaults(room,api)
     let seed=c.stock
     function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
     // Open shelving reduces the usable aisle by 40 cm. The two
     // continuous rows stop at the cross-passage and never seal an exit.
-    for(const [u,S] of [[-1.339,1],[mid-1.119,1]]){
+    for(const [u,S] of c.shelves||[[-1.339,1],[mid-1.119,1]]){
       const U=u+S*.198
       for(let j=0;j<bank;j++){
         const Y=start+1.51*(j+.5)
@@ -330,51 +351,53 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
           for(let m=-1;m<=1;m++){
             if(random()<.18)continue
             const v=Y+.453*m+(random()-.5)*.045,height=.241+random()*.071
-            const d=.321+.054*random(),x=U+.031*random()
+            const d=.321+.054*random(),x=U+S*.031*random()
             const paper=dim(random()<.68?tan:enamel,.64+random()*.53)
             block(x,v,h+.013+height*.5,d,.407,height,paper,30)
             block(x,v,h+height-.009,d+.013,.416,.058,dim(paper,.82),30)
-            block(x+d*.5+.002,v,h+height*.49,.004,.119,.036,iron)
+            block(x+S*(d*.5+.002),v,h+height*.49,.004,.119,.036,iron)
             if(random()<.74){
-              block(x+d*.5+.003,v,h+.066,.004,.208,.052,enamel)
-              block(x+d*.5+.006,v-.015,h+.069,.002,.116,.005,iron)
+              block(x+S*(d*.5+.003),v,h+.066,.004,.208,.052,enamel)
+              block(x+S*(d*.5+.006),v-.015,h+.069,.002,.116,.005,iron)
             }
           }
         }
-        contact(U+.154,Y,.569,1.652)
+        contact(U+S*.154,Y,.569,1.652)
       }
     }
     // Segmental plaster vaults. Give the front, back and underside
     // different normals, and inset the returns behind a dark timber bead.
-    function arch(u,Y){
-      const n=30,h=1.578,t=.937
+    function arch(u,Y,w=half,h=1.578,t=.937,lean=0){
+      const n=c.gallery?(w<.8?12:21):30
+      const span=(cos,sin)=>u+w*cos+lean*sin*sin
       for(const row of [-1,0,1]){
         let a,b
         for(let j=0;j<=n;j++){
           const theta=j*Math.PI/n,cos=Math.cos(theta),sin=Math.sin(theta)
-          const U=u+half*cos,z=h+t*sin
-          const x=at(U,0,0)[0],normal=row?[0,row,0]:[-sign*t*cos,0,-half*sin]
+          const U=span(cos,sin),z=h+t*sin
+          const x=at(U,0,0)[0],normal=row?[0,row,0]:[-sign*t*cos,0,(-w+2*lean*cos)*sin]
           const L=Math.hypot(...normal),norm=dim(normal,1/L)
           const y=row>0?Y+.379:Y+.001
-          const X=row?y:Y+.379,Z=row?2.517:z
+          const X=row?y:Y+.379,Z=row?(c.gallery?h+t+.002:2.517):z
           const k=vert([x,y,z],norm,0,x,z,light(x,y,z,norm))
           const K=vert([x,X,Z],norm,0,x,Z,light(x,X,Z,norm))
           if(j)quad(a,k,b,K)
           if(j&&row){
             const q=(j-1)*Math.PI/n,v=row<0?Y-.018:Y+.398
-            rod([u+half*Math.cos(q),v,h+t*Math.sin(q)],[U,v,z],.031,dim(tan,.68),29,7)
+            rod([span(Math.cos(q),Math.sin(q)),v,h+t*Math.sin(q)],[U,v,z],.031,dim(tan,.68),29,7)
           }
           a=k;b=K
         }
       }
       for(const side of [-1,1]){
-        const v=u+side*half
+        const v=u+side*w
         block(v,Y+.19,h-.018,.135,.496,.087,dim(tan,.74),29)
         block(v,Y+.19,h-.089,.117,.448,.056,tan,29)
         for(const y of [Y-.018,Y+.398])rod([v,y,.12],[v,y,h],.031,dim(tan,.68),29,7)
       }
     }
-    for(const y of bays)for(const u of [aisle,end])arch(u,y)
+    if(c.arches)for(const opening of c.arches)arch(...opening)
+    else for(const y of bays)for(const u of [aisle,end])arch(u,y)
     // A station clock is fixed to a wall with no door. The second row
     // of arches reveals the true turn as the operator walks underneath.
     const z=1.824,y=far-.082
@@ -391,7 +414,9 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
       last=index
     }
     for(const [a,R,d] of [[-.723,.25,.016],[4.916+skew*.11,.302,.009]]){
-      rod([end,y-.023,z],[end+sign*R*Math.sin(a),y-.023,z+R*Math.cos(a)],d,charcoal,40)
+      const hand=()=>rod([end,y-.023,z],[end+sign*R*Math.sin(a),y-.023,z+R*Math.cos(a)],d,charcoal,40)
+      if(c.rewind)moving({api},5,hand,c.rewind*(R>.3?1:1/12))
+      else hand()
     }
     rod([end,y-.028,z],[end,y-.044,z],.027,brick,42,16)
     return
@@ -425,14 +450,14 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
   for(const y of [A,B]){
     face([-12,y,low],[24,0,0],[0,0,2.76-low],[0,y===A?-1:1,0],0,.31)
   }
-  for(const [u,y,w] of c.piers){
-    block(u,y,.334,w+.034,w+.034,.433,dim(olive,.83),42)
-    block(u,y,.545,w+.042,w+.042,.049,brick,42)
-    block(u,y,low-.088,w+.156,w+.156,.175,dim(nickel,.72),43)
+  for(const [u,y,w,d=w] of c.piers){
+    block(u,y,.334,w+.034,d+.034,.433,dim(olive,.83),42)
+    block(u,y,.545,w+.042,d+.042,.049,c.order?.paint||brick,42)
+    block(u,y,low-.088,w+.156,d+.156,.175,dim(nickel,.72),43)
   }
-  for(const [u,y,power] of c.tubes){
+  for(const [u,y,power,tone] of c.tubes){
     block(u,y,low-.022,1.076,.164,.044,iron,43)
-    const col=dim([.81,1.106,1.26],power*3.94)
+    const col=dim(tone||[.81,1.106,1.26],power*3.94)
     rod([u-.504,y,low-.068],[u+.504,y,low-.068],.022,col,21,14)
     for(const s of [-1,1])block(u+.5*s,y,low-.056,.031,.083,.061,olive,42)
   }
@@ -453,6 +478,11 @@ export function buildDetour(room,{face,box,tube,vert,quad,light,rounded}){
   }
   for(const s of [-1,1])for(const t of [-1,1]){
     rod([s*.795,Y-.112,z+t*.801],[s*.795,Y-.149,z+t*.801],.015,nickel,43,6)
+  }
+  if(c.mouth){
+    contact(0,Y-.01,2.88,.75)
+    buildPlenum(room,api)
+    return
   }
   // Hanging service lines jog around the centre of the plenum.
   for(const k of [0,1]){

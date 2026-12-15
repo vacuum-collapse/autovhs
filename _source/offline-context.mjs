@@ -9,3 +9,13 @@ export function isolated(script,globals){
   script.runInContext(context)
   return context
 }
+
+// Evaluate the packaging prelude in its own realm, stopping before
+// the worker URL is created. This also reads older inline builders.
+export function builderSource(html){
+  const start=html.indexOf('<script>')
+  const end=html.indexOf('\nconst offlineURL=',start)
+  if(start<0||end<0)throw Error('Missing inline tape builder')
+  const code=html.slice(start+8,end)+'\nglobalThis.source=offlineBuilder'
+  return isolated(code,{}).source
+}

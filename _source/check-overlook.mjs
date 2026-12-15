@@ -48,8 +48,15 @@ for(const kind of ['atrium','ramp','sorting','narrow','stairs']){
         const x=p.cx+7.24*p.dx,y=p.cy,z=1.55+rampHeight(r,x,y)
         const taps=image({x,y,z})
         close(distance(taps[4]),2.2)
-        close(distance(taps[p.dx>0?0:1]),9.62-7.24)
-        close(distance(taps[p.dx>0?1:0]),4.86+7.24)
+        const outer=p.dx>0?0:1,inner=1-outer
+        close(distance(taps[outer]),(p.siding?.width?8.068:9.62)-7.24)
+        close(distance(taps[inner]),p.siding?.wall==='screens'?7.24-4.867:4.86+7.24)
+        if(p.siding?.width){
+          const X=p.cx+11*p.dx,outside=image({x:X,y,z})
+          close(distance(outside[4]),2.2)
+          close(distance(outside[outer]),9.62+p.siding.width-11)
+          close(distance(outside[inner]),11-9.441)
+        }
         const q=roomField({...f,x,y,z},[r])
         assert(q.draft>.09,q.draft)
       }

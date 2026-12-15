@@ -58,6 +58,7 @@ import {slingVS,shopFS} from './linen-shop.js'
 import {laundryShader} from './laundry.js'
 import {sortingShader,sortingMotion} from './post-finish.js'
 import {hotelFS} from './hotel.js'
+import {hotelVS} from './hotel-service.js'
 import {locationTime} from './on-location.js'
 import {ferryVS,ferryFS} from './ferry.js'
 import {studioVS,studioFS} from './studio.js'
@@ -68,6 +69,7 @@ import {glasshouseVS,glasshouseFS} from './glasshouse.js'
 import {bowlingVS,bowlingFS} from './bowling.js'
 import {schoolFS,schoolVS} from './school.js'
 import {poolVS,poolFS,poolWaterFS} from './pool-surfaces.js'
+import {atriumVS} from './atrium-service.js'
 import {atriumShader} from './atrium.js'
 import {rampShader,rampLights} from './ramp.js'
 const vs = `#version 300 es
@@ -187,7 +189,13 @@ void main(){
 #ifdef NTW_POOLS
   ${poolVS}
 #endif
+#ifdef NTW_ATRIUM
+  ${atriumVS}
+#endif
   if(kind==74)P.z+=5.4*smoothstep(.04,2.81,encounter);
+#ifdef NTW_HOTEL
+  ${hotelVS}
+#endif
 #ifdef NTW_AV
   ${mediaVS}
 #endif

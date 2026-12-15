@@ -16,9 +16,23 @@ These links use the full camera zoom setting, the widest permitted walking varia
 | [Seed 48](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1) | A 118.59 m route past [the district case](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&at=8.48&paused&clean), three separate sections of wired glass and a gathered curtain. [Check the medal](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&at=73.04&paused&clean) after the two bends at the back. |
 | [Seed 1](https://vacuum-collapse.github.io/autovhs/?start=school&seed=1&panic=0&drift=1&zoom=1) | The old viewing gallery has been bricked up. Posters occupy the space where there used to be observation glass. |
 
+## Members’ entrance
+
+Try `?start=school&panic=0&drift=1&zoom=1` and add a seed from the table.
+
+| Seed | What to look for |
+| --- | --- |
+| 19 | Follow the outside wall past the end of the observation corridor. The doors open beneath the basket end of the court. |
+| 2 | Enter near midcourt through the ticket counters. Part of a goal disappears into the wall and a second one hangs on its side. |
+| 69 | The counter shutter moves as the operator walks past. Look up at the access aisle through the bleachers. |
+
+The ticket desk and the longer outside passage take separate routes into
+the gym. On a quiet visit the shutter can move behind the operator. There
+is no required pause to watch it.
+
 ## How a school is built
 
-* The hall and basketball baskets keep their surveyed dimensions. The locker rooms, connecting openings, glazed sections, practice equipment and rear stores vary independently. The single corridor, near-basket route and long diagonal by the seating are still possible. The early visit on 2592 and the compact single-section profile keep the original circulation.
+* One end of the playing surface can be shortened, extended or cut off partway through the basket hardware. The corresponding painted lines, key, centre circle, skirting and replacement wall follow the new measurements. A narrow addition leaves the old corners in place. The visitors’ basket still stands on the old end line. The locker rooms, connecting openings, glazed sections, practice equipment and rear stores vary independently. The single corridor, near-basket route and long diagonal by the seating are still possible. The early visit on 2592 and the compact single-section profile keep the original circulation.
 * `complexity` changes how many aisle connections are tried. The generator starts at the incoming door and searches for a route to the observation passage. It can return along a different side of a locker island. The path, wall openings, low headers, inset floor bands, lights and jambs all use those coordinates. A second search fits wall bars, lockers, benches, coat hooks, closed doors, pinboards and a glazed trophy case into the available wall lengths.
 * `density` affects equipment, the number of locker bays, trophy shelves and seating. `clutter` changes what is left in the passages. The curved springboard, nesting sections of the vault, wheeled mat trolley, bronze court sockets and padded uprights reserve real floor space. A low-density school can retain an empty hall. `cleanliness` affects grime and deposits. `age` and `wear` alter the paint, timber finish, stretched vinyl and abrasion separately.
 * A practice net can occupy either half of the hall. A separate curtain in the other half hangs from a steel track. Its open gap changes the camera path, and the far post of a practice net has to clear the final sightline back to the ball. A folded panel, an opaque skirt, glazing and a post each have different effects on visibility.
@@ -39,7 +53,7 @@ The photographs were used for visual reference only and are outside the game. Th
 
 ## Reproducing the checks
 
-* `FILE=school.svg node school-floor.mjs 2592 0 7 48` draws four floor plans at the same scale. The distances are centreline distances.
+* `FILE=school.svg node school-floor.mjs 2592 2 19 69` draws four floor plans at the same scale. The distances are centreline distances.
 * `TRIALS=640 node check-school-plans.mjs` checks varied entries and profiles, including crossing clearances on the walking and flight lines, actual apertures and the line from the far bleachers to the ball.
 * `node check-school-walk.mjs` compares the lightweight plan with each built mesh, clips the opaque triangles to standing height and checks clearance throughout playback. It also checks the camera directions and visible held subjects. Rerun with `PROFILE=high`, `PROFILE=bare` or `PROFILE=flight`. `SEEDS=0,7,48,2592` limits the sample.
 * `node check-school-lens.mjs` checks independent rays through wall sections from both directions, including rays reflected in the floor. `node check-gym.mjs` retains the first school's mesh and lamp checks.

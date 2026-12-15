@@ -28,6 +28,10 @@ export function boundRuns({v,i,opaque}){
         if(m===991){dx=.027;dz=.007}
         // A silver fob can share a material run with the rigid bowl.
         if(m===1000||m===1001){travel=dx=0;dz=2.06}
+        if(m===992)dz=1.045
+        if(m===996){travel=1.33;dx=1.18;dz=.541}
+        if(m===997||m===998){travel=.638;dx=.341;dz=2.01}
+        if(m===999){travel=1.149;dx=.136;dz=.47}
         if(m===914){travel=dx=.33;dz=.35}
         if(m===915){travel=dx=.94;dz=2.31}
         if(m===916){travel=dz=2.48;dx=0}
@@ -35,6 +39,10 @@ export function boundRuns({v,i,opaque}){
         if(m===921||m===922){travel=0;dx=.24;dz=3.81}
         if(m>=923&&m<=925){travel=0;dx=7.08;dz=1.2}
         if(m===926){travel=dx=2.14;dz=.69}
+        if(m===984){travel=.084;dx=.037;dz=3.218}
+        if(m===985){travel=0;dx=4.77;dz=.016}
+        if(m===980){travel=dz=0;dx=.744}
+        if(m===981){travel=dx=0;dz=1.176}
         if(m===934){travel=dx=dz=.76}
         if(m===936){travel=.12;dx=.73;dz=.05}
         if(m>=940&&m<=945){travel=87;dx=10.6;dz=.82}
@@ -44,6 +52,8 @@ export function boundRuns({v,i,opaque}){
         if(m===114||m===115)dz=.064
         if(m===136){travel=dx=.187;dz=.077}
         if(m>=848&&m<=850){travel=.056;dx=0;dz=.017}
+        // Moving freight. Full travel of the clock hand, conveyor and blind.
+        if(m===851||m===854){travel=1.49;dx=.946;dz=1.331}
       }
       l=Math.min(l,x-dx);r=Math.max(r,x+dx)
       b=Math.min(b,y-travel);t=Math.max(t,y+travel)

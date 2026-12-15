@@ -58,7 +58,7 @@ function courts(c,W,depth,profile,pick){
   bays.sort((a,b)=>b.width*(b.b-b.a)-a.width*(a.b-a.a))
   let gallery=null,island=null
   for(const [i,p] of bays.entries()){
-    if(!island&&p.width>3.32&&p.b-p.a>4.31&&profile.complexity>.21&&(i===1||pick(32)<.51+.21*profile.weirdness)){
+    if(!island&&(!c.links||p.first)&&p.width>3.32&&p.b-p.a>4.31&&profile.complexity>.21&&(i===1||pick(32)<.51+.21*profile.weirdness)){
       const radius=min(2.16,(p.width-.69)*.5,(p.b-p.a-1.42)*.5)
       const x=p.dir*(p.inner+radius+.14)
       const a=p.a+.265,b=p.b-.231,d=[.69,.84,1][floor(pick(33)*3)]
@@ -188,7 +188,7 @@ export function fitBaths(c,{profile:p,depth,W,wall},exit){
   if(high){
     c.shafts=c.shafts.filter(q=>!inside(q.y))
     c.lights=c.lights.filter(q=>!inside(q[1]))
-    const span=roof.b-roof.a,slices=4
+    const span=roof.b-roof.a,slices=c.links?ceil(span/5.24):4
     for(let i=0;i<slices;i++){
       const y=roof.a+span*(i+.58)/slices
       for(const d of [-1,1])for(const j of [0,1]){

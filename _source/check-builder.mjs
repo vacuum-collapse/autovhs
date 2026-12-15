@@ -1,5 +1,6 @@
 // Run selected entrances in the worker's own build path. For example,
 //   BASELINE=../prior/dist/build.js ROUNDS=2 node --expose-gc check-builder.mjs school offices cinema:17
+//   PACKED=../index.html node check-builder.mjs school:69 atrium:61 salon:11
 // BASELINE must point to a complete earlier tree, including its imports.
 // The same entrance specs are passed to both. Output comparisons include
 // every typed payload, metadata and lamp-bank byte, before GPU upload.
@@ -8,16 +9,31 @@ import {createHash} from 'node:crypto'
 import {PerformanceObserver} from 'node:perf_hooks'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {readFileSync} from 'node:fs'
+import {isolated,builderSource} from './offline-context.mjs'
 import {build} from './dist/build.js'
+import {routeBuffers} from './dist/flight-path.js'
 import {opening,entrances} from './dist/opening.js'
 import {readControls} from './dist/profile.js'
 import {itinerary} from './dist/itinerary.js'
 import {sectionSpec} from './dist/cue.js'
 import {lotBuffers} from './dist/lot-stream.js'
 
-const {BASELINE,ROUNDS,CONTROLS,RAW}=process.env
+const {BASELINE,ROUNDS,CONTROLS,RAW,PACKED}=process.env
 const versions=[['current',build]]
 if(BASELINE)versions.unshift(['baseline',(await import(pathToFileURL(resolve(BASELINE)))).build])
+if(PACKED){
+  let posted
+  const self={postMessage:(data,transfer)=>{posted=structuredClone(data,{transfer})}}
+  isolated(builderSource(readFileSync(PACKED,'utf8')),{self,atob,Math,Float32Array,Uint32Array,Uint8Array})
+  versions.push(['packed',spec=>{
+    self.onmessage({data:spec})
+    const result=posted
+    posted=null
+    assert.equal(result?.id,spec.id)
+    return result
+  }])
+}
 const tags=process.argv.length>2?process.argv.slice(2):entrances
 const idle=()=>new Promise(resolve=>setImmediate(resolve))
 const cpu=t=>Math.round((t.user+t.system)*.001)
@@ -62,7 +78,7 @@ function inspect(room){
     const {vertices,indices,groups,...rest}=lots
     metadata.lots={...rest,groups:groups.map(({poses,...props})=>({...props,rows:poses.length}))}
   }
-  return {signature:{sha256:hash.digest('hex'),metadata},bytes,
+  return {signature:{sha256:hash.digest('hex'),metadata:PACKED?structuredClone(metadata):metadata},bytes,
     weak:buffers.map(a=>new WeakRef(a.buffer))}
 }
 
@@ -73,6 +89,8 @@ async function timed(tag,[label,builder],round){
   const mem=process.memoryUsage(),start=performance.now(),p=process.cpuUsage()
   const t=process.threadCpuUsage?.()
   let room=builder(spec)
+  // The actual worker also transfers the precomputed footpaths.
+  if(PACKED&&label!=='packed')routeBuffers(room)
   const thread=t?cpu(process.threadCpuUsage(t)):null,all=cpu(process.cpuUsage(p))
   const elapsed=Math.round(performance.now()-start)
   const after=process.memoryUsage()

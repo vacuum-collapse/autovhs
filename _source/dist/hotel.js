@@ -2,6 +2,8 @@ import {rollFS} from './interiors.js'
 import {serviceNumber} from './banquet.js'
 import {airside} from './airside.js'
 import {guestDoor} from './guest-door.js'
+import {hotelDraw as sampler,hotelFloor,nightService} from './hotel-floor.js'
+import {installHotel,nightStaffFS} from './hotel-service.js'
 // The terminal hotel. Keep the two guest corridors clear even when the
 // preceding wing comes in at the far edge of the building.
 const pi=Math.PI, up=[0,0,1], brass=[.5,.276,.073],wood=[.211,.079,.033]
@@ -9,60 +11,24 @@ const black=[.023,.018,.014],cream=[.81,.66,.42],lamp=[2.5,1.34,.429]
 const tint=(c,v)=>c.map(x=>x*v)
 const cloth=[[.36,.065,.044],[.07,.226,.173],[.448,.258,.081],[.185,.104,.213]]
 
-// Keep furniture choices independent of the itinerary and door cues.
-function sampler(seed){
-  let n=seed>>>0
-  return ()=>{n=Math.imul(n^n>>>15,0x21f0aaad)+0x6d2b79f5|0;return ((n^n>>>15)>>>0)/4294967296}
-}
-
-export function planHotel({id,seed,last,entry,sign,r,ri,wall,pillar,node,aim,depth,H,W,voids,profile={}}){
+export function planHotel(ctx){
+  const {id,seed,last,entry,sign,r,ri,aim,depth,profile={}}=ctx
   const k=((seed>>>0)^Math.imul(id+1,0x310d13))>>>0
   const {density=.54,consistency=.65,weirdness=.5,mixedness=.3,decoherence=.12}=profile
   const dice=sampler((profile.seed??k)^0x3c5a17),chain=sampler((profile.family??seed)^0x348777d)
   const classic=id===5&&seed===2592
   const choice=a=>a[Math.floor(dice()*a.length)]
-  const c=Math.min(6.7,Math.max(-6.7,entry+3.46*sign))
-  const px=u=>c+sign*u
-  const exit=px(2.42+ r()*.39)
-  const lobbyStart=7.52+r()*.86,lobbyEnd=20.62+r()*.86
-  const door=2.24,half=1.16+r()*.12
-  const win=4.96
-  // Recesses in the corridors and a lower border around the lounge ceiling.
-  for(const s of [-1,1]){
-    wall(entry+s*half,.02,entry+s*(half+.35),lobbyStart)
-    wall(exit+s*half,lobbyEnd,exit+s*(half+.35),depth-.22)
-    const jamb=(a,b,z=0,Z=H)=>wall(px(s*win),a,px(s*(win+.25)),b,z,Z)
-    jamb(lobbyStart,lobbyEnd,0,.52)
-    jamb(lobbyStart,lobbyEnd,2.2,H)
-    let edge=lobbyStart
-    for(let i=0;i<3;i++){
-      const y=10.45+3.99*i
-      jamb(edge,y-1.49,.52,2.2)
-      edge=y+1.49
-    }
-    jamb(edge,lobbyEnd,.52,2.2)
-    wall(px(s*(win-.83)),lobbyStart,px(s*win),lobbyEnd,H-.39,H)
-    if(Math.abs(px(s*3.86)-entry)>1.24)pillar(px(s*3.86),lobbyStart+.78,.47)
-    if(Math.abs(px(s*3.86)-exit)>1.24)pillar(px(s*3.86),lobbyEnd-.84,.47)
-  }
-  for(const [x,y,t] of [[entry,lobbyStart,-.28],[exit,lobbyEnd,.28]]){
-    wall(c-win-.25,y,x-half,y+t)
-    wall(x+half,y,c+win+.25,y+t)
-    wall(x-half,y,x+half,y+t,2.24,H)
-  }
-  // Frames for the sightlines from each corridor.
-  node(entry,lobbyStart+2.3)
-  node(c,lobbyStart+2.3)
-  node(c,lobbyEnd-3.54)
-  node(exit,lobbyEnd-3.54)
-  node(exit,depth-1.71)
+  const {rest,exit,px,windows:bays,reserve}=hotelFloor(ctx,sampler(profile.seed^0x486f746c),{
+    out:2.42+r()*.39,a:7.52+r()*.86,b:20.62+r()*.86,half:1.16+r()*.12})
+  const {c,inlet,outlet,start:head,end:tail,name,lobbyStart,lobbyEnd,half,win}=rest
+  const revised=name!=='lounge',door=2.24
   const seats=[],lamps=[],suite=[],windows=[],tables=[]
   const palette=ri(0,3),reverse=r()<.5
   const styles=[[.211,.079,.033],[.094,.039,.025],[.16,.19,.175],[.407,.296,.149]]
   const finish=classic?0:Math.floor((dice()<consistency?chain():dice())*styles.length)
   const width=classic?3.96:2.79+density*.66+dice()*.76
   // Leave the entire exit clear, including the lip of the writing shelf.
-  const front=px(-Math.min(3.49-width/2,Math.max(.41,width/2+half+.16-Math.abs(exit-c))+(classic?0:dice()*.74)))
+  const front=px(-Math.min(3.49-width/2,Math.max(.41,width/2+half+.16-Math.abs(outlet-c))+(classic?0:dice()*.74)))
   const desk={width,finish:styles[finish],grain:finish!==2,seed:(dice()*4294967296)>>>0,
     returnSide:dice()<.31+.35*density?-sign:0, ribs:choice([0,5,9,13,17]),
     keys:Math.round(6+6*density+4*dice()),tiers:choice([3,4,5]),filled:.11+.62*density,
@@ -83,6 +49,8 @@ export function planHotel({id,seed,last,entry,sign,r,ri,wall,pillar,node,aim,dep
     const lampOn=s===1||r()>.28
     const pick=dice()<consistency?palette:choice([0,1,2,3])
     const sofaX=px(s*(3.46+.47*dice()))
+    const waiting=!(rest.office&&s===1||rest.porter&&s===-1)
+    const seat=seats.length,table=tables.length
     for(const y of second?[12.24,15.41]:[sy]){
       seats.push({x:sofaX,y,a,palette:classic?palette:pick})
       if(dice()<.66+.3*density||classic)tables.push({x:px(s*(2.08+.41*dice())),y,a,
@@ -90,15 +58,28 @@ export function planHotel({id,seed,last,entry,sign,r,ri,wall,pillar,node,aim,dep
     }
     const ly=second?13.825:sy+(reverse?-1:1)*(1.43+.32*dice())
     lamps.push({x:px(s*(3.54+.57*dice())),y:ly,lit:lampOn,rim:.202+dice()*.108})
-    for(let i=0;i<3;i++)windows.push({x:px(s*win),y:10.45+3.99*i,a,lit:r()>.72,
+    if(revised){
+      const x=px(s*(win-1.124)),y=rest.arcade?(lobbyEnd+rest.arcade.y-3.166)*.5:
+        (lobbyStart+lobbyEnd)*.5-.023
+      seats.length=Math.min(seats.length,seat+Number(waiting))
+      tables.length=Math.min(tables.length,table+Number(waiting))
+      if(waiting){
+        Object.assign(seats[seat],{x,y})
+        if(tables[table])Object.assign(tables[table],{x:px(s*(win-2.214)),y})
+        Object.assign(lamps.at(-1),{x:px(s*(win-1.234)),y:y+(rest.arcade||reverse?1:-1)*1.565})
+        aim(x,y)
+      }else lamps.pop()
+    }
+    for(const y of bays)windows.push({x:px(s*win),y,a,lit:r()>.72,
       pleats:choice([4,5,7,9]),color:dice()<mixedness*.65?cloth[pick]:cream})
-    for(const [axis,start,end] of [[entry,0,lobbyStart],[exit,lobbyEnd,depth]]){
-      const hall=start?1:0,span=end-start
+    for(const [axis,start,end] of [[inlet,head,lobbyStart],[outlet,lobbyEnd,tail]]){
+      const hall=start===lobbyEnd,span=end-start
       const old=[r()>.32,r()>.84,r()>.32,r()>.84]
-      const n=classic?2:1+Math.min(2,Math.floor(dice()*2.2+density*.87))
+      const count=classic?2:1+Math.min(2,Math.floor(dice()*2.2+density*.87))
+      const n=revised?Math.min(count,span<4.96?1:span<6.935?2:3):count
       // The scripted doors stay at fixed fractions of their corridors.
       // Split the remaining run, reserving room for a protruding sconce.
-      const pivot=hall?.234*span:.699*span
+      const pivot=hall?Math.max(.234*span,tail<depth?1.827:0):Math.min(.699*span,span-1.587)
       for(let j=0;j<n;j++){
         const anchor=hall?j===0:j===n-1
         const local=anchor?pivot:hall?pivot+j*(span-1.49-pivot)/(n-1):1.41+j*(pivot-1.41)/(n-1)
@@ -111,22 +92,22 @@ export function planHotel({id,seed,last,entry,sign,r,ri,wall,pillar,node,aim,dep
         if(anchor&&hall&&s===((k&2)?-1:1))doorB=door
       }
     }
-    aim(sofaX,sy)
+    if(!revised)aim(sofaX,sy)
   }
   aim(front,lobbyEnd-.04)
-  aim(exit+half-.17,lobbyEnd+1.79)
+  aim(outlet+half-.17,lobbyEnd+1.79)
   const answered=id===5||k%3!==0
   doorA.lit=true
   doorB.number=doorA.number=target
   doorB.lit=true
   doorB.ajar=true
-  const stops=[{type:'bolt',x:entry,y:doorA.y-.21,sign:Math.sign(doorA.a),
+  const stops=[{type:'bolt',x:inlet,y:doorA.y-.21,sign:Math.sign(doorA.a),
     atX:doorA.x-.222*Math.sign(doorA.a),atY:doorA.y-.32*Math.sign(doorA.a),z:.996}]
-  if(answered)stops.push({type:'inside',x:exit,y:lobbyEnd+.14,sign:Math.sign(doorB.a),
+  if(answered)stops.push({type:'inside',x:outlet,y:lobbyEnd+.14,sign:Math.sign(doorB.a),
     atX:doorB.x-.125*Math.sign(doorB.a),atY:doorB.y,z:1.758})
   // Practical lights are fixed to actual fixtures. Leave the two
   // dropped ceiling strips above the windows free of fluorescents.
-  const lights=[[entry,1.02,.254],[entry,4.07,0,'vent'],[entry,7.14,.229],
+  const lights=revised?[...rest.lights,[front,lobbyEnd-1.11,.34]]:[[entry,1.02,.254],[entry,4.07,0,'vent'],[entry,7.14,.229],
     [c,10.48,.29],[c,13.55,0,'dead'],[c,17.33,.217],
     [front,lobbyEnd-1.11,.34],[exit,lobbyEnd+1.25,0,'dead'],[exit,depth-1.76,.295]]
   // Finishes and stationery have their own stream. Choosing a cleaner
@@ -136,14 +117,15 @@ export function planHotel({id,seed,last,entry,sign,r,ri,wall,pillar,node,aim,dep
   const joinery=[[.161,.064,.027],[.218,.108,.042],[.054,.081,.071]][panels]
   const decor={rug:classic?0:pick(4),weave:classic?0:pick(3),paper:classic?2:pick(4),
     panels,joinery,seed:pick(0x100000000),shade:pick(4),phone:classic?1:pick(2)}
-  const practicals=[[front+desk.ledger*(desk.width*.5-.323),lobbyEnd-1.195,1.457,
+  const practicals=[...rest.practicals,[front+desk.ledger*(desk.width*.5-.323),lobbyEnd-1.195,1.457,
     .293,1.124,.98,.568,.131,.042]]
   for(const side of [-1,1]){
     practicals.push([front+side*desk.width*.291,lobbyEnd-.784,2.622,.171,1.337,.936,.663,.138,.123])
   }
-  return {exit,door,custom:{c,sign,front,lobbyStart,lobbyEnd,half,suite,windows,seats,tables,lamps,
-    desk,minute:ri(0,59),hour:ri(0,11),stops,lights,practicals,decor,noAuto:true,doorA,doorB,answered}}
-
+  const custom={...rest,sign,front,suite,windows,seats,tables,lamps,
+    desk,minute:ri(0,59),hour:ri(0,11),stops,lights,practicals,decor,noAuto:true,doorA,doorB,answered}
+  if(revised)nightService(ctx,custom,reserve,sampler(profile.seed^0x53c10ef7))
+  return {exit,door,custom}
 }
 
 // Local X across the object, negative Y forward. The same transform is used
@@ -317,7 +299,18 @@ export function couch(api,x,y,a=0,palette=0,style={}){
 
 function door(api,p){
   const dressing=fixture(api,p.x,p.y,p.a,p.ajar?.238:p.lit?.115:.04),{block,bar}=dressing
-  guestDoor(api,p,dressing)
+  if(!p.fit)guestDoor(api,p,dressing)
+  else api.articulate(()=>guestDoor(api,p,dressing),(v,i)=>{
+    // Rotate in the plane of the wall, including the lettering, rebates,
+    // peephole and all the door furniture. The wall light stays upright.
+    v[i+1]=p.y+(v[i+1]-p.y)*p.fit
+    v[i+2]=p.fit<0?2.76-v[i+2]:p.fit*v[i+2]
+    if(p.fit<0){v[i+4]*=-1;v[i+5]*=-1}
+    else{
+      const k=Math.hypot(v[i+3]*p.fit,v[i+4],v[i+5])||1
+      v[i+3]*=p.fit/k;v[i+4]/=k;v[i+5]/=k
+    }
+  })
   const side=-.95
   block(side,-.049,1.396,.118,.089,.44,wood)
   lightingShop(api,dressing).shade(side,-.082,1.449,.331,p.shade,.105,p.lit,true)
@@ -1003,8 +996,8 @@ function occasionalTable(api,p,room,index){
 }
 
 function lampFlex(api,p,room){
-  const {c}=room.custom
-  const side=Math.sign(p.x-c),wall=c+side*4.96
+  const {c,win}=room.custom
+  const side=Math.sign(p.x-c),wall=c+side*win
   const f=fixture(api,wall,p.y+.181,side*pi*.5,.047)
   const {at,block,panel,bar}=f
   const cable=[.026,.018,.012],bakelite=[.125,.079,.039]
@@ -1023,7 +1016,7 @@ function lampFlex(api,p,room){
 
 function overnightCase(api,room){
   const {custom:c,profile}=room,{seats,lamps,sign}=c
-  if(profile.density<.13||profile.clutter<.297)return
+  if(c.name!=='lounge'||profile.density<.13||profile.clutter<.297)return
   const left=seats[0],lamp=lamps[0],y=left.y+(left.y<lamp.y?-1:1)*1.548
   if(y<11.819||y>16.796||seats.slice(1).some(p=>Math.abs(p.x-left.x)<1.9&&Math.abs(p.y-y)<1.325))return
   const x=c.c-sign*3.43,a=left.a+.137*profile.disorder
@@ -1050,8 +1043,9 @@ function overnightCase(api,room){
 // Fit a directory to the wall above each opening. The guest number range
 // belongs to this floor, including the three- and four-digit wings.
 function wayfinding(api,room){
-  const c=room.custom,{lobbyStart,lobbyEnd,doorA,doorB,suite}=c
-  const {entry,exit,depth,profile}=room
+  const c=room.custom,{lobbyStart,lobbyEnd,doorA,doorB,suite,inlet:entry}=c
+  const exit=c.departure?c.outlet:room.exit
+  const {profile}=room
   const base=doorA.number-doorA.number%100
   const ink=[.012,.024,.021],ivory=[.873,.806,.644]
   for(const [x,y,name,w] of [[entry,lobbyStart-.281,'RECEPTION',.967],
@@ -1064,7 +1058,7 @@ function wayfinding(api,room){
     api.letter(name,at(0,-.051,2.442),[0,-1,0],.078,ivory,w-.139,{tracking:.123})
   }
   for(const p of suite){
-    if(p===doorA||p===doorB)continue
+    if(p===doorA||p===doorB||p.fit)continue
     const dice=sampler(c.decor.seed^Math.imul(p.number,2017))
     if(dice()>.069+.489*profile.clutter)continue
     // A folded card hangs over the spindle with both ends of the loop
@@ -1081,7 +1075,7 @@ function wayfinding(api,room){
 
   // Reserve room on either side of every architrave AND the wall lamps.
   // Choose only one print in a passage. The glass sits over a deep mount.
-  for(const [axis,a,b] of [[entry,.19,lobbyStart-.39],[exit,lobbyEnd+.35,depth-.34]]){
+  for(const [axis,a,b] of [[entry,c.start+.19,lobbyStart-.39],[exit,lobbyEnd+.35,c.end-.34]]){
     const spans=[]
     for(const s of [-1,1]){
       const openings=suite.filter(p=>Math.sign(p.a)===s&&p.y>a&&p.y<b)
@@ -1126,17 +1120,18 @@ export function buildHotel(room,api){
   wayfinding(api,room)
   overnightCase(api,room)
   reception(api,room)
+  if(c.name!=='lounge')installHotel(room,api,fixture)
 }
 
 // The ceiling grid and the fixtures use the same world origins. At each
 // threshold the Axminster changes direction and is held down by a brass bar.
 function hotelShell(room,api){
   const {vert,quad,face,light}=api,{entry,exit,depth,walls,profile}=room
-  const {half,lobbyStart:a,lobbyEnd:b,c,decor}=room.custom
+  const {half,lobbyStart:a,lobbyEnd:b,areas,inlet,outlet,decor}=room.custom
   const down=[0,0,-1],H=2.76
   // Material 216 stores distance from the runner's centre and a signed
   // carpet stock number. Woven borders stop at both jambs on every seed.
-  for(const [x,y,Y,w,lounge] of [[entry,0,a,half+.01,0],[c,a,b,4.97,1],[exit,b,depth,half+.01,0]]){
+  for(const [x,y,Y,w,lounge] of areas){
     const step=lounge?.092:.081
     const cols=Math.ceil(2*w/step),rows=Math.ceil((Y-y)/step)
     const stock=(1+decor.rug+4*decor.weave)*(lounge?1:-1)
@@ -1151,7 +1146,7 @@ function hotelShell(room,api){
     for(let i=Math.ceil(y/.6);i*.6<Y;i++)
       face([x-w,i*.6-.012,H-.0085],[2*w,0,0],[0,.024,0],down,39,.379)
   }
-  for(const [x,y] of [[entry,a],[exit,b],[exit,depth-.218]]){
+  for(const [x,y] of [[inlet,a],[room.custom.departure?outlet:exit,b],[exit,depth-.218]]){
     const w=y===depth-.218?1.12:half
     for(const [u,z,d] of [[-.016,.002,.006],[-.01,.003,.021],[.011,.002,.006]]){
       const reflect=light(x,y,.031,up,true)
@@ -1164,7 +1159,7 @@ function hotelShell(room,api){
   // low detail for the blind sides and cap each reveal against the glass.
   const inside=(x,y)=>{
     if(y<0||y>depth)return false
-    return y<a?Math.abs(x-entry)<half+.016:y>b?Math.abs(x-exit)<half+.016:Math.abs(x-c)<4.98
+    return areas.some(([u,v,V,w,lounge])=>v<=y&&y<=V&&Math.abs(x-u)<w+(lounge?.01:.006))
   }
   const plinth=[[.026,0],[.026,.018],[.022,.025],[.022,.098],[.024,.103],[.024,.11],[.019,.117],[.006,.122]]
   const rail=[[0,.744],[.013,.751],[.018,.766],[.018,.778],[.028,.783],[.029,.807],[.025,.818],[.012,.824],[.005,.838]]
@@ -1239,13 +1234,14 @@ function hotelShell(room,api){
 
   // Close the backs of the corridor wall linings when the previous hall
   // left a wider opening. The actual shared passage stays fully clear.
-  for(const side of [-1,1]){
+  if(!room.custom.arrival)for(const side of [-1,1]){
     const x=side<0?-room.width:entry+half,w=room.width-half-side*entry
     if(w>.001)wallRun(x,.023,w,0,-1,0,H)
   }
 }
 
 export const hotelFS=`
+  ${nightStaffFS}
   if(kind==25){
     // Vinyl wallcovering in 53 cm drops over a veneered panelled dado.
     // Paper type and joinery are sampled once for each hotel, including

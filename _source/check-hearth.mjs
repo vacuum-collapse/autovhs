@@ -6,7 +6,7 @@ import {finishMask,selectFinishes} from './dist/palette.js'
 import {compress,halfBits} from './dist/payload.js'
 import {rays} from './mesh-rays.mjs'
 import {readFileSync} from 'node:fs'
-import {isolated} from './offline-context.mjs'
+import {isolated,builderSource} from './offline-context.mjs'
 
 import {plan} from './dist/plan.js'
 import {opening} from './dist/opening.js'
@@ -33,7 +33,7 @@ function centers(room){
 // bytes against the installed ES modules for one scene from each family.
 function offline(path){
   const html=readFileSync(path,'utf8')
-  const src=JSON.parse(html.match(/^const offlineBuilder=(.*);$/m)[1])
+  const src=builderSource(html)
   let posted
   const self={postMessage:(data,transfer)=>{posted=structuredClone(data,{transfer})}}
   isolated(src,{self,atob,Math,Float32Array,Uint32Array,Uint8Array})

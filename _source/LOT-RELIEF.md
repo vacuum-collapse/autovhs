@@ -22,5 +22,5 @@ The check compares 273 meshes against their original geometry and material coord
 
 ## Where to look
 
-* [The visitor terminal](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&at=27.5&clean&paused) shows the underside of the tube, gaps under the keys and the return on the handpiece.
+* [The visitor terminal](https://vacuum-collapse.github.io/autovhs/?start=offices&seed=1&layout=linked&density=1&weirdness=1&clutter=.94&zoom=1&sequence=full&at=27.5&clean&paused) shows the underside of the tube, gaps under the keys and the return on the handpiece.
 * [The overflow hall](https://vacuum-collapse.github.io/autovhs/?start=overflow&seed=417&density=1&clutter=.88&disorder=.94&clean) has the same chairs, settees and desks lying in many different orientations. Contacts with the floor and with other items still come from the placement solver.

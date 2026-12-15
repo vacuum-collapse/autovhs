@@ -681,7 +681,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     }
     const viewZ=z+height+bob+.009*sin(2.2*t)*(1-sleep)+engine
     const motion=velocity(dt,id,room.depth,x,y,viewZ,viewRoll,zoom)
-    return {x,y,...motion,operatorYaw:viewYaw-extraY,operatorPitch:viewPitch-extraP,hatchTime,panic:urgency,panicAge:flee?flight.age:-1,pushTime:push?.age??-1,
+    return {x,y,...motion,study:sequence==='full',operatorYaw:viewYaw-extraY,operatorPitch:viewPitch-extraP,hatchTime,panic:urgency,panicAge:flee?flight.age:-1,pushTime:push?.age??-1,
       pushX:push?.x??0,pushY:push?.y??0,pushZ:push?.z??0,pushSide:push?.side??0,pushMaterial:push?.material??'wall',
       drum:room.kind==="laundry"&&!room.custom.silent?room.custom.source:null,progress:s,action:cue.type,underway:cue.underway,inspection:attention?.mark(t),aside:cue.aside,touch:cue.touch,contactX:cue.contactX,contactY:cue.contactY,ringTime:cue.ringTime,screenTime:cue.screenTime,waterTime:cue.waterTime,
       jumpPhase:jump?.phase,hiding:hiding?.phase,shade,tripping,cover,peeking,encounter:cue.encounter,lostTime,underTime:shadeTime,sleep,wet,wheeze,z:viewZ,yaw:viewYaw,pitch:clamp(viewPitch,-1.19,1.18),roll:viewRoll,turn:turnRate,tilt,t,id,dist,step,lit,speed,stress,run,hush,duck,power:power.slice(),blackout,blink,zoom,focus,dropOut,exposure:relax,kind:room.kind}
