@@ -10,7 +10,7 @@ const n=x=>Math.round(x*1000)/1000
 const wide={drift:1,panic:0,age:1,wear:1,density:1,ornament:1,clutter:1,disorder:1,complexity:1,cleanliness:0,weirdness:1,rubble:1}
 const bare={drift:1,age:0,wear:0,density:0,ornament:0,clutter:0,disorder:0,complexity:0,cleanliness:1,weirdness:0,rubble:0}
 const regular={drift:1}
-const counts={runs:0,inlet:0,outlet:0,extra:0,twist:0,original:0,steps:0,cells:0,cuts:0,flyer:0,large:0,locker:0,case:0,bars:0,box:0,spring:0,mats:0,net:0,divide:0,awards:0,panes:0,closed:0,piers:0,probes:0}
+const counts={runs:0,campus:0,inlet:0,outlet:0,extra:0,twist:0,original:0,steps:0,cells:0,cuts:0,flyer:0,large:0,locker:0,case:0,bars:0,box:0,spring:0,mats:0,net:0,divide:0,awards:0,panes:0,closed:0,piers:0,probes:0}
 const layouts=new Set(),ends=new Set(),types=new Set(),plans=new Set(),routes=new Set()
 const gaps=[9,9,9]
 const additions={centre:0,end:0,booths:0,shutters:0,small:0,long:0,clipped:0,sideways:0,aisle:0}
@@ -19,6 +19,7 @@ let fail=0,ray=10,ballGap=10
 function check(seed,id,entry,controls){
   const room=plan({id,seed,entry,choose:'school',part:{span:5,step:0},controls})
   const c=room.custom,q=c.crossing
+  if(c.campus){counts.campus++;return}
   routes.add(c.court.route)
   if(!q){counts.original++;return}
   counts.runs++

@@ -29,6 +29,7 @@ export function boundRuns({v,i,opaque}){
         // A silver fob can share a material run with the rigid bowl.
         if(m===1000||m===1001){travel=dx=0;dz=2.06}
         if(m===992)dz=1.045
+        if(m===995){travel=.041;dz=.976}
         if(m===996){travel=1.33;dx=1.18;dz=.541}
         if(m===997||m===998){travel=.638;dx=.341;dz=2.01}
         if(m===999){travel=1.149;dx=.136;dz=.47}
@@ -41,6 +42,9 @@ export function boundRuns({v,i,opaque}){
         if(m===926){travel=dx=2.14;dz=.69}
         if(m===984){travel=.084;dx=.037;dz=3.218}
         if(m===985){travel=0;dx=4.77;dz=.016}
+        if(m===983){travel=1.89;dx=1.73;dz=1.64}
+        if(m===986){travel=.087;dx=.081;dz=1.054}
+        if(m===987){travel=.031;dx=.612;dz=.029}
         if(m===980){travel=dz=0;dx=.744}
         if(m===981){travel=dx=0;dz=1.176}
         if(m===934){travel=dx=dz=.76}

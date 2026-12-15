@@ -17,7 +17,10 @@ function check(seed,entry){
   const hit=rays(room),seen=[],events=[]
   const w=fullLens(seed,(type,d)=>{if(type==='route')events.push(d.kind)},first)
   let look=0,exit=false
-  for(let i=0;i<7200;i++){
+  // A wide approach through the wicket, around a weigh station and
+  // back past the rollers can run to 128 m, including two staircases.
+  const seconds=room.custom.site?120:100
+  for(let i=0;i<72*seconds;i++){
     const f=w.advance(1/72,[prev,room,next])
     if(f.id!==first){exit=true;break}
     const {x,y,z,action,encounter,t,yaw,pitch}=f
@@ -47,5 +50,7 @@ function check(seed,entry){
 }
 for(const s of [2578,2592,0,1,7,59101,3571908897,4194304])check(s)
 for(const entry of [-8,-3,-1,0,1,3,8])check(2592,entry)
+check(57,-8.5)
+check(190,8.5)
 assert.equal(signs.size,2)
 console.log({runs,steps,sightlines:3*runs})

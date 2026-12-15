@@ -127,6 +127,20 @@ function layout(c){
       for(const b of [y,Y])panels.push({x,y:b,u:X-x,v:0,z,Z,reflect})
       extra+=.573*((X-x)+(Y-y))*Z
     }
+    if(q.flight){
+      front(q.flight,q.flight.w-.184,.559,.01,q.h*.61,.842)
+      extra+=q.flight.runner?1.98:.717
+    }
+    if(q.divider&&!q.divider.view&&!q.divider.moving){
+      const d=q.divider
+      front(d,d.w-.139,.043,.073,d.h,d.type==='screen'?.471:.879)
+      extra+=d.type==='screen'?2.23:.563
+    }
+    if(q.stock){
+      const a=q.stock,soft=a.type==='sleep'
+      front(a,a.w-.161,a.b*.42,.056,a.h,soft?.236:.648)
+      extra+=soft?2.16:a.type==='winter'?1.178:.475
+    }
     if(q.sofa)extra+=.751+q.sofa.count*.897
     if(q.reading)extra+=.843
     if(q.cabinet)extra+=.301

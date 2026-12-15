@@ -55,9 +55,9 @@ function court(room,queue,{style,roll}){
       }
       return [{...shot,type:'emptyNet',atX:c.hoop?.x??sign*12.425,atY:c.hoop?.y??29,z:c.hoop?.z??2.86,hold:4.85}]
     }
-    if(style==='clock')return [{...shot,type:'scoreFault',atX:c.bleachers.x,atY:41.648,z:5.04,hold:5.37}]
-    return [{...shot,type:'shortWhistle',atX:c.bleachers.x,atY:39.46,z:1.55,
-      reply:{x:sign*c.far,y:41.87,z:1.61},hold:4.36}]
+    if(style==='clock')return [{...shot,type:'scoreFault',atX:c.score?.x??c.bleachers.x,atY:c.score?.y??41.648,z:c.score?.z??5.04,hold:5.37}]
+    return [{...shot,type:'shortWhistle',atX:c.bleachers.x,atY:c.bleachers.y,z:c.bleachers.z,
+      reply:c.reply??{x:sign*c.far,y:41.87,z:1.61},hold:4.36}]
   })
 }
 

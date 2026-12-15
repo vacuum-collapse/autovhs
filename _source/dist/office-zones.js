@@ -66,6 +66,13 @@ function floorPlan(room,reserve){
     reserve.push(point(q.x+.111*q.nx,q.y+.111*q.ny,q.nx?.28:q.w,q.ny?.28:q.w))
   }
   const main=pick(use,r)
+  const districts=room.lease.uses
+  const typing=room.lease.scheme==='typing'
+  if(districts){
+    // Leave the entire suspended footprint clear, including the back
+    // of a chair that can otherwise intersect a downward-facing desk.
+    for(const q of room.props)if(q.upside)reserve.push(point(q.x,q.y,2.1,2.1))
+  }
   for(const b of plan){
     const branch=plan[root(b.id)]
     if(!branch.suite){
@@ -83,6 +90,20 @@ function floorPlan(room,reserve){
     // lease increases with density, a counter and a visible walk.
     b.occupied=f()<min(.964,(b.seen?1.226:b.adjacent?.982:.511)*p.density+
       (b.ticket||b.clerk?.32*p.density:0))
+    if(!districts)continue
+    const service=districts[b.id]
+    if(service==='passage'||service==='records'){
+      b.occupied=false
+    }else if(service){
+      b.purpose=service
+      // Desks in a typing pool face a common wall or the opposite
+      // rank, even if the last tenant took away one of the screens.
+      if(typing&&service==='typing'){
+        const rank=p.family&1?b.i:b.j
+        const dir=(p.family+2*rank)&3
+        b.suite={...b.suite,dir,key:p.family,rows:true,machine:p.family&4?'crt':'typewriter'}
+      }
+    }
   }
   return plan.sort((a,b)=>b.priority-a.priority)
 }

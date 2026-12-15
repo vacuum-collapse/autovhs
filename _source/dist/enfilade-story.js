@@ -42,15 +42,33 @@ export function directApartment(custom,p,route){
   const r=domesticSeed(A.seed^0x2a3050c)
   const choose=a=>a[Math.floor(r()*a.length)]
   const single=n<3?0:1+Math.floor((n-2)*r())
-  const ribbon=A.axis&&n>=3&&p.weirdness>.125
-  const gate=ribbon?Math.min(single,n-3):single
+  const ribbon=!A.quiet&&A.axis&&n>=3&&p.weirdness>.125
+  const gate=A.quiet?-1:ribbon?Math.min(single,n-3):single
   const series=ribbon?rooms.slice(gate,Math.min(n-1,gate+3)).map(q=>links[q.outgoing]):[]
   const views=rooms.filter(q=>q.window?.internal&&q.id!==gate&&!q.annex)
   const nearestGlass=A.home.pattern>.413?views.at(-1):views[0]
-  const act=new Set([0,n-1,gate])
+  const act=new Set([0,n-1])
+  if(gate>=0)act.add(gate)
   if(nearestGlass)act.add(nearestGlass.id)
   if(n>4&&act.size<4)act.add(choose(rooms.slice(1,n-1)).id)
+  if(A.mode){
+    const first=links[rooms[0].incoming]
+    const threshold=project(route,[first.x,first.y])
+    const lower=domesticSeed(A.seed^0x9ac4b25)
+    const target=lower()<.349?1.031+lower()*1.17:threshold.s+.206+1.226*lower()
+    custom.intro=Math.max(.56,Math.min(target,project(route,rooms[0].watch).s-1.294))
+  }
   const glances=A.glances=[]
+  // A sideways glimpse of a neighbour can happen in mid-stride. Exact
+  // timings depend on which optional inspections survive the edit.
+  for(const g of links){
+    if(!g.branch||!rooms[g.b].flight)continue
+    const q=rooms[g.a]
+    const mark=project(route,[g.x+g.nx*1.792,g.y+g.ny*1.792])
+    if(mark.x<q.x0||mark.x>q.x1||mark.y<q.y0||mark.y>q.y1)continue
+    glances.push({...mark,atX:g.x-.751*g.nx,atY:g.y-.751*g.ny,
+      z:1.591,sign:g.nx||g.ny})
+  }
   let last
   for(let i=0;i<n;i++){
     const q=rooms[i],g=links[q.outgoing]
@@ -107,7 +125,7 @@ export function directApartment(custom,p,route){
         ...(cue.leaves?{leaves:cue.leaves}:{})})
       last=target.type
     }else{
-      glances.push({...target,...mark,sign})
+      if(!A.mode||!glances.some(a=>Math.abs(a.s-mark.s)<3.73))glances.push({...target,...mark,sign})
     }
   }
 }

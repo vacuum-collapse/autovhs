@@ -2,11 +2,13 @@
 
 [Enter the house](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2592) and watch the clock below the television. In the kitchen, the microwave has exactly the same fault. Both displays flash twelve with the same phase. On the way back something is missing from the wall socket.
 
+The appliance studies below use the original layouts. The same models also appear in the [other households](HOUSE-PLANS.md).
+
 | Direct entrance | Cabinet and controls |
 | --- | --- |
 | [2592 · first kitchen](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2592&at=25.9&clean&paused) | Porcelain finish, white perforated inner door and printed membrane strip |
-| [1 · walnut](https://vacuum-collapse.github.io/autovhs/?start=house&seed=1&at=25.9&clean&paused) | Wide cabinet with wood veneer and a dark glass door |
-| [7 · smoked glass](https://vacuum-collapse.github.io/autovhs/?start=house&seed=7&at=25.9&clean&paused) | Smaller cabinet and recessed tinted glass |
+| [1 · walnut](https://vacuum-collapse.github.io/autovhs/?start=house&seed=1&layout=original&sequence=full&panic=0&at=25.9&clean&paused) | Wide cabinet with wood veneer and a dark glass door |
+| [7 · smoked glass](https://vacuum-collapse.github.io/autovhs/?start=house&seed=7&layout=original&sequence=full&panic=0&at=25.9&clean&paused) | Smaller cabinet and recessed tinted glass |
 | [2592 · second kitchen](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2592&at=94.82&clean&paused) | The plug is beside the oven and every segment of the clock is on |
 
 The cabinet drives the door opening, membrane size, clock position, feet, vents and cable origin. The outer pane reflects the actual room. Its angle changes as the camera moves. The shielding mesh, enamel, grime on the touch surface and ageing plastic respond differently to light and upkeep. The route back reuses the appliance choice and moves the cable and plug onto the counter. The clock switches from the blinking oscillator to a steady red 88:88.
@@ -23,7 +25,7 @@ Run `node check-appliances.mjs` to check clearances across cabinet sizes, probe 
 
 [Seed 2592](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2592&at=7.92&clean) has a grey 27-inch set with a cylindrical tube. Watch the little green channel number and the light on the tape deck. As the motor starts the operator crouches to see what the machine is loading. The title is readable [just before the flap closes](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2592&at=9.18&clean&paused). The cassette is dated 18 October. The camera still thinks it is Thursday the 17th.
 
-[Seed 1](https://vacuum-collapse.github.io/autovhs/?start=house&seed=1&at=8.24&clean&paused) pairs the wider stereo set with a compact deck. [Seed 16](https://vacuum-collapse.github.io/autovhs/?start=house&seed=16&at=8.61&clean&paused) has the older wood cabinet, a single side grille and a bank of channel selectors. Each family keeps its equipment on the second visit. The second screen shows snow and the cassette reappears on the shelf in furnished rooms.
+[Seed 1](https://vacuum-collapse.github.io/autovhs/?start=house&seed=1&layout=original&sequence=full&panic=0&at=8.24&clean&paused) pairs the wider stereo set with a compact deck. [Seed 16](https://vacuum-collapse.github.io/autovhs/?start=house&seed=16&layout=original&sequence=full&panic=0&at=8.61&clean&paused) has the older wood cabinet, a single side grille and a bank of channel selectors. Each family keeps its equipment on the second visit. The second screen shows snow and the cassette reappears on the shelf in furnished rooms.
 
 The CRT mask follows the actual curve of the tube on both axes. The cabinet renderer opens a wider view for this glass. Each screen pixel projects its own reflected ray back through the recorded room. Close reflections use a depth estimate of 5.2 metres for parallax. Individual lamps, a little dust, a rolling exposure bar and the display's own scan rhythm remain visible in the clean picture.
 

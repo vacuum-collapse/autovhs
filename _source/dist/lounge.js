@@ -45,21 +45,31 @@ export const loungeShader=`
 
 // A splayed bay to the side of the sofa and an opening in the dining wall.
 // Both recesses have walls outside the original line of the long partition.
-export function domesticBays({home,profile,wall,floorRuns,soffits,c,w,side,start,end,H}){
+export function domesticBays({home,profile,wall,floorRuns,soffits,c,w,side,start,end,H,rental}){
   const complexity=profile.complexity??.5
   const encore=(profile.weirdness??.44)+home.note*.7>.634
   const bays=[
     {side,y:start+3.18,width:3.05+.642*home.glass,depth:.51+.764*complexity+.28*home.sill,
-      head:2.344,sill:.647},
-    {side:-side,y:end-3.432,width:encore?2.638+.99*complexity:1.596+.53*home.china,
+      head:2.344,sill:.647,...rental?.window},
+    rental?.annex||{side:-side,y:end-3.432,width:encore?2.638+.99*complexity:1.596+.53*home.china,
       depth:encore?2.871+.428*home.glass:.642+.238*home.glass,
       head:encore?2.222:2.101,sill:0,encore}
   ]
-  for(const bay of bays){
+  const resized=rental&&(rental.left!==w||rental.right!==w)
+  for(const [i,bay] of bays.entries()){
     const {side:s,y,width,depth,head,sill}=bay
-    const a=y-width*.5,b=y+width*.5,x=c+s*w,X=x+s*depth
-    wall(x,start+.16,x+s*.16,a)
-    wall(x,b,x+s*.16,end)
+    const a=y-width*.5,b=y+width*.5,x=c+s*(i&&rental?rental.left:w),X=x+s*depth
+    const from=resized&&i?rental.split+.16:start+.16,to=resized&&!i?rental.split:end
+    if(resized){
+      const u=c+s*(i?w:rental.right)
+      wall(u,i?start+.16:rental.split+.16,u+s*.16,i?rental.split:end)
+    }
+    if(!width){
+      wall(x,from,x+s*.16,to)
+      continue
+    }
+    wall(x,from,x+s*.16,a)
+    wall(x,b,x+s*.16,to)
     wall(x,a-.16,X,a)
     wall(x,b,X,b+.16)
     wall(X,a-.16,X+s*.16,b+.16)
@@ -77,7 +87,7 @@ export function personalEffects(api,room,wood){
   if(p.density>.268){
     // The tenant takes the same plant and stand through both versions
     // of the house. No growth draws from the cassette placement stream.
-    const x=seat+s*1.537,y=split-.667
+    const x=seat+(room.custom.rental?.lampSide??s)*1.537,y=split-.667
     const base=plantStand(api,x,y,0,{kind:home.glass>.303?'iron':'beech'})
     pottedPlant(api,x,y,base,{kind:home.casework>.69?'calathea':'spider',
       seed:p.family,detail:2,shadow:false,glaze:home.sill>.535,light:1.04,occlusion:.39})
@@ -135,18 +145,19 @@ function larder(o,room,wood,bay){
 export function hiddenRoom(api,room,wood,cloth){
   const {c,w,bays}=room.custom
   const bay=bays[1],{side:s,width,depth,head,y,encore}=bay
-  const x=c+s*w,o=fitting(api,x,y,-s,0)
+  if(!width||bay.sill)return
+  const x=c+s*(room.custom.rental?.left??w),o=fitting(api,x,y,-s,0)
   o.frame(0,.017,-.089,width+.151,head+.171,trim,wood,263)
   o.box(0,.034,head+.038,width+.206,.104,.016,tint(wood,1.2),263)
   for(const f of [-1,1])o.box(f*(width/2-.011),-.091,0,.049,.255,head,wood,263)
   o.box(0,-.027,.001,width,.192,.023,wood,263)
-  if(encore){
-    supper(api,fitting(api,x+s*depth*.467,y,-s,0),room,wood,cloth,true)
+  if(encore||bay.use==='dining'||bay.use==='tapes'){
+    if(!room.custom.rental)supper(api,fitting(api,x+s*depth*.467,y,-s,0),room,wood,cloth,true)
     // The operator passed this same place setting a moment ago. Here
     // the empty chair with no plate is still pulled out from the table.
     for(const f of [-1,1]){
       o.box(f*(width*.5-.036),-depth*.5,.087,.064,depth,.112,wood,263)
       o.box(f*(width*.5-.017),-depth*.5,2.581,.063,depth,.13,wood,263)
     }
-  }else larder(o,room,wood,bay)
+  }else if(!bay.use||bay.use==='pantry')larder(o,room,wood,bay)
 }

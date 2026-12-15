@@ -1,4 +1,5 @@
 import {rasterVS} from './enfilade-tube.js'
+import {looseDoorVS} from './enfilade-partition.js'
 import {printUV} from './printing.js'
 
 const sky=printUV('lake',0,0),bank=printUV('lake',1,1)
@@ -22,6 +23,7 @@ export const flatVS=`
     }
     float settle=sin(9.71*catchTime)*exp(-3.78*catchTime);
     float a=-side*(.061+1.494*open+.032*settle);
+    ${looseDoorVS}
     mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
     P.xy=pin+R*(point.xy-pin)+vec2(0.,offset);
     N.xy=R*norm.xy;

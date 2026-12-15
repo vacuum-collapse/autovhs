@@ -140,7 +140,9 @@ assert(maxVerts<40000)
 console.log({rooms,interior,returns,worktops,count,maxCount,maxVerts,minPath,minWall,minProp,tilted,opened,ceilings,coils})
 if(process.argv.includes('--mesh')){
   const {build}=await import('./dist/build.js')
-  const room=build({choose:'archive',seed:2592,id:13,entry:0})
+  // This coil belongs to the original archive. Mixed mode can give
+  // the same seed a completely different set of cable crossings.
+  const room=build({choose:'archive',seed:2592,id:13,entry:0,controls:{layout:'original'}})
   assert(room.cable?.coil)
   let nulls=0
   for(let i=3;i<room.v.length;i+=12)if(!(Math.hypot(room.v[i],room.v[i+1],room.v[i+2])>.01))nulls++

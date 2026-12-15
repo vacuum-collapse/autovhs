@@ -801,7 +801,7 @@ export function makeAudio(seed){
       }else if(listener?.kind==='school'){
         // A short maple board mode under the rubber sole, with a much
         // brighter heel strike in the locker corridors.
-        const wood=hallMix(listener.y)
+        const wood=hallMix(listener.y,scene.find(q=>q.id===listener.id),listener.x)
         ring(t+.009,149,112,.036*heel*wood,.39,foot)
         ring(t+.017,304,298,.013*heel*wood,.3,-foot)
         rush(t+.004,1920,670,1.33,.106*heel*(1-.79*wood),.006,.169,-foot)

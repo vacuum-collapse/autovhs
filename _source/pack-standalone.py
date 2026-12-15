@@ -21,11 +21,24 @@ def symbols(items):
         names=re.split(r'\s+as\s+',spec.strip())
         assert 1<=len(names)<=2 and all(n.isidentifier() for n in names),spec
         yield names[0],names[-1]
+
+# Flatten each graph while keeping imports scoped to their source.
+# Two buildings can both export a basket, for example. Give only the
+# second binding a private name and restore its local spelling inside
+# the importing closure. Typical imports stay live through plan cycles.
+owners={}
+originals={}
+def binding(dep,item):
+    key=item if owners.setdefault(item,dep)==dep else '$'+dep.replace('-','_')+'$'+item
+    originals[key]=item
+    return key
+
 def source(module):
     js=(src/(module+'.js')).read_text()
     def local(match):
-        return ''.join(f'const {alias}={name}\n' for name,alias in symbols(match[1]) if alias!=name)
-    js=re.sub(r'^import \{(.*)\} from .*?\n',local,js,flags=re.M)
+        refs=((alias,binding(match[2],item)) for item,alias in symbols(match[1]))
+        return ''.join(f'const {alias}={name}\n' for alias,name in refs if alias!=name)
+    js=re.sub(r"^import \{(.*)\} from '\./([a-z0-9-]+)\.js'\n",local,js,flags=re.M)
     return js
 def module(name,bindings):
     code=source(name)
@@ -33,8 +46,10 @@ def module(name,bindings):
     # both export transport, but the player only imports the latter.
     # Looking up names from the import graph also handles compound consts.
     code=re.sub(r'^export ', '', code, flags=re.M)
-    names=','.join(item for item,dep in bindings.items() if dep==name)
-    return 'const {'+names+'}=(()=>{\n'+code+'\nreturn {'+names+'}})();\n'
+    keys=[item for item,dep in bindings.items() if dep==name]
+    names=','.join(keys)
+    exports=','.join(key if originals[key]==key else key+':'+originals[key] for key in keys)
+    return 'const {'+names+'}=(()=>{\n'+code+'\nreturn {'+exports+'}})();\n'
 def graph(entry):
     # Traverse the same graph as the browser. Shared references in the
     # plan/gaze cycle are used only inside functions, after initialization.
@@ -51,7 +66,8 @@ def graph(entry):
         assert len(imports)==len(re.findall(r'^import ',code,re.M)),name
         for items,dep in imports:
             visit(dep)
-            for item,alias in symbols(items):
+            for original,alias in symbols(items):
+                item=binding(dep,original)
                 uses[name].append(item)
                 assert bindings.setdefault(item,dep)==dep,(item,name,dep)
         ordered.append(name)

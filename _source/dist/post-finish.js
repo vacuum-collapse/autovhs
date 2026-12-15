@@ -42,6 +42,29 @@ export const sortingMotion=`
       vec2 pivot=vec2(background.x,1.824);
       P.xz=pivot+turn*(P.xz-pivot);
       N.xz=turn*norm.xz;
+    }else if(motion==6&&lamp){
+      L*=.061+.939*smoothstep(1.47,1.58,t);
+    }else if((motion==6||motion==7)&&background.w>=0.){
+      // Eight roller contacts telescope as the transfer loses power.
+      float link=clamp((sqrt(.019881+.084*t)-.141)/.042,0.,7.);
+      if(motion==6)P.y+=uv.y*.21*link;
+      else{
+        // Westcross. Hold the parcel on its two lower corners even
+        // where this piece of the gallery curls into the ceiling.
+        float a=-background.z*(1.570796-2.*asin(.2045/.851))*link/7.;
+        mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+        vec2 pivot=vec2(background.x,1.54);
+        P.xz=pivot+turn*(P.xz-pivot);
+        N.xz=turn*norm.xz;
+      }
+    }else if(motion==8){
+      float feed=0.;
+      for(int i=0;i<5;i++){
+        float start=.04+.25*float(i);
+        feed+=.058*smoothstep(start,start+.145,t);
+      }
+      if(lamp)L*=.071+.929*smoothstep(1.16,1.276,t);
+      else P.z+=min(uv.y,.29-feed);
     }
     kind=lamp?21:835;
     local.z=P.z;

@@ -367,18 +367,25 @@ export function decisions(room,send,mild,take,varyTiming=false,attention){
         send('route',{kind,id:room.id,x:p.x,y:p.y-.516,z:p.z-.067,sign:c.sign})
         page++
       }
-      if(!page&&y>10.78)play('page',court)
-      if(page===1&&y>14.27)play('pageOpen',court)
+      const gate=c.campus?.type==='stands'?c.campus.start.y-10.34:c.campus?.A??16
+      if(!page&&y>Math.max(2.18,gate-5.22))play('page',court)
+      if(page===1&&y>Math.max(6.42,gate-1.73))play('pageOpen',court)
       const along=(x-hall.x)*c.sign
-      if(page===2&&y>50.28&&along> -4.46)play('pageEnd',hall)
+      if(page===2&&y>(c.campus?55.27:50.28)&&along> -4.46)play('pageEnd',hall)
       if(page===3&&y>59.68)play('pageReply',hall)
       if(flee)return {...out,exclusive:true}
       // Let the image catch up with the chime. There is just time to
       // find the horn above the seats before the ball attracts attention.
       const glance=(p,w,zoom)=>({...out,type:'listen',weight:w,zoom:zoom*w,
         atX:p.x,atY:p.y-.516,Z:p.z-.067,lean:0,kick:0,lower:0,hush:.49*w,sign:c.sign})
-      if(y>16.22&&y<21.52)return glance(court,pulse(y,16.22,21.52,1.87),1.02)
-      if(page===3&&y<52.44&&along> -4.41&&along<1.6){
+      if(c.campus){
+        const approach=c.campus.type==='stands'?Math.abs(x-court.x)<2.15:c.campus.type==='end'&&!c.campus.split
+        if(!q&&approach&&y>gate+.22&&y<gate+5.52)
+          return glance(court,pulse(y,gate+.22,gate+5.52,1.87),.81)
+        if(!q&&page===3&&y>55.48&&y<58.81&&Math.abs(along)<2.15)
+          return glance(hall,pulse(y,55.48,58.81,1.22),.38)
+      }else if(y>16.22&&y<21.52)return glance(court,pulse(y,16.22,21.52,1.87),1.02)
+      else if(page===3&&y<52.44&&along> -4.41&&along<1.6){
         const w=pulse(along,-4.41,1.28,1.58)
         return glance(hall,w,.38)
       }
@@ -731,7 +738,7 @@ export function decisions(room,send,mild,take,varyTiming=false,attention){
       zoom=1.42*pulse(age,.82,2.6,.64)
       out.hush=.81*weight
     }else if(type==='gym'){
-      const {ball,bleachers,sign:dir}=room.custom
+      const {ball,bleachers,score,sign:dir}=room.custom
       const u=clamp((age-.52)/3.2,0,1)
       atX=ball.x-4.8*dir*u*(2-u)
       if(active&&age>=3.98&&!q.heard){
@@ -743,8 +750,9 @@ export function decisions(room,send,mild,take,varyTiming=false,attention){
       atY+=(bleachers.y-atY)*hear
       Z+=(bleachers.z-Z)*hear
       const clock=ease((age-4.46)/.6)
-      Z+=(5.15-Z)*clock
-      atY+=(41.59-atY)*clock
+      if(score)atX+=(score.x-atX)*clock
+      Z+=((score?.z??5.15)-Z)*clock
+      atY+=((score?.y??41.59)-atY)*clock
       zoom=.69*pulse(age,.12,3.96,.68)
       out.hush=.82*pulse(age,.14,4.24,.48)
       kick=.072*pulse(age,4.02,4.37,.13)

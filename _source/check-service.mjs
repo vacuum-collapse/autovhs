@@ -15,7 +15,9 @@ const sections=[
   ['arcade',9,9,c=>[c.gallery,c.lead,c.focus,c.loop],c=>c.arches.some(a=>a[5])],
   ['stairs',10,7,c=>[c.landing.hall,c.landing.crossing],c=>c.landing.inverted],
   ['undercroft',11,17,c=>[c.mouth,...c.gates],c=>c.bays.some(q=>q.crooked)],
-  ['ramp',13,10,c=>[c.dock.gate,...c.arcs.map(a=>a.siding.take)],c=>c.arcs.some(a=>a.siding.inverted)]
+  ['ramp',13,10,c=>[c.dock.gate,...c.arcs.map(a=>a.siding.take)],c=>c.arcs.some(a=>a.siding.inverted)],
+  ['sorting',13,19,c=>[c.site.hall,c.site.pass,c.site.shop,c.site.station?.below],
+    c=>c.site.rail?.crooked||c.site.station?.crooked]
 ]
 const entries=[-8.5,-6.8,-3.45,-1.37,0,1.87,3.54,6.91,8.5]
 const rounded=x=>Math.round(x*1000)/1000
@@ -24,14 +26,20 @@ const variations={}
 function checkRun(q,seed){
   const next=plan({id:q.id+1,seed,entry:q.exit,choose:'narrow'})
   const rooms=[q,next]
-  const w=walker(seed,()=>{},q.id,true)
+  const sounds=[]
+  const w=walker(seed,(type,d)=>{if(type==='route'&&d.background)sounds.push(d.kind)},q.id,true)
   const blocks=q.walls.concat(q.custom.walkBlocks||[])
   let f=w.advance(1/72,rooms)
   assert(reach(q,f.x,f.y,f.yaw)>3,q.kind+' faces a wall on '+seed)
   for(let i=0;i<32*150;i++){
     const prev=f
     f=w.advance(1/32,rooms)
-    if(f.id!==q.id){starts++;return}
+    if(f.id!==q.id){
+      const machine=q.custom.background?.kind
+      if(machine)assert.deepEqual(sounds,[machine],q.kind+' '+seed)
+      starts++
+      return
+    }
     const d=Math.hypot((f.x-prev.x),(f.y-prev.y),(f.z-prev.z))
     assert(d<.334,q.kind+' camera discontinuity '+seed+' '+f.t)
     clearance(q,blocks,f.x,f.y,f.z,seed,true)

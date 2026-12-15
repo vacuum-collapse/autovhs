@@ -8,11 +8,20 @@ Press **M** to hear the recording, **Space** to pause, **S** for tape settings a
 
 ## After hours
 
-- [District finals](https://vacuum-collapse.github.io/autovhs/?start=school&seed=69&panic=0&zoom=1) · [Under the basket](https://vacuum-collapse.github.io/autovhs/?start=school&seed=19&panic=0&zoom=1). Try both entrances. One school keeps a sideways hoop above the stands.
+- [District finals](https://vacuum-collapse.github.io/autovhs/?start=school&seed=69&panic=0&zoom=1) · [Under the basket](https://vacuum-collapse.github.io/autovhs/?start=school&seed=19&panic=0&zoom=1). Try both entrances. Or [come in through the stands](https://vacuum-collapse.github.io/autovhs/?start=school&seed=40&panic=0&drift=1&zoom=1) and walk through the gap in the wall.
+- [Off the court](https://vacuum-collapse.github.io/autovhs/?start=school&seed=44&panic=0&drift=1&zoom=1&at=20). Follow the white line to the sideways basket.
 - [Five swimming pools](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=56&panic=0) · [The return motor](https://vacuum-collapse.github.io/autovhs/?start=pool&seed=104&panic=0). Watch the line of floats near the end wall.
 - [The left-luggage hotel](https://vacuum-collapse.github.io/autovhs/?start=hotel&seed=3&panic=0) · [Beyond the curtains](https://vacuum-collapse.github.io/autovhs/?start=hotel&seed=51&panic=0&zoom=1). Another corridor is lying on its side.
 - [The last crossing](https://vacuum-collapse.github.io/autovhs/?start=atrium&seed=61&panic=0&zoom=1&at=8). Look out for a baggage carrier before stepping onto the bridge.
 - [The station clock](https://vacuum-collapse.github.io/autovhs/?start=arches&seed=7&panic=0&zoom=1&at=10). Follow the minute hand through the arch.
+
+## The other households
+
+- [A kitchen for one](https://vacuum-collapse.github.io/autovhs/?start=house&seed=91&sequence=full&panic=0&at=24) · [Eight tables](https://vacuum-collapse.github.io/autovhs/?start=house&seed=2&sequence=full&panic=0&at=18). Follow the side passage to the pantry, or count the places set for dinner.
+- [The serving hatch](https://vacuum-collapse.github.io/autovhs/?start=house&seed=207&sequence=full&panic=0&at=15). Look for the cup on the underside of the worktop.
+- [The back stairs](https://vacuum-collapse.github.io/autovhs/?start=enfilade&seed=13&density=1&clutter=1&panic=0&sequence=full&at=10). See where the last step goes.
+
+Find more [floor plans](_source/HOUSE-PLANS.md) and [apartment walks](_source/ENFILADE.md).
 
 ## Behind the next door
 

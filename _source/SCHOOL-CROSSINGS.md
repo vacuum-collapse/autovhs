@@ -6,15 +6,15 @@
 
 Watch the case on the way in. Between two trophies there is a card, a rectangle of green baize and a pale circle where a cup used to stand. Out in the hall the ball moves. After the last bell, take another look at the equipment left on the leather-topped vault. The card here has the same date.
 
-These links use the full camera zoom setting, the widest permitted walking variation and no sudden runs. The recording starts directly in the school. The timings apply to that route.
+The Winter Games links call up the full sequence of inspections with maximum camera zoom, the widest permitted walking variation and no sudden runs. The recording starts directly in the school. The timings apply to that route.
 
 | Route | What to look for |
 | --- | --- |
 | [Seed 2592](https://vacuum-collapse.github.io/autovhs/?start=school&seed=2592&at=17&paused) | The first school. The original 91.24 m route and open fire doors. |
-| [Seed 0](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1) | A 112.86 m route through a split court. Look at [the empty space](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&at=5.65&paused&clean), [the opening under the track](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&at=43.53&paused&clean) and [the cup in the store](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&at=67.57&paused&clean). Let the tape run another two seconds. |
-| [Seed 7](https://vacuum-collapse.github.io/autovhs/?start=school&seed=7&panic=0&drift=1&zoom=1) | Four locker aisles and a practice court on a 121.08 m walk. [Look through the mesh](https://vacuum-collapse.github.io/autovhs/?start=school&seed=7&panic=0&drift=1&zoom=1&at=44.9&paused&clean) with the tape filter off. |
-| [Seed 48](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1) | A 118.59 m route past [the district case](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&at=8.48&paused&clean), three separate sections of wired glass and a gathered curtain. [Check the medal](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&at=73.04&paused&clean) after the two bends at the back. |
-| [Seed 1](https://vacuum-collapse.github.io/autovhs/?start=school&seed=1&panic=0&drift=1&zoom=1) | The old viewing gallery has been bricked up. Posters occupy the space where there used to be observation glass. |
+| [Seed 0](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&sequence=full) | A 112.86 m route through a split court. Look at [the empty space](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&sequence=full&at=5.65&paused&clean), [the opening under the track](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&sequence=full&at=43.53&paused&clean) and [the cup in the store](https://vacuum-collapse.github.io/autovhs/?start=school&seed=0&panic=0&drift=1&zoom=1&sequence=full&at=67.57&paused&clean). Let the tape run another two seconds. |
+| [Seed 7](https://vacuum-collapse.github.io/autovhs/?start=school&seed=7&panic=0&drift=1&zoom=1&sequence=full) | Four locker aisles and a practice court on a 121.08 m walk. [Look through the mesh](https://vacuum-collapse.github.io/autovhs/?start=school&seed=7&panic=0&drift=1&zoom=1&sequence=full&at=44.9&paused&clean) with the tape filter off. |
+| [Seed 48](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&sequence=full) | A 118.59 m route past [the district case](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&sequence=full&at=8.48&paused&clean), three separate sections of wired glass and a gathered curtain. [Check the medal](https://vacuum-collapse.github.io/autovhs/?start=school&seed=48&panic=0&drift=1&zoom=1&sequence=full&at=73.04&paused&clean) after the two bends at the back. |
+| [Seed 1](https://vacuum-collapse.github.io/autovhs/?start=school&seed=1&layout=original&panic=0&drift=1&zoom=1&sequence=full) | The old viewing gallery has been bricked up. Posters occupy the space where there used to be observation glass. |
 
 ## Members’ entrance
 
@@ -29,6 +29,22 @@ Try `?start=school&panic=0&drift=1&zoom=1` and add a seed from the table.
 The ticket desk and the longer outside passage take separate routes into
 the gym. On a quiet visit the shutter can move behind the operator. There
 is no required pause to watch it.
+
+## Through the stands
+
+The school can open right under the basket. In another building a corridor follows the outside of the gym for half its length. Listen for the change in the echo as the doors open and watch the gallery turn into a narrow passage between the seats.
+
+Use `?start=school&panic=0&drift=1&zoom=1` with these seeds.
+
+| Seed | What to look for |
+| --- | --- |
+| 11 | Walk straight onto the long court. Leave between two banks of seating and follow the wall of the gym to the return hall. |
+| 9 | Follow the side passage to a single bay of seating. Watch the clock near 53 seconds. Look for the open side exit just below it. |
+| 40 | Enter from the stands. The floorboards continue through a second practice hall, with two separate gaps through the dividing wall. |
+| 52 | Start under the near basket. Around eight seconds the blue blind starts up over the other half of the court. A whistle travels through the opening. |
+| 44 | Walk towards a wall that has cut through the basketball court. The second basket is on its side. |
+
+The two ends of the building can have independent approaches. A low cross corridor can lead into a set of staggered locker bays, a short vestibule or a side lane along the entire bank of seats. In the split hall, watch where the lines from the practice goal meet the old court markings. On some visits the blind moves while the operator is still outside the hall.
 
 ## How a school is built
 
@@ -54,8 +70,10 @@ The photographs were used for visual reference only and are outside the game. Th
 ## Reproducing the checks
 
 * `FILE=school.svg node school-floor.mjs 2592 2 19 69` draws four floor plans at the same scale. The distances are centreline distances.
+* `FILE=school-extra.svg node school-floor.mjs 9 11 40 6` compares four routes on the transverse courts. `TRIALS=800 node check-school-campus.mjs` samples entrances at either end of the connecting corridor, wall and equipment clearances, overhanging goals, floor support and both resting positions of the rolling ball.
+* `node check-school-sections.mjs` walks and runs the built sections, both from a direct start and from the gates. It traces actual camera views of the net and clock, checks that the clock and blind can still be heard outside the shot and verifies clearance and floor support on the way back out.
 * `TRIALS=640 node check-school-plans.mjs` checks varied entries and profiles, including crossing clearances on the walking and flight lines, actual apertures and the line from the far bleachers to the ball.
 * `node check-school-walk.mjs` compares the lightweight plan with each built mesh, clips the opaque triangles to standing height and checks clearance throughout playback. It also checks the camera directions and visible held subjects. Rerun with `PROFILE=high`, `PROFILE=bare` or `PROFILE=flight`. `SEEDS=0,7,48,2592` limits the sample.
 * `node check-school-lens.mjs` checks independent rays through wall sections from both directions, including rays reflected in the floor. `node check-gym.mjs` retains the first school's mesh and lamp checks.
-* `CONTROLS='panic=0&drift=1&zoom=1' python3 -B art/stills/render.py school 0 5.65,43.53,67.57,68.25,68.55,69.28 clean 720 /tmp/gym` renders the case, court and medal. Replace `clean` with `tape` to inspect the recorded image.
+* `CONTROLS='panic=0&drift=1&zoom=1&sequence=full' python3 -B art/stills/render.py school 0 5.65,43.53,67.57,68.25,68.55,69.28 clean 720 /tmp/gym` renders the case, court and medal. Replace `clean` with `tape` to inspect the recorded image.
 

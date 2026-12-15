@@ -5,6 +5,8 @@ import {domesticSeed} from './domestic.js'
 import {floorFixture} from './lamps.js'
 import {geometry,tubeStyle} from './picture-tube.js'
 import {onFace} from './enfilade.js'
+import {sideStair} from './enfilade-flight.js'
+import {divideLease,fitLease} from './enfilade-lease.js'
 
 const {min,max,abs,hypot}=Math
 const clip=(x,l=0,h=1)=>max(l,min(h,x))
@@ -108,15 +110,22 @@ function prepare(chamber,custom,p,path){
   const lamp=(xy,z,energy,rgb,w,b,style)=>{
     practicals.push([xy.x,xy.y,z,energy,...rgb,w,b,style])
   }
-  const style=q.paris&&!q.vestibule?'basket':q.vestibule||h<2.509?'plafond':home.china<.481?'paper':home.china<.764?'enamel':'plafond'
+  const style=q.lighting||(q.paris&&!q.vestibule?'basket':q.vestibule||h<2.509?'plafond':home.china<.481?'paper':home.china<.764?'enamel':'plafond')
   const z=style==='basket'?h-min(h-2.35,.711+home.sill*.32):
     style==='plafond'?h-.12:h-min(h-2.214,.427+home.sill*.19)
-  const cold=(apartment.theme<.13)!==(damage>.681&&q.id%2===1)
+  const cold=q.use==='winter'||(apartment.theme<.13)!==(damage>.681&&q.id%2===1)
   const tint=cold?[.825,1.016,1.123]:[1.31,.887,.523]
   q.fixture={x:q.mx+(r()-.5)*.443,y:q.my+(r()-.5)*.437,z,style,cold}
   const level=q.vestibule?.591+.037*(q.x1-q.x0):
     (.889+.19*(h-2.316)+r()*.129)*(1-damage*.436)
-  lamp(q.fixture,z,level*(q.paris?1.238:1),tint,.196,.196,style==='basket'?'paper':style)
+  if(q.twin){
+    const W=q.x1-q.x0,D=q.y1-q.y0
+    const x=W>D?.217*W:0,y=W>D?0:.217*D
+    q.fixture.x-=x;q.fixture.y-=y
+    q.second={...q.fixture,x:q.fixture.x+2*x,y:q.fixture.y+2*y}
+    lamp(q.second,z,level*.749,tint,.196,.196,style)
+  }
+  lamp(q.fixture,z,level*(q.twin?.812:q.paris?1.238:1),tint,.196,.196,style==='basket'?'paper':style)
   if(q.vestibule){
     if(q.x1-q.x0>5.33){
       const shift=(q.x1-q.x0)*.249
@@ -135,7 +144,8 @@ function prepare(chamber,custom,p,path){
   }).sort((a,b)=>b.k-a.k)
   const clear=scores.map(a=>a.f)
   const detailed=q.id===0||q.id===apartment.n-1
-  const reserve=damage>.39&&q.id!==0&&density>.035&&
+  sideStair(custom,q,p,{fit,tilt})
+  const reserve=!q.flight&&damage>.39&&q.id!==0&&density>.035&&
     custom.debris.filter(a=>a.pile).length<2&&(damage>.694||!apartment.loss)
   let pile
   if(reserve){
@@ -145,6 +155,8 @@ function prepare(chamber,custom,p,path){
     }
   }
 
+  if(!q.flight)fitLease(custom,q,p,{clear,fit,tilt,local,fits,place})
+  const living=!q.use||q.use==='family'||q.use==='parlour'
   // This family's tube set appears again even after the cabinet it
   // used to stand on has been carried away.
   if(q.office){
@@ -159,7 +171,7 @@ function prepare(chamber,custom,p,path){
       q.desk={...desk,seat,glow,z}
     }else q.office=false
   }
-  if(q.paris&&p.ornament>.162&&(home.day%3!==q.id%3||q.office)){
+  if(q.paris&&!q.narrow&&!q.flight&&p.ornament>.162&&(home.day%3!==q.id%3||q.office)){
     const a=fit('mantel',clear,1.786,.731,.38,.421*(r()-.5))
     if(a){
       const f=faces[a.wall],point=onFace(f,a.u,.052,1.957)
@@ -169,7 +181,7 @@ function prepare(chamber,custom,p,path){
       for(const s of [-1,1])occluders.push([tilt(f,a.u+s*.641,.231),.26,.391,.008,.786])
     }
   }
-  const haveTV=!q.office&&density>.045&&(damage<.726||r()>.311||q.id===0)
+  const haveTV=(living||q.use==='sleep'&&home.machine>.683)&&!q.office&&density>.045&&(damage<.726||r()>.311||q.id===0)
   if(haveTV){
     const low=damage>.56&&(apartment.loss||r()<.577)
     const w=low?1.034:1.858
@@ -195,7 +207,7 @@ function prepare(chamber,custom,p,path){
   }
   const opposite=q.tv?(q.tv.wall+2)%4:-1
   const order=[...clear].sort((a,b)=>(b.index===opposite)-(a.index===opposite))
-  if((!q.office||p.weirdness>.587)&&density>.067&&(!pile||density>.247||!apartment.loss)){
+  if((living||q.use==='winter')&&(!q.office||p.weirdness>.587)&&density>.067&&(!pile||density>.247||!apartment.loss)){
     const count=home.cloth<.287?2:home.sill>.863?4:3
     for(let k=count;k>=1;k--){
       const w=[0,1.043,1.712,2.184,2.628][k]
@@ -221,7 +233,7 @@ function prepare(chamber,custom,p,path){
       break
     }
   }
-  if(!q.office&&density>.171&&(!pile||damage<.466)&&r()<.587+density*.41){
+  if(!q.narrow&&!q.office&&density>.171&&(!pile||damage<.466)&&r()<.587+density*.41){
     const style=floorFixture(home)
     const f=q.tv?faces[q.tv.wall]:q.sofa?faces[q.sofa.wall]:clear[0]
     const a=fit('lamp',[f,...clear],.69,.728,.58,home.glass>.5?1.537:-1.537)
@@ -249,14 +261,14 @@ function prepare(chamber,custom,p,path){
     }
   }
 
-  if(density>.461&&damage<.569&&r()>.237){
+  if(!q.narrow&&density>.461&&damage<.569&&r()>.237){
     const a=fit('reading',clear,1.092,.969,.557,.831*(r()-.5))
     if(a){
       q.reading=a
       occluders.push([a,.876,.735,.075,.424])
     }
   }
-  if(density>.287&&damage<.644&&r()>.367){
+  if(!q.narrow&&density>.287&&damage<.644&&r()>.367){
     const a=fit('cabinet',clear,1.353,.484,.293,.928*(r()-.5))
     if(a){
       q.cabinet=a
@@ -266,6 +278,8 @@ function prepare(chamber,custom,p,path){
   const spans=(f,w)=>positions(f,w).filter(u=>{
     const d=links[f.gate]
     if(d&&abs(u-f.u)<.5*(d.width+w)+.127)return false
+    if(q.flight?.wall===f.index)return false
+    if(q.stock?.wall===f.index&&q.stock.h>1.41&&abs(q.stock.u-u)<(q.stock.w+w)*.5+.142)return false
     if(q.mantel?.wall===f.index&&abs(u-q.mantel.u)<.5*w+.934)return false
     const k=q.window
     return !(k&&k.wall===f.index&&abs(u-k.u)<.5*(k.width+w)+.364)
@@ -368,6 +382,7 @@ function prepare(chamber,custom,p,path){
 }
 
 export function furnishApartment(custom,profile,route){
+  divideLease(custom.apartment,profile)
   const {rooms,vestibules}=custom.apartment
   const all=[...rooms,...vestibules]
   const points=probes(route)

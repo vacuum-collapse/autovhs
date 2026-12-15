@@ -6,7 +6,7 @@ import {random,clamp} from './plan.js'
 import {sheetPosition} from './loose-sheet.js'
 
 export function dividerSite(c){
-  if(c.crossing?.screens.some(q=>q.x*c.sign<0))return
+  if(c.campus||c.crossing?.screens.some(q=>q.x*c.sign<0))return
   return -7.73*c.sign
 }
 

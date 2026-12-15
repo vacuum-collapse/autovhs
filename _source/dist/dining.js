@@ -13,28 +13,31 @@ const top=[0,0,1]
 // The dining room behind the dining room gets the very same chairs.
 // Only the last one pulls away from its place. The bare patch of cloth
 // where its plate was lifted is part of the second setting.
-export function diningPlan(room,duplicate=false){
+export function diningPlan(room,duplicate=false,index=0){
   const {home,seats,bays,extra}=room.custom,p=room.profile
   const rng=domesticSeed(p.family^0x7ad839)
   const style=home.casework<.353?0:home.casework<.712?1:2
-  const chairs=[]
+  const chairs=[],row=!!room.custom.rental?.crowd
+  const cleared=row?index%(seats+1):0
   for(let i=0;i<seats;i++){
     const s=i%2?1:-1,d=i<2?-.307:.307
-    const missing=duplicate&&i===seats-1
-    const offset=.679+.093*rng()*p.disorder+(missing?.142:0)
+    const pulled=duplicate&&i===seats-1,missing=pulled||i<cleared
+    const offset=.679+.093*rng()*p.disorder+(pulled?.142:0)
     const limit=duplicate?bays[1].width/2-.397:1.
     const u=s*Math.min(offset,limit)
-    const a=pi*.5*s+(rng()-.5)*.251*p.disorder+(missing?.066*s:0)
+    const a=pi*.5*s+(rng()-.5)*.251*p.disorder+(pulled?.066*s:0)
     const y=d+.051*(rng()-.5)*p.disorder
     chairs.push({i,u,y,a,s,d,x:s*.291,yaw:s*pi*.5+(rng()-.5)*p.disorder*.041,missing})
   }
   const shape=['cherry','oak','country'][style]
-  return {style,shape,chairs,W:style===2?.583:.556,D:style===2?.784:.816,
-    directory:extra>.3,duplicate,colour:home.china<.414?navy:home.china>.811?wine:teal,
+  return {style,shape,chairs,row,W:style===2?.583:.556,D:style===2?.784:.816,
+    directory:extra>.3&&!row,duplicate,colour:home.china<.414?navy:home.china>.811?wine:teal,
     bowl:home.china>.31&&p.clutter>.602,glasses:p.clutter>.176}
 }
 
 export function diningOccluders(custom,exit){
+  if(custom.rental)return custom.rental.tables.map(({x,y,nx,recess})=>
+    [{x,y},nx?1.326:.991,nx?.991:1.326,recess?.634:.646,recess?.761:.769])
   const blocks=[[{x:exit,y:custom.split+2.147},.991,1.326,.646,.769]]
   const {side,depth,y,encore}=custom.bays[1]
   if(encore)blocks.push([{x:custom.c+side*(custom.w+depth*.467),y},1.326,.991,.634,.761])
@@ -125,7 +128,7 @@ function post(o,shape,col,m=361,N=8,scale=1){
 function slab(o,plan,paint,wood){
   const {W,D,style}=plan
   const R=style===2?.083:W-.006
-  const N=style===2?4:plan.duplicate?10:13
+  const N=plan.row?3:style===2?4:plan.duplicate?10:13
   const edge=[]
   for(let j=0;j<4;j++)for(let i=0;i<=N;i++){
     const angle=(j+i/N)*pi*.5
@@ -160,6 +163,11 @@ function apron(o,plan,wood,paint){
   const {style,W,D}=plan
   o.shade(0,0,.003,1.897,2.416)
   slab(o,plan,paint,wood)
+  if(plan.row){
+    for(const s of [-1,1])for(const a of [-1,1])
+      o.box(s*.32,a*.467,0,.067,.067,.697,paint,361)
+    return
+  }
   if(style===1){
     const bulb=[[.073,.068],[.107,.11],[.101,.171],[.074,.211],[.074,.241],
       [.107,.266],[.08,.281],[.067,.316],[.064,.388],[.087,.452],[.087,.467],
@@ -216,7 +224,7 @@ function cushion(o,plan,cloth,wood){
   const bare=plan.style===1
   const rim=[[1,.414,-.13],[1.016,.428,.03],[1,.443,.45],[.926,bare?.453:.47,.906],
     [.632,bare?.448:.484,.995],[0,bare?.439:.488,1.]]
-  const W=.227,B=.201,R=.053,N=4
+  const W=.227,B=.201,R=.053,N=plan.row?2:4
   const sides=4*(N+1)
   for(const [j,[k,h,nz]] of rim.entries())for(let i=0;i<=sides;i++){
     const idx=i%sides,t=idx%(N+1)/N,q=Math.floor(idx/(N+1))
@@ -227,7 +235,7 @@ function cushion(o,plan,cloth,wood){
       bare?361:plan.style===0?448:445,x,y,j===1?.673:1)
     if(i&&j)o.quad(v-sides-2,v-sides-1,v-1,v)
   }
-  o.box(0,0,.377,.422,.393,.051,wood,361,.007)
+  o.box(0,0,.377,.422,.393,.051,wood,361,plan.row?0:.007)
 }
 
 function queen(o,wood,N){
@@ -310,7 +318,16 @@ function country(o,wood,N,spindles){
 
 function chair(o,plan,wood,cloth){
   const N=plan.duplicate?6:8
-  if(plan.style===0)queen(o,wood,N)
+  if(plan.row){
+    // The rows beyond the serving wall borrow the same cushions.
+    // Plain slats read from the doorway without hundreds of turnings.
+    for(const s of [-1,1]){
+      o.bar([s*.187,.183,0],[s*.177,.173,.428],.024,wood,361,6)
+      o.bar([s*.19,-.172,0],[s*.186,-.246,.929],.024,wood,361,6)
+    }
+    for(const x of [-.088,0,.088])o.bar([x,-.194,.435],[x,-.239,.899],.014,wood,361,5)
+    rail(o,[[-.193,-.246,.865,.919],[0,-.262,.881,.951],[.193,-.246,.865,.919]],wood)
+  }else if(plan.style===0)queen(o,wood,N)
   else country(o,wood,N,plan.style===1)
   cushion(o,plan,plan.style===0?tint(linen,1.087):cloth,wood)
   o.shade(0,0,.003,.839,.787)
@@ -371,7 +388,7 @@ function flatware(o,plan,kind,x){
 }
 
 function place(api,o,plan,chair,p){
-  const N=plan.duplicate?24:36
+  const N=plan.row?11:plan.duplicate?24:36
   const linenShade=plan.style===2?tint(linen,1.17):linen
   for(let j=0;j<=1;j++)for(let i=0;i<=1;i++){
     const key=o.put([(i-.5)*.397,(j-.5)*.367,.0025],top,linenShade,453,i+(chair.missing?2:0),j)
@@ -393,6 +410,7 @@ function place(api,o,plan,chair,p){
     o.shelf(-.151,.017,.0029,.062,.243,tint(wine,.917),453)
     o.shelf(-.168,.021,.00335,.029,.225,wine,453)
   }
+  if(plan.row)return
   flatware(o,plan,'fork',-.151)
   flatware(o,plan,'knife',.143)
   if(plan.bowl)flatware(o,plan,'spoon',.177)
@@ -430,11 +448,11 @@ function shakers(o,wood){
   }
 }
 
-export function supper(api,o,room,wood,cloth,duplicate=false){
-  const plan=diningPlan(room,duplicate)
+export function supper(api,o,room,wood,cloth,duplicate=false,vinyl=!duplicate,index=0){
+  const plan=diningPlan(room,duplicate,index)
   // The checked sheet vinyl is 8 mm above the subfloor. In the annex
   // the carpet returns to the original floor datum.
-  if(!duplicate)o=local(api,o,0,0,0,.008)
+  if(vinyl)o=local(api,o,0,0,0,.008)
   const {style}=plan
   const stain=[cherry,beech,wash][style].map((v,i)=>.704*v+.296*wood[i])
   apron(o,plan,stain,style===2?forest:stain)
@@ -443,6 +461,6 @@ export function supper(api,o,room,wood,cloth,duplicate=false){
     place(api,local(api,o,actor.x,actor.d,actor.yaw,.762),plan,actor,room.profile)
   }
   if(plan.directory)directory(api,o,room)
-  else if(room.profile.clutter>.262)shakers(o,stain)
+  else if(!plan.row&&room.profile.clutter>.262)shakers(o,stain)
 }
 

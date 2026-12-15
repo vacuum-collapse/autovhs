@@ -21,11 +21,20 @@ export function parlorPlan(room){
   const width=[0,1.043,1.712,2.184,2.628][sofa]
   const x=c+s*Math.max(1.622,(seat-c)*s+pass*.5+width*.5+.228)
   const main={x,y:start+1.079,nx:-s*Math.sin(yaw),ny:Math.cos(yaw),width,count:sofa}
-  const bay=bays[0],edge=bay.y+bay.width*.5
+  const bay=bays[0],receiving=room.custom.rental?.receiving
+  const edge=Math.max(bay.y+bay.width*.5,receiving?receiving.y+.16:0)
   const pair=p.density>.571&&split-edge>2.632
   const reading=p.density>.203?{x:c+s*(w-.537),y:(edge+split)*.5,nx:-s,ny:0,
     width:pair?1.712:1.043,count:pair?2:1}:null
-  const table={x:c+s*1.711,y:start+2.487,z:.452,w:1.397,b:.733}
+  const seating=room.custom.rental?.seating
+  const table={x:c+s*1.711,y:start+2.487,z:.452,w:1.397,b:.733,...seating}
+  if(seating){
+    const {x,y,a}=seating
+    main.x=x+1.408*Math.sin(a)
+    main.y=y-1.408*Math.cos(a)
+    main.nx=-Math.sin(a+s*yaw)
+    main.ny=Math.cos(a+s*yaw)
+  }
   const remote={x:table.x+.311,y:table.y,z:table.z,yaw:s*(.113+.564*p.disorder)}
   const issues=p.clutter>.071?1+Math.floor(p.clutter*5):0
   const rng=domesticSeed(p.family^0x18ebc)
@@ -39,15 +48,29 @@ export function parlorPlan(room){
     top+=t
   }
   const blanket=p.density>.134&&p.clutter>.188?(reading&&home.machine>.215?'reading':'main'):null
-  return {style,material,fabric:cloths[style],...cut,blanket,main,reading,table,remote,stack,mail:mailPlan(room,table)}
+  const mail=mailPlan(room,table)
+  if(table.a){
+    // Rotate the loaded table about its centre. Handsets and the
+    // offset upper letters keep their own small disorder angles.
+    const u=Math.cos(table.a),v=Math.sin(table.a)
+    for(const item of [remote,...stack,...mail]){
+      const x=item.x-table.x,y=item.y-table.y
+      item.x=table.x+x*u-y*v
+      item.y=table.y+x*v+y*u
+      item.yaw+=table.a
+    }
+  }
+  return {style,material,fabric:cloths[style],...cut,blanket,main,reading,table,remote,stack,mail}
 }
 
 // The lamp bake sees through the open space below the table and
 // sofa. The smaller second box is only the upholstered back.
 export function parlorOccluders(room){
   const {main,reading,table}=parlorPlan(room)
-  const blocks=[[{x:table.x,y:table.y},table.w-.071,table.b-.042,.117,.137],
-    [{x:table.x,y:table.y},table.w-.052,table.b-.046,.363,.451]]
+  const center={x:table.x,y:table.y}
+  if(table.a)center.a=-table.a
+  const blocks=[[center,table.w-.071,table.b-.042,.117,.137],
+    [center,table.w-.052,table.b-.046,.363,.451]]
   for(const piece of [main,reading]){
     if(!piece)continue
     const {x,y,nx,ny,width}=piece,a=Math.atan2(nx,ny)
@@ -529,7 +552,7 @@ export function listings(api,stack,home){
 export function suite(api,room,wood,cloth){
   const plan=parlorPlan(room),{main,reading,table,remote,stack}=plan
   const col=tint(cloth,plan.style===3?.713:plan.style===4?1.27:1.034)
-  const o=fitting(api,table.x,table.y)
+  const o=fitting(api,table.x,table.y,Math.sin(table.a||0),-Math.cos(table.a||0))
   carpetUnderlay(api,o,room)
   upholsteredPiece(api,room,plan,main,wood,col,true)
   if(reading)upholsteredPiece(api,room,plan,reading,wood,col,false)

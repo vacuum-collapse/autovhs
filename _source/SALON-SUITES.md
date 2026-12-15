@@ -16,6 +16,8 @@ started, through the grille.
 | `?start=salon&seed=44&density=1&clutter=1&panic=0&sequence=full` | Six rooms in three files. The walk doubles back past the earlier rooms. |
 | `?start=salon&seed=2592` | The paired offices and their six moving leaves. Use `&layout=original` on other seeds to replay the earlier plans. |
 
+On a longer run you can go from these rooms to a [second apartment](ENFILADE.md) through a narrow service passage. For a continuous example, start at `?start=salon&seed=13&density=1&clutter=1&panic=0&sequence=full`. The first passage gives way to a television and a hearth mirror before the next suite.
+
 ## Building the floor
 
 * `salon-grid.js` reserves the outer dimensions before any furniture is

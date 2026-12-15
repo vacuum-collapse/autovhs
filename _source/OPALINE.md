@@ -7,7 +7,7 @@ The two Parisian offices have lamps from the same workshop. In some buildings a 
 - `?start=salon&seed=2592&at=4.02&pan=-0.9&tilt=51.17&clean&paused` shows the curled stays, the crown above the arms and the folded plaster leaves of the ceiling rose.
 - `?start=salon&seed=2592&at=16.19&pan=71.29&tilt=22.92&clean&paused` looks at a brass wall bracket with a ribbed glass chimney.
 - `?start=salon&seed=2592&at=18.97&pan=-1.93&tilt=50.1&clean&paused` looks back up at the second chandelier.
-- `?start=enfilade&seed=2599&at=2.88&pan=-117.86&tilt=51.45&clean&paused` looks up under the milk glass basket in the first drawing room. Compare `?start=enfilade&seed=2599&at=23.9&pan=106.44&tilt=50.5&clean&paused` in a later room.
+- `?start=enfilade&seed=2599&layout=original&sequence=full&at=2.88&pan=-117.86&tilt=51.45&clean&paused` looks up under the milk glass basket in the first drawing room. Compare `?start=enfilade&seed=2599&layout=original&sequence=full&at=23.9&pan=106.44&tilt=50.5&clean&paused` in a later room.
 
 ## Construction and controls
 

@@ -2,8 +2,9 @@
 // fitting or event, so changing the state of the furniture preserves the
 // neighbours on both sides of each wall.
 import {recallRoom} from './enfilade-recall.js'
+import {subdivideFlat,sharedPier} from './enfilade-grid.js'
 import {assignLevels} from './enfilade-level.js'
-import {domesticSeed} from './domestic.js'
+import {domesticSeed,tenantDetails} from './domestic.js'
 import {roundPath} from './plan.js'
 import {furnishApartment} from './enfilade-layout.js'
 import {directApartment} from './enfilade-story.js'
@@ -49,6 +50,8 @@ function chains(n){
 }
 
 function recipe(p){
+  const plan=subdivideFlat(p,chains)
+  if(plan)return plan
   const r=domesticSeed(p.seed^0x75786b5b)
   const choose=a=>a[floor(a.length*r())]
   const n=limit(round(1.26+3.57*r()+1.54*p.complexity+.63*p.scale),2,7)
@@ -127,18 +130,13 @@ function partitions(room,links,wall){
   }
 }
 
-function resident(p){
-  const r=domesticSeed(p.family^0x5d1ef2)
-  return {day:11+floor(r()*17),pattern:r(),glass:r(),casework:r(),
-    sill:r(),cloth:r(),china:r(),machine:r(),note:r()}
-}
-
 export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   const graph=recipe(p),{points,n,x,y,left}=graph
   const roll=domesticSeed(p.seed^0xad142ae1),side=()=>roll()<.5?1:-1
-  const home=resident(p)
-  const paris=!p.classic&&p.material!=='yellow'&&(p.paris||home.pattern>.713||
-    p.material==='wood'&&home.pattern>.387)
+  const house=(!p.original&&p.parisKey)||p.family
+  const home=tenantDetails({family:house})
+  const paris=!p.classic&&(p.paris&&!p.original||p.material!=='yellow'&&(home.pattern>.713||
+    p.material==='wood'&&home.pattern>.387))
   const reverse=roll()<.188
   const loss=roll()<.589
   const theme=roll()
@@ -155,18 +153,22 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   const m=points[0][0]-left,k=points[n-1][0]-left
   const start=(x[m]+x[m+1])*.5,end=(x[k]+x[k+1])*.5
   const sign=abs(entry)<2?side():Math.sign(entry*(end-start))>0?-1:1
-  const anchor=limit(entry*sign-start-.34*(end-start)+(roll()-.5)*1.48,-20.4,20.4-x.at(-1))
+  const west=graph.skew?min(...graph.bounds.map(q=>q.l)):0
+  const east=graph.skew?max(...graph.bounds.map(q=>q.r)):x.at(-1)
+  const anchor=limit(entry*sign-start-.34*(end-start)+(roll()-.5)*1.48,-20.4-west,20.4-east)
   const rooms=points.map(([a,b],i)=>{
-    const v=a-left,u=sign*(anchor+x[v]),U=sign*(anchor+x[v+1])
+    const bounds=graph.bounds?.[i]
+    const v=a-left,u=sign*(anchor+(bounds?.l??x[v])),U=sign*(anchor+(bounds?.r??x[v+1]))
     const r=domesticSeed(p.seed^Math.imul(i+3,0x4175601))
     const prog=i<n?i/(n-1):.22+.714*r(),t=reverse?1-prog:prog
     const damage=limit(shock*(.015+.088*r()+1.115*t**1.36),0,1)
     const density=limit(p.density*(loss?1.34-.924*t:.766+.8*t),0,1)
-    const h=limit(height+(r()-.5)*(.179+p.complexity*.664)+t*t*(theme>.62?.619:-.21)*p.weirdness,
+    const h=bounds?.narrow?(paris?2.894:2.464)+r()*.296:limit(height+(r()-.5)*(.179+p.complexity*.664)+t*t*(theme>.62?.619:-.21)*p.weirdness,
       paris?2.894:2.284,paris?4.514:4.11)
-    const office=offices&&(i>=n||i===conversion||i>conversion&&theme<.35)
+    const office=!bounds?.narrow&&offices&&(i>=n||i===conversion||i>conversion&&theme<.35)
     return enclosure({id:i,paris,office,cell:[a,b],x0:min(u,U)+thickness*.5,x1:max(u,U)-thickness*.5,
-      y0:y[b]+thickness*.5,y1:y[b+1]-thickness*.5,z:0,h,damage,floor,density,finish,prog:t,
+      y0:(bounds?.b??y[b])+thickness*.5,y1:(bounds?.t??y[b+1])-thickness*.5,z:0,h,damage,floor,density,finish,prog:t,
+      ...(graph.mode?{narrow:bounds.narrow}:{}),
       seed:Math.floor(r()*4294967296),annex:i>=n,events:[]})
   })
   const first=rooms[0],last=rooms[n-1]
@@ -196,10 +198,17 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   link(hall,null,0,entry,h,2.15,0,'outside')
   const passage=link(hall,first,2,ix,y[0],1.731+.305*roll())
   const gates=[passage]
-  const pair=(a,b,borrowed=false)=>{
+  const pair=(a,b,borrowed=false,branch=false)=>{
     const A=rooms[a],B=rooms[b]
     const s=turn(A.cell,B.cell),j=sign<0&&s%2?4-s:s
     const f=A.faces[j]
+    if(graph.mode){
+      const {width,offset}=sharedPier(A,B,f,ix,graph,paris,borrowed,branch,p,roll)
+      const [x,y]=onFace(f,offset,-h)
+      const g=link(A,B,j,x,y,width,borrowed?.872:0,borrowed?'window':'opening')
+      if(branch)g.branch=true
+      return g
+    }
     const width=borrowed?1.242+.958*roll():(paris?1.829:1.619)+.627*roll()
     const offset=graph.long&&!borrowed?limit(ix-A.mx,-.659,.659):
       (roll()-.5)*min(2.938*(.542+p.complexity),f.w-width-1.184)
@@ -208,7 +217,8 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   }
   for(let i=1;i<n;i++)gates.push(pair(i-1,i))
   gates.push(link(last,tail,2,ox,y.at(-1),1.667+.305*roll()))
-  for(const [a,b] of graph.windows)pair(a,b,true)
+  for(const [a,b] of graph.windows)pair(a,b,true,true)
+  for(const [a,b] of graph.branches||[])pair(a,b,false,true)
   link(tail,null,2,exit,depth-h,1.987,0,'outside')
   const all=[hall,...rooms,tail]
 
@@ -230,6 +240,7 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
     const v=.12+.147*roll()
     const glint=(mid,t,T)=>mid+(t+T-2*mid)*v+sway*(roll()-.5)
     u.watch=[glint(u.mx,x,X),glint(u.my,Y,z)]
+    if(graph.mode)u.watch=[limit(u.watch[0],u.x0+1.294,u.x1-1.294),limit(u.watch[1],u.y0+1.294,u.y1-1.294)]
     u.incoming=a.id;u.outgoing=b.id
     step(x,Y,.528)
     step(...u.watch,.697+.647*roll())
@@ -242,6 +253,8 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   const route=roundPath([...guides,[exit,depth]])
   const apartment={paris,rooms,vestibules:[hall,tail],links,n,form,graph:graph.graph,axis:graph.long,home,theme,
     seed:p.seed,returning:reverse,loss}
+  if(graph.mode)Object.assign(apartment,{mode:graph.mode,quiet:graph.quiet,skew:graph.skew,
+    house,level:p.parisIndex||0})
   const custom={type:'enfilade',noAuto:true,walkMargin:.305,plaster:true,apartment,
     practicals:[],occluders:[],stops:[],debris:[],mirrors:[]}
   furnishApartment(custom,p,route)

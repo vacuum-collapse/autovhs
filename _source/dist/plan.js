@@ -4,6 +4,9 @@ import {classBounds} from './class-graph.js'
 import {planEnfilade,enfiladeSize} from './enfilade.js'
 import {chooseHatch} from './hatches.js'
 import {leasePassage} from './lease.js'
+import {officePassage} from './office-plan.js'
+import {officeLights,emergencyPower} from './office-light.js'
+import {officeOddity,clearEquipment} from './office-alterations.js'
 import {planOverflow} from './overflow.js'
 import {vacated} from './vacated.js'
 import {promenadePlan,promenadeExtent} from './promenade.js'
@@ -123,6 +126,12 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   const bespoke=!!wings[kind]||kind==='below'
   let custom,lease
   const leaseR=random(profile.seed^0x2148d39b),leaseRoll=leaseR()
+  // Most neighbourhoods have had their offices converted together.
+  // Leave one in four in the old mixed stock. Single-room surveys,
+  // the original prologue and the explicitly booked plans keep their cut.
+  const contract=Math.floor(random(profile.family^0x2148d39b)()*4)
+  const converted=classicRooms.includes(kind)&&part?.theme&&!profile.original&&!profile.classic&&
+    !controls?.layout&&contract!==2&&(id>=13||part.epoch>0||part.step===0&&contract%2)
   const walls=[],lights=[],props=[],points=[[entry,0]],looks=[],voids=[]
   let sight=null,cable=null,roomOdd=null,depth=1.2*ri(16,23),exit,door=1.2*ri(2,4),sign=Math.abs(entry)>2?-Math.sign(entry):side(),ceiling=null
   const aim=(x,y)=>looks.push({x,y})
@@ -199,9 +208,11 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
     node(entry,4.87);node(entry,14.4);node(exit,14.4);node(exit,20.8)
     voids.push([entry,5.6,4.49],[entry,11,2.4])
     sight={x:entry,y:17.84,sign,variant:id===4?0:ri(0,2)}
-  }else if(classicRooms.includes(kind)&&(controls?.layout==='linked'||
+  }else if(classicRooms.includes(kind)&&(converted||controls?.layout==='linked'||
       id>=13&&controls?.layout!=='original'&&leaseRoll<.52+.39*profile.complexity)){
-    const plate=leasePassage(kind,entry,profile,leaseR)
+    const plate=converted?
+      officePassage(kind,entry,profile,random(profile.seed^Math.imul(classicRooms.indexOf(kind)+1,0x71fc1159))):
+      leasePassage(kind,entry,profile,leaseR)
     depth=plate.depth;exit=plate.exit;door=plate.door
     ceiling=plate.low||null;lease=plate.trace
     walls.push(...plate.walls);looks.push(...plate.looks)
@@ -354,11 +365,13 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
     }
   }
   const taken=new Set()
+  const insetX=lease?.scheme?.647:.58,insetY=lease?.scheme?.353:.31
   function fixture(x,y,energy,type='light',fixed=false){
     const a=Math.round((x-.6)/1.2)*1.2+.6,b=Math.round((y-.3)/.6)*.6+.3
     const key=Math.round(a*10)+':'+Math.round(b*10)
-    if(taken.has(key)||Math.abs(a)>width-.47||b<.35||b>depth-.42||walls.some(q=>q.Z>2.66&&a>q.x-.58&&a<q.X+.58&&b>q.y-.31&&b<q.Y+.31))return
+    if(taken.has(key)||Math.abs(a)>width-.47||b<.35||b>depth-.42||walls.some(q=>q.Z>2.66&&a>q.x-insetX&&a<q.X+insetX&&b>q.y-insetY&&b<q.Y+insetY))return
     taken.add(key);lights.push({x:a,y:b,z:H-.026,energy,type,warm:r(),fixed})
+    return lights.at(-1)
   }
   for(const [x,y,e,type] of custom?.lights||[])fixture(x,y,e,type||'light',true)
   if(kind==='below'){
@@ -369,6 +382,8 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   if(id===0&&!choose){
     for(const [x,y,e] of [[-.6,2.1,.88],[-.6,5.7,.86],[1.8,7.5,1.04],[-5.4,6.9,.92],[-3,14.1,.22],[1.8,13.5,.38],[6.6,11.7,.76],[.6,17.1,.86],[-4.2,21.3,.97],[9,4.5,.77],[9,15.9,.98],[-7.8,15.9,.68]])fixture(x,y,e)
     fixture(-1.8,6.9,0,'vent');fixture(4.2,7.5,0,'hole')
+  }else if(lease?.scheme){
+    officeLights({...layout,lease,profile,lights,walls,ceiling},fixture)
   }else if(!custom?.noAuto){
     if(sight){
       fixture(entry+.27,16.5,1.56)
@@ -389,9 +404,17 @@ export function plan({id,seed,entry=0,last='',chairCount=0,choose,part,controls}
   if(!bespoke)for(let i=0;i<ri(18,30);i++)fixture(ri(-9,9)*1.2+.6,ri(1,Math.floor(depth/.6)-1)*.6+.3,0,r()<.12?'hole':r()<.38?'dead':'vent')
   if(profile.classic||profile.wear<.15)for(const l of lights)if(l.type==='hole')l.type='vent'
   const room={id,profile,kind,width,large:!!hall,seed,custom,lease,roomOdd,cable,sight,depth,walls,lights,props,looks,entry,exit,chairCount,ceiling,...path}
-  if(lease)chooseHatch(room,at,random(profile.seed^0x9be715))
+  if(lease&&!converted)chooseHatch(room,at,random(profile.seed^0x9be715))
   if(!bespoke)props.push(...arrange(room,r))
-  if(!bespoke&&!room.inversion&&!sight&&!ceiling&&id>0)sideTrip(room,random(seed^Math.imul(65539,id)))
+  // Don't invent a second retreat in a passage with its own blind end.
+  const blindEnd=converted&&lease.route.some((a,i)=>i>1&&a===lease.route[i-2])
+  if(!bespoke&&!blindEnd&&!room.inversion&&!sight&&!ceiling&&id>0)sideTrip(room,random(seed^Math.imul(65539,id)))
+  if(converted){
+    chooseHatch(room,at,random(profile.seed^0x9be715))
+    officeOddity(room)
+    clearEquipment(room)
+    emergencyPower(room,fixture)
+  }
   dress(room)
   if(id>0&&classicRooms.includes(kind))vacated(room,random(profile.seed^0x91230ab))
   return room

@@ -75,6 +75,15 @@ function survey(q){
   const boxes=[]
   const box=(x,y,w,d,label)=>boxes.push({x,y,w:w/2,d:d/2,label})
   box(c.cart.x,c.cart.y,1.08,1.91,'cage')
+  if(c.site?.outfeed&&q.profile.density){
+    const {x,y}=c.site.outfeed
+    box(x,y,1.142,2.911,'roller table')
+  }
+  if(c.site?.station){
+    const {a,b,y,Y}=c.site.station
+    // Include the print deck on the stair side and both projecting sills.
+    box(s*(a+b-.456)/2,(y+Y)/2,b-a+.456,Y-y+.484,'weigh station')
+  }
   for(const x of [-9.6,9.6])for(const y of [19.25,26.86])box(x,y,.474,.474,'pier')
   if(!q.profile.density)assert.equal(c.racks.length+c.chutes.length+c.barrows.length,0)
   for(const p of c.barrows){
@@ -137,13 +146,15 @@ function survey(q){
 }
 for(const seed of [0,1,7,17,42,303,845,2578,2592,59101,3571908897,4294967295]){
   for(const entry of [-8,-1,0,1,8]){
-    const normal=plan(request(seed,{},entry))
+    const normal=plan(request(seed,{},entry)),original=plan(request(seed,{layout:'original'},entry))
     survey(normal)
-    for(const profile of [bare,extreme]){
+    for(const profile of [bare,extreme,{density:0,clutter:0}]){
       const r=plan(request(seed,profile,entry))
       assert.deepEqual(normal.custom.stops,r.custom.stops)
       assert.deepEqual(normal.custom.cart,r.custom.cart)
-      assert.deepEqual(normal.path,r.path)
+      // The classic preset keeps the shorter passage to the old desk.
+      // Furniture controls can still neither add nor erase a corner.
+      assert.deepEqual((profile===bare?original:normal).path,r.path)
       assert.equal(normal.exit,r.exit)
       survey(r)
     }

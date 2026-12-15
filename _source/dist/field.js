@@ -125,10 +125,15 @@ function survey(r){
   }else if(kind==='school'&&c){
     // Two rows of take-off grilles sit below the roof steel. Both
     // corridor walls obstruct the ducts until the listener passes.
-    for(const y of [16.82,41.28])for(let i=-5;i<=5;i++)
-      air(i*3.09+.78,y,6.172,1.41,361,.55)
+    for(const y of [16.82,41.28])for(let i=-5;i<=5;i++){
+      const x=i*3.09+.78
+      if(c.campus){
+        const {x0,C,B}=c.campus,Y=C+c.sign*x
+        if(Y<B)air(x0-c.sign*(y-29),Y,6.172,1.41,361,.55)
+      }else air(x,y,6.172,1.41,361,.55)
+    }
     // The fountain pair shares a single compressor behind its right grille.
-    air(-9.32*c.sign+.451,50.103,.68,1.23,226,.97)
+    if(!c.campus)air(-9.32*c.sign+.451,50.103,.68,1.23,226,.97)
     if(!r.emitters)for(const l of c.highBays||[])if(l.power)
       lights.push({x:l.x,y:l.y,z:6.37,energy:Math.sqrt(l.power),bank:-1,id})
   }else if(kind==='salon'&&c){

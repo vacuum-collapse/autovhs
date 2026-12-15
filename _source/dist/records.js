@@ -1,6 +1,9 @@
 import {paperPrint} from './office-paper.js'
 import {officeStock} from './contents.js'
 import {at,random,classicRooms} from './plan.js'
+import {walkingLine} from './footpath.js'
+import {flightLine} from './flight-path.js'
+import {noticeSpots} from './notice.js'
 
 // Freestanding runs in the records department. Test actual wall faces,
 // then reserve clearance along every branch of the route, including the
@@ -18,9 +21,31 @@ function crosses(b,x,y,X,Y,margin){
 function sightline(room,x,y,X,Y){
   return !room.walls.some(b=>b.z<1.38&&b.Z>1.47&&crosses(b,x,y,X,Y,.008))
 }
-function clear(room,b){
+// Include the hurried line against the wall, not just the middle of
+// the aisle. Keep open the arc for an extended drawer and the strip of
+// wall already used by a glazed notice or a service counter.
+function shelfAccess(room){
+  const walk=walkingLine(room)||at,run=flightLine(room)||at
+  const area=[]
+  for(let s=0;s<room.length;s+=.126){
+    const [x,y]=at(room,s),[a,b]=walk(room,s),[u,v]=run(room,s)
+    area.push({x:Math.min(x,a,u)-.633,y:Math.min(y,b,v)-.633,
+      X:Math.max(x,a,u)+.633,Y:Math.max(y,b,v)+.633})
+  }
+  for(const a of noticeSpots(room)){
+    const w=a.nx?.159:a.w*.5+.127,d=a.ny?.159:a.w*.5+.127
+    area.push({x:a.x-w,X:a.x+w,y:a.y-d,Y:a.y+d})
+  }
+  for(const q of room.lease.joinery)if(q.type==='counter'){
+    const a=q.a-.119,b=q.b+.119,l=q.at-.339,h=q.at+.339
+    area.push(q.vertical?{x:l,X:h,y:a,Y:b}:{x:a,X:b,y:l,Y:h})
+  }
+  return area
+}
+function clear(room,b,access){
   if(b.x<-room.width+.047||b.X>room.width-.047||b.y<.89||b.Y>room.depth-.792)return false
-  if(room.walls.some(q=>q.z<2.31&&overlaps(b,q,.037)))return false
+  if(room.walls.some(q=>q.z<(access?2.45:2.31)&&overlaps(b,q,.037)))return false
+  if(access&&(room.props.some(q=>gap(q.x,q.y,b)<1.07)||access.some(q=>overlaps(b,q,0))))return false
   if(room.props.some(p=>gap(p.x,p.y,b)<(p.type==='chair'?.592:p.type==='door'?.784:.836)))return false
   const c=room.cable
   if(c&&(gap(c.X,c.Y,b)<.61||crosses(b,c.x-c.u*c.left,c.y-c.v*c.left,c.x+c.u*c.right,c.y+c.v*c.right,.139)))return false
@@ -60,18 +85,20 @@ export function recordsBay(room,options){
 export function recordsPlan(room){
   const {kind,profile:p}=room
   if(!p||!room.id||p.classic||p.density<=0||room.custom||!classicRooms.includes(kind))return []
-  const archive=kind==='archive',dispatch=p.theme==='dispatch'
+  const ranges=room.lease?.scheme==='ranges'
+  const archive=kind==='archive'||ranges,dispatch=p.theme==='dispatch'
   const dice=random(p.seed^0x15c772e1),owner=random(p.family^0x5ca7cad3)
   // Normally the shelving is confined to the archive and dispatch. A
   // duplicate bay occasionally turns up beyond the records department.
   if(!archive&&!dispatch&&!(kind==='offices'&&p.theme==='office'&&dice()<.48*p.density))return []
   const target=Math.round((archive?9:dispatch?6:3)*p.density)
   if(!target)return []
+  const access=room.lease?.scheme?shelfAccess(room):null
   const wallWidth=.958+.13*owner()
   const timber=p.material==='wood'||p.material==='auto'&&owner()<.312
   const D=.402+.042*owner(),gapBehind=.051
   const levels=4+Math.floor(p.scale*1.41+owner()*.77)
-  const pitch=.335+.019*owner(),H=.202+levels*pitch
+  const pitch=.335+.019*owner()
   const series=Math.floor(owner()*5),number=1+Math.floor(dice()*21)
   const candidates=[],markers=[]
   for(let s=.83;s<room.length-.72;s+=.91){
@@ -98,7 +125,7 @@ export function recordsPlan(room){
           const cx=x-.5*nx*D,cy=y-.5*ny*D
           const dx=axis?D*.5:width*.5,dy=axis?width*.5:D*.5
           const area={x:cx-dx,y:cy-dy,X:cx+dx,Y:cy+dy}
-          if(!clear(room,area))continue
+          if(!clear(room,area,access))continue
           let best=-1
           // Prefer the oblique moment during approach over a shoulder
           // glance from directly opposite the spine. Shelves behind opaque
@@ -113,8 +140,12 @@ export function recordsPlan(room){
           if(best<0)continue
           const bank=4*index+axis*2+(side+1)*.5
           const key=p.seed^Math.imul(0x79485,bank*83+i+1)
-          const score=best+.341*dice()
-          candidates.push({x,y,nx,ny,w:width,d:D,h:H,levels,pitch,area,timber,key,
+          const score=best+.341*dice()+(ranges&&b.edge!=null&&length>3.1?1.84:0)
+          // Map cases and upright files can be ordered together. Keep
+          // complete banks at one height and vary the next run across it.
+          const low=ranges&&((p.family^Math.imul(bank+1,0x77ba2b))&7)<2
+          const rows=low?3:levels
+          candidates.push({x,y,nx,ny,w:width,d:D,h:.202+rows*pitch,levels:rows,pitch,area,timber,key,
             bank,index:i,score,series,number})
         }
       }
@@ -149,7 +180,7 @@ export function recordsPlan(room){
       const levels=dice()<.721?3:4
       const b=recordsBay(room,{x,y,w,levels,timber:q.timber,a:Math.atan2(u,v),
         key:q.key^0x55760873,number:q.number+keep.length,series:q.series,worktop:levels===3})
-      if(!clear(room,b.area)||keep.some(a=>overlaps(a.area,b.area,.31)))continue
+      if(!clear(room,b.area,access)||keep.some(a=>overlaps(a.area,b.area,.31)))continue
       if(!markers.some(([mx,my])=>Math.hypot(mx-x,my-y)<6.31&&sightline(room,mx,my,x,y)))continue
       return [...keep,b]
     }

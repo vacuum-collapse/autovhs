@@ -62,10 +62,10 @@ if(workerPath){
   isolated(src,{self,atob,Math,Float32Array,Uint32Array,Uint8Array})
   packedBuilder=request=>{posted=null;self.onmessage({data:request});return posted}
 }
-for(const seed of [2585,2595]){
-  const profile='zoom=1&panic=0'
+for(const [seed,layout] of [[2585,'layout=original'],[2595,'layout=original'],[1,'density=1&clutter=1']]){
+  const profile='zoom=1&panic=0&'+layout
   const {room,request,spec,first,rooms}=tape(seed,profile)
-  const camera=()=>walker(seed,()=>{},first)
+  const camera=()=>walker(seed,()=>{},first,false,undefined,'full')
   const live=camera(),marks=room.custom.stops.filter(s=>s.type==='flatTV')
   const seen=new Set()
   const full=process.env.NO_MESH?room:build(request)

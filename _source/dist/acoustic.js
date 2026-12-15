@@ -18,7 +18,9 @@ function ramp(x,a,b){
   const u=sat((x-a)/(b-a))
   return u*u*(3-2*u)
 }
-export function hallMix(y){
+export function hallMix(y,room,x=0){
+  const q=room?.custom?.campus
+  if(q)return ramp(y,q.A-1.69,q.A+1.64)*(1-ramp(y,q.B-1.54,q.B+1.82))*(1-ramp(Math.abs(x-q.x0),11.41,14.53))
   return ramp(y,14.31,17.64)*(1-ramp(y,40.46,43.82))
 }
 // Intersect a finite segment with an architectural slab, including its
@@ -69,6 +71,7 @@ function vinylLoss(room,b,x,y,z,u,v,w){
 // The approach looks through different bands of wired glass on each plan.
 // An omitted survey is the old continuous strip. An empty one is masonry.
 function courtWindow(c,x,z){
+  if(c.campus)return false
   const panes=c.crossing?.panes
   if(!panes)return x>=-10.7&&x<=c.turn-1.51&&z>=.99&&z<=2.32
   for(const p of panes)
@@ -143,7 +146,7 @@ export function transmission(s,f,rooms=[]){
     }
     if(r.kind==='showroom'&&!adjacent)glass=displayGlass(r.custom,f,s)
     if(r.kind==='atrium'&&(s.kind==='atrium'||s.kind==='guideShoes'||s.kind==='vista'))glass=.47
-    if(r.kind==='school'){
+    if(r.kind==='school'&&!r.custom.campus){
       const a=y-offset
       if((a-15.88)*(s.y-15.88)<0){
         const {turn,sign}=r.custom
@@ -362,7 +365,7 @@ export function chamberMix(f,room){
 // Only solve four horizontal rays and the ceiling. Delay tracks round trip
 // distance. Pan follows the wall even while the operator turns in place.
 export function reflections(f,room,section=sectionMix(f,room)){
-  const y=f.y,school=f.kind==='school',court=school?hallMix(y):0
+  const y=f.y,school=f.kind==='school',court=school?hallMix(y,room,f.x):0
   const hard=school||['municipal','salon','pool','stairs','concourse','laundry','ramp','sorting','atrium'].includes(f.kind)
   const {x,z,yaw}=f
   let soffit=Infinity
@@ -497,7 +500,7 @@ export function reflections(f,room,section=sectionMix(f,room)){
 export function schoolMix(f,rooms){
   const i=rooms.findIndex(r=>r.id===f.id)
   if(f.kind==='school'){
-    const court=hallMix(f.y)
+    const court=hallMix(f.y,rooms[i],f.x)
     const tile=rooms[i+1]?.kind==='pool' ? .5*ramp(f.y,57.5,60) : 0
     return {space:.36+.54*court+.55*tile,tail:.068+.235*court+.246*tile}
   }

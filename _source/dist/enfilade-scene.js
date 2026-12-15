@@ -20,6 +20,9 @@ import {parisPendant,bureau,mantel} from './enfilade-paris.js'
 import {onFace} from './enfilade.js'
 import {flatShell,flatDoor,tint} from './enfilade-shell.js'
 import {flatWindow,lakePrint} from './enfilade-window.js'
+import {household} from './enfilade-objects.js'
+import {sealedStair} from './enfilade-flight.js'
+import {flatDivider} from './enfilade-partition.js'
 
 const ivory=[.738,.686,.565],brass=[.419,.28,.104],rubber=[.033,.029,.026]
 const sides=[-1,1]
@@ -210,6 +213,9 @@ function inhabited(api,room,q,A,c){
   const style=floor(5*home.cloth)
   const design={style,material:444+style,...frameCut(style,home),
     blanket:p.clutter>.18&&q.id===0?(q.table?.rug?'main':'reading'):null}
+  if(q.flight)sealedStair(api,q,c,home)
+  if(q.divider)flatDivider(api,q,A,c)
+  if(q.stock)household(api,q,c,p,home)
   if(q.desk)bureau(api,q,A,p,handMeDown)
   if(q.mantel)mantel(api,q,c,p,home)
   if(q.tv)brokenSet(api,copy,q.tv,q.faces[q.tv.wall],wood,q.id===0||q.tv.slot!=null)

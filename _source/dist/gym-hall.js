@@ -238,14 +238,16 @@ export function installSeating(room,api,fit){
   const front=(x,y,z,w,h,color,m=20)=>face([x-.5*w,y,z],[w,0,0],[0,0,h],[0,-1,0],m,12,color)
   const top=(x,y,z,w,d,color,m=20)=>face([x-.5*w,y,z],[w,0,0],[0,d,0],up,m,12,color)
   for(const s of sides){
-    const center=sign*s*6.79,folded=s===1&&retracted
-    const w=4.62+.51*court.density,gap=6.26-w-.026
-    const rows=folded?court.rows:Math.max(4,court.rows-(s===1?1:0))
+    const spec=court.stands
+    if(s>0&&spec?.single)continue
+    const center=sign*(s*6.79+(spec?.delta||0)),folded=s===1&&retracted
+    const w=spec?.width??4.62+.51*court.density,gap=6.26-w-.026
+    const rows=spec?.sliver?spec.rows:folded?court.rows:Math.max(4,court.rows-(s===1?1:0))
     const depth=folded?.081:s===-1&&court.visitorTread?court.visitorTread:.562+.038*court.scale
     const rise=.325
     const start=41.87-rows*depth
     const striped=court.scheme%2===0
-    for(const half of sides){
+    for(const half of spec?.sliver?[sign]:sides){
       const x=center+half*3.13,left=x-.5*w
       for(let j=0;j<rows;j++){
         const z=rise*j,y=start+j*depth
@@ -307,7 +309,7 @@ export function installSeating(room,api,fit){
           if(!j)continue
           rod([a,y+.271,z+.057],[a,y-depth+.272,z-.126],.024,shoe,404,4)
         }
-        if(half<0){
+        if(half<0&&!spec?.sliver){
           const tread=depth*.5
           // Two shorter steps for every seating tier. A brushed strip
           // is fixed just behind each replaceable non-slip leading edge.
@@ -353,6 +355,7 @@ export function installSeating(room,api,fit){
       }
       for(let k=0;k<4;k++)shadow(left+(k+.5)*w/4,start+.196,2.528,1.27)
     }
+    if(spec?.sliver)continue
     if(!folded){
       const origin=center+.5*gap-.121
       const topRail=rise*(rows-1)+1.052,y0=start+.32
@@ -438,7 +441,7 @@ export function installClock(room,api,fit){
 }
 // Twelve hooks carry two crossing families of braided cord. The hems and
 // the enameled ring share the same centre as the painted free-throw lane.
-function basket(api,fit,frame,depth,team,wallMount=false){
+export function basket(api,fit,frame,depth,team,wallMount=false){
   const {vert,quad}=api,{tint,steel,ink,white}=fit
   const {b,t,f,at,normal,along,vertical=up}=frame
   const radius=.229,z=3.048
@@ -566,9 +569,15 @@ export function installRebound(room,api,fit){
     const local=wallFrame(s*extent,28.96,-s,0)
     const {b,f,t,at}=local
     const metal=tint(steel,.621)
+    const campus=room.custom.campus
+    const gate=campus&&(s===sign?campus.finish:campus.start)
+    // An entrance under the rim takes the place of one of the wall
+    // pads. Only remove the timber or padding in that particular bay.
+    const passage=u=>gate&&gate.ny&&Math.abs(gate.x-campus.x0-sign*(.04+s*u))<3.115
     for(const a of sides){
       const center=a*2.08
       const w=3.776,n=6
+      if(passage(center))continue
       b(center,.014,.108,w,.023,1.909,tint(ink,.932))
       f(center,.002,.005,w*1.287,2.311,ink,15)
       for(const dz of [.12,1.973])f(center,.003,dz-.137,w*1.494,.321,ink,15)
@@ -617,7 +626,7 @@ export function installRebound(room,api,fit){
     if(wood)for(let k=-3;k<3;k++){
       const u=(k+.5)*4.16
       const inlet=room.custom.crossing?.inlet
-      if(annex?.inset&&Math.abs(u)>4.16)continue
+      if(passage(u)||annex?.inset&&Math.abs(u)>4.16)continue
       if(inlet?.frontage==='end'&&s===sign&&Math.abs(28.96-u*s-inlet.door)<3.05)continue
       const blocked=Math.abs(u)<4.16,z=blocked?2.08:.113
       b(u,.031,z,3.795,.057,3.728-z,tint(oak,.364),404)
@@ -706,6 +715,8 @@ export function installBenches(room,api,fit){
   // Slatted benches on three welded, splayed feet. A powder-coated
   // cross member carries a sliding rack and leather heel end caps.
   for(const s of sides){
+    const q=room.custom.campus
+    if(s>0&&q&&(q.split||q.out==='side'&&q.endSide.y-q.C<8.981))continue
     const x=sign*s*5.31,y=17.74
     const l=light(x,y,.51,up)
     const timber=tint(honey,l)
@@ -758,6 +769,7 @@ export function installBenches(room,api,fit){
     shadow(x,y,1.267,1.246)
   }
   wallClock(api,fit,wallFrame(sign*(far-2.268),42,0,-1),2.677,false)
+  if(room.custom.campus)return
   // The wall clock stays clear of the switchroom bulletin cabinet.
   const back=wallFrame(sign*(-11.513),49.74,0,1)
   wallClock(api,fit,back,2.218,court.scheme%2===1)
@@ -874,6 +886,7 @@ export function installFrame(room,api,fit){
     rod([l,y,6.587],[r,y,6.587],.336,light,409,16)
     for(let i=-5;i<=5;i++){
       const x=i*3.09
+      if(room.custom.campus&&(x+.78>r-.441||x+.78<l+.441))continue
       rod([x-.043,y,6.587],[x+.043,y,6.587],.352,zinc,404,14)
       for(const q of sides)rod([x,y+q*.318,6.526],[x,(y<20?16.48:41.44)+q*.037,7.211],.014,zinc,404,4)
       block(x+.78,y,6.188,.878,.432,.198,zinc,404)

@@ -295,10 +295,26 @@ function rails(o,u,width,wood,p){
 export function wallAlbum(api,room,wood){
   const {c,w,side,split,start,end,variant,bays,returning}=room.custom,p=room.profile
   const [lounge,dining]=bays
-  const span=split-(lounge.y+lounge.width/2)
+  const {receiving,media,album}=room.custom.rental||{}
+  const span=split-Math.max(lounge.y+lounge.width/2,receiving?receiving.y+.16:0)
   lithograph(fitting(api,c+side*w,split-.5*span,-side,0),Math.min(.87,.51*span),wood,false,variant)
-  if(dining.encore)
-    lithograph(fitting(api,c-side*(w+dining.depth),dining.y,side,0),.72+.14*variant,
+  if(media==='frames')for(const s of [-1,1])
+    lithograph(fitting(api,room.custom.seat+s*.509,split,0,-1,.477),.419,wood,returning&&s===side,variant)
+  // The tenant collects copies of one landscape. The print, catalogue
+  // number and size match. One of the rows is upside down in its mounts.
+  if(album){
+    const length=receiving?receiving.y-start-.427:split-start-4.237,count=Math.floor(length/.987)
+    const height=Math.min(.46,(length/count-.34)/1.52)
+    for(let i=0;i<count;i++){
+      const y=start+.227+length*(i+.5)/count
+      for(const row of [0,1]){
+        const o=fitting(api,c-side*w,y,side,0,row*.781-.269)
+        lithograph(o,height,wood,returning?!row:!!row,variant)
+      }
+    }
+  }
+  if(dining.encore||dining.use==='dining')
+    lithograph(fitting(api,c-side*((room.custom.rental?.left??w)+dining.depth),dining.y,side,0),.72+.14*variant,
       wood,returning&&p.decoherence>.5,variant)
   // Stop chair rails on the window casing, the doorway reveals and the
   // front of the fitted run. Never draw them through an opening.
@@ -310,9 +326,10 @@ export function wallAlbum(api,room,wood){
     if(s===side){
       wall(start+.16,lounge.y-lounge.width*.5-.064)
       wall(lounge.y+lounge.width*.5+.064,split)
-      wall(split+.16,end-.789)
+      if(!room.custom.rental)wall(split+.16,end-.789)
     }else{
       wall(start+.16,split)
+      if(room.custom.rental)continue
       wall(split+.16,dining.y-dining.width*.5-.071)
       wall(dining.y+dining.width*.5+.071,end)
     }
@@ -342,7 +359,7 @@ export function duplex(o,wood){
 }
 
 export function climateControl(api,room){
-  const {door,side,split,home}=room.custom,x=door-side*1.118
+  const {door,side,split,home,rental}=room.custom,x=door-side*(rental?rental.opening*.5+.338:1.118)
   const o=fitting(api,x,split)
   const h=1.44,body=home.casework>.56?bronze:tint(ivory,.892)
   const m=body===bronze?31:373

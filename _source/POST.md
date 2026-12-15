@@ -15,9 +15,11 @@ These bookmarks use the ordinary camera. **Space** continues playback. **V** res
 | [2592 at the second call](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2592&at=43.89&clean&paused) | A fluted amber lens, a Westcross routing tie, the latch, folded canvas and the chutes across the hall. |
 | [2592 at the east wall](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2592&at=56.33&clean&paused) | Inward packets. One chute feeds a roller table, the other a canvas bag hanging from four clips. |
 | [2592 looking back](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2592&at=57.4&clean&paused) | The operator is interested in the upper desk again. |
-| [2578, opposite stair](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2578&at=7.8&clean&paused) | The same signal from a mirrored gallery, with different sorting frames, light failures and workloads. |
-| [845, before the descent](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=845&at=9.2&clean&paused) | Green steel frames and trays of sorted mail. The operator studies the numbered plate below. |
-| [42, a stripped hall](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=42&density=0&clutter=0&wear=0&cleanliness=1&at=43.89&clean&paused) | An empty wire cart stands alone on a freshly cleared floor. The two calls still sound. |
+| [2578, opposite stair](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2578&layout=original&sequence=full&at=7.8&clean&paused) | The same signal from a mirrored gallery, with different sorting frames, light failures and workloads. |
+| [845, before the descent](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=845&layout=original&sequence=full&at=9.2&clean&paused) | Green steel frames and trays of sorted mail. The operator studies the numbered plate below. |
+| [42, a stripped hall](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=42&layout=original&sequence=full&density=0&clutter=0&wear=0&cleanliness=1&at=43.89&clean&paused) | An empty wire cart stands alone on a freshly cleared floor. The two calls still sound. |
+| [2, collection desk](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=2&panic=0&zoom=1&clean&paused) | Two trays wait below a strip light. Beyond the gallery a conveyor carries a parcel towards the ceiling. |
+| [3, the closed wicket](https://vacuum-collapse.github.io/autovhs/?start=sorting&seed=3&panic=0&zoom=1&clean&paused) | Follow the screens to the stair. A docket prints across from the lower doorway, just before the turn behind a pier. |
 
 At Westcross, the night duty falls on 16 October 1996. A punched time, a reception address and a frame where all the cards along one shelf agree connect this room to the office recordings. The date and stamps were drawn specifically for these forms.
 
@@ -30,11 +32,15 @@ At Westcross, the night duty falls on 16 October 1996. A punched time, a recepti
 - `consistency` favours runs sorted by a single operation. A replacement bay can have a different finish or function. The four frame types handle letters, local delivery walks, packets and inward stacks.
 - `age` favours surviving woodwork, warmer lamps and different clock cabinets. `wear` affects worn coatings and the chance of an out-of-service batten. `cleanliness` governs dirt on the glass, paint and machinery. `lighting` affects room illumination and the return from the two task lamps in each frame.
 - `weirdness` lets a route reappear across a shelf, a clerk clock both in and out, or a stack carry mail for Reception. These details depend on the presence and occupation of the relevant furniture.
-- `density=0&clutter=0` strips away the movable sorting equipment. The classic preset opens a yellow office instead. `clean` in a link disables the tape filter and is independent of `cleanliness`.
+- `density=0&clutter=0` strips away the movable sorting equipment. Built-in counters, partitions, signs and rollers remain. The classic preset opens a yellow office instead. `clean` in a link disables the tape filter and is independent of `cleanliness`.
 
 ## How the hall is built
 
-`dist/sorting.js` retains the fixed walking, sound and light-blocking volumes. The camera descends 3.2 metres. The new masonry pass tessellates only the walls bordering open space. A small margin accommodates the five-place rounding of the exit connector. Existing candidate rolls are still consumed in order, even when the equipment is absent.
+`dist/sorting.js` places the two stairs, the dispatch window, the signal cage and the exit. The camera descends 3.2 metres. The masonry pass tessellates only the walls bordering open space. A small margin accommodates the five-place rounding of the exit connector. Existing candidate rolls are still consumed in order, even when the equipment is absent.
+
+`dist/post-route.js` lays out a closed wicket, an intake counter, a second bank of desks or a direct approach. From the gallery the operator can weave past staggered screens, follow a transfer line or head straight for the time recorder. Below, a weigh station divides the approach to the cart. One of three routes back to the observation desk runs around a powered roller table. The passages have their own seed stream. Emptying the frames leaves the walking route and its sightlines intact.
+
+There can be one unattended machine running. A ticket emerges in five advances. The two kinds of roller track use the same eight contacts and coast to a standstill. On the curved variant the parcel turns with the rollers, both lower corners on the track. The short table by the loading door can run in either direction. A sensor lights up when the package reaches the last gate. Removing the mail turns all three movements off. See [Service passages](SERVICE-LEVELS.md) for the other stops on a transfer.
 
 `dist/post-plan.js` gives each candidate frame, duty, work bay and compartment its own stable key. The frame origin is the centre of its feet. The local X direction is `[dx,dy]`, local Y is `[-dy,dx]` and the operator stands on the negative Y side. The floor is at `z = -3.2`. Worktops end at 839 mm, shelves start at 858 mm, and the 2.866 m usable span is divided into 6 to 13 compartments across and 4 to 7 levels. The two 4 ft battens on each frame are centred 1.426 m apart. Rotating a frame rotates the emitters, shafts and acoustic source together. A failed tube emits no light.
 
@@ -42,7 +48,7 @@ At Westcross, the night duty falls on 16 October 1996. A punched time, a recepti
 
 `post-cage.js` draws the signal cage and the smaller barrows. `post-inward.js` builds folded metal tracks over rollers and bag stands. `post-hall.js` and `post-clock.js` handle the wired gallery window supports, landings, staff notices, signs, shutters, clock mechanism and card rack. `post-kit.js` supplies transforms, local lighting and contact shadows. Each worktop casts its own shadow separately from the case above it. The barriers, trolley decks and individual loads also obstruct the light from the task lamps.
 
-`post-finish.js` uses the freight shader group. Existing materials 81 through 84 describe the lens, blockwork, slab and paint. Materials 835 through 847 cover the steel, timber, canvas, lamps, rubber, paper, wrapping and glass. Material 848 is the spring mesh, 849 the catch and 850 the printed tie. The shutter and chute use 852 and 853. The vertex path moves only the flexible parts. The light, glass and moving surfaces stay out of the static ray field.
+`post-finish.js` uses the freight shader group. Existing materials 81 through 84 describe the lens, blockwork, slab and paint. Materials 835 through 847 cover the steel, timber, canvas, lamps, rubber, paper, wrapping and glass. Material 848 is the spring mesh, 849 the catch and 850 the printed tie. The shutter and chute use 852 and 853. Materials 851 and 854 move small mechanisms and their indicator lamps on the room clock. The light, glass and moving surfaces stay out of the static ray field.
 
 The latch contacts are 0.24, 1.44 and 2.64 seconds after the start of each call. The mesh yields at 3.25 seconds. Air moves the loose tie at 3.873 seconds. Seed 2592 reaches the two calls at approximately 7.264 and 42.236 seconds, then leaves the room at 78.208 seconds.
 
@@ -73,7 +79,8 @@ magick print-post.png -resize 2048x1792! -strip -define webp:method=5 -quality 8
 
 ## Verification
 
-- `node check-post.mjs` tests clearances for 180 plans, both orientations, alternate entrances, the four operations, empty and full settings, repeatable meshes, light and tube positions, tray supports, turned stacks, sheet bounds, the moving tie's full range and the location of plate 17.
+- `node check-post.mjs` tests clearances for 240 plans, both orientations, alternate entrances, the four operations, empty and full settings, repeatable meshes, light and tube positions, tray supports, turned stacks, sheet bounds, the moving tie's full range and the location of plate 17.
+- `node check-service-mesh.mjs` tests the transfer machinery, its sightlines and its full travel in the draw bounds.
 - `node check-sorting.mjs` tests camera clearance, stair contact and the three sightlines on the production walk. `node check-overlook.mjs` checks the acoustic surfaces and practical lights.
 - `node check-printing.mjs` checks crops and the lifetime of the shared texture. After packing, `node check-offline.mjs path/to/player.html sorting` tests the embedded player.
 - For a multi-room allocation check run `CONTROLS='density=1&clutter=.94&disorder=.8' node --expose-gc check-resources.mjs 5 2592 sorting`.

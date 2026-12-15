@@ -114,8 +114,7 @@ function aisles(room,api,g,v,front){
     }
   }
 }
-function furnish(room,api,g){
-  const v=room.custom.crossing
+export function furnish(room,api,g,v=room.custom.crossing){
   for(const q of v.projects){
     const f=g.wallFrame(q.x,q.y,q.nx,q.ny)
     if(q.type==='flyer')courtSheet(api,g,f,q.art,q.w,.99,.011)

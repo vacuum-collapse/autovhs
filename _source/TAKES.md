@@ -34,11 +34,11 @@ The sound often arrives first. Drag to follow it, or let the operator walk past.
 
 | Tape link | What to watch for |
 | --- | --- |
-| `?start=school&seed=0&panic=0` | At 27 seconds, watch the net under the empty rim. Wait for the second hit. In seed 6 the first hit is off camera at 36 seconds. |
-| `?start=school&seed=1&panic=0` | The PA opens. The score starts changing at 33 seconds, before the operator looks up and catches the reset. |
-| `?start=school&seed=3&panic=0` | At 26 seconds a whistle sounds. A pair of shoes answers from across the court. |
-| `?start=school&seed=4&panic=0` | The ball starts rolling at 35 seconds. The camera catches up partway across the court. Listen for the bell again after the operator passes the seats. |
-| `?start=school&seed=5&panic=0` | The bell rings at 26 seconds. The court stays still. |
+| `?start=school&seed=0&panic=0` | At 27 seconds, watch the net under the empty rim. Wait for the second hit. In seed 6 the first hit is off camera at 28 seconds. |
+| `?start=school&seed=1&panic=0` | The PA opens at 17 seconds. The clock changes behind you around 48 seconds. For a good view of the reset, try seed 9. |
+| `?start=school&seed=3&panic=0` | At 13 seconds a whistle sounds. A pair of shoes answers from across the court. |
+| `?start=school&seed=4&panic=0` | The ball starts rolling at 33 seconds. The camera catches up partway across the court. Listen for the bell again after the operator passes the seats. |
+| `?start=school&seed=5&panic=0` | The bell rings at 23 seconds. The court stays still. |
 | `?start=bowling&seed=1&panic=0&zoom=1` | At 5 seconds listen for the return. The pinsetter cycles at 16 seconds. At 32 seconds the monitor starts filling in the last frame. |
 | `?start=glasshouse&seed=2&panic=0&zoom=1` | The irrigation line opens at 8 seconds. At 20 seconds a lily opens on the pond. The roof ventilator starts at 37 seconds. |
 | `?start=pool&seed=31&panic=0&drift=1&zoom=1&sequence=full` | At 36 seconds the tag surfaces in the long lane. Find it again from below at 71 seconds. |

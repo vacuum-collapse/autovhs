@@ -1,6 +1,7 @@
 // A single joinery section travels around different parts of the
 // tenancy. The ribs on the cast columns line up with the rolled base.
 import {leaseNotices} from './notice.js'
+import {officeJoinery} from './office-joinery.js'
 import {hatchSide} from './hatches.js'
 import {specification} from './interiors.js'
 import {printUV} from './printing.js'
@@ -15,6 +16,14 @@ export function leaseDistances(room){
   let last=-2
   for(const a of p)if(a.s-last>.729){path.push(a);last=a.s}
   path.push(p.at(-1))
+  // The straight portions of the new survey can be an entire rank
+  // long. Keep the fittings between the turns at close detail too.
+  if(room.lease.scheme)for(let i=1;i<p.length;i++){
+    const a=p[i-1],b=p[i],length=b.s-a.s
+    for(let s=.729;s<length-.36;s+=.729){
+      path.push({x:a.x+(b.x-a.x)*s/length,y:a.y+(b.y-a.y)*s/length})
+    }
+  }
   return (l,b,r,t)=>{
     let d=99
     for(const a of path){
@@ -163,5 +172,6 @@ export function leaseFittings(room,api,distance){
          A(x-w,y-t*along,0,1),A(x+w,y-t*along,1,1))
   }
   for(const q of room.lease.trims)counter(q)
+  if(room.lease.joinery)officeJoinery(room,api,distance)
   leaseNotices(room,api)
 }

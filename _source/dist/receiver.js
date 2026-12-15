@@ -154,8 +154,8 @@ export function microwave(api,room){
 
 // Short run behind the entertainment unit. The sags lie in the gap
 // behind the fibreboard, then enter the receiver's rear socket.
-export function cabinetFlex(api,room,jack,z){
-  const {seat,split,side:s}=room.custom
+export function cabinetFlex(api,room,jack,z,s=room.custom.side){
+  const {seat,split}=room.custom
   const p=fitting(api,seat,split)
   const x=jack-seat
   const knots=[[x,.078,z],[x,.098,z-.007],[x,.127,z-.039],[x+s*.009,.143,.204],

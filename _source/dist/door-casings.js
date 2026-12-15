@@ -61,6 +61,7 @@ export function partitionPlan(room){
   const {home,posts,returning,side}=room.custom,p=room.profile
   if(p.complexity<.316||p.density<.112||home.note<.181)return null
   const {width,x,y}=posts[1]
+  if(width>1.78)return null
   const finish=p.material==='paint'?'ivory':
     home.glass>.659?'fluted':home.glass<.162?'parquet':home.pattern>.531?'woodgrain':'ivory'
   const panels=finish==='parquet'?12:8
@@ -194,20 +195,49 @@ export function householdTrim(api,room,wood){
   const ornate=p.ornament>.429
   const edge=ornate?ogee:narrow
   const partition=partitionPlan(room)
-  for(const [i,{x,y,width}] of posts.entries()){
-    const o=fitting(api,x,y),back=fitting(api,x,y+.16,0,1)
+  function doorway(o,back,width){
     casing(o,width,trim,edge,M)
     casing(back,width,trim,edge,M)
     // Inward returns cover both the paper cut edge and the toe of the
     // wall base. Bottom clearances follow the floor on either side.
     for(const s of [-1,1])o.box(s*(width*.5-.014),-.08,0,.038,.169,2.124,trim,M)
     o.box(0,-.08,2.098,width-.065,.166,.043,trim,M)
-    if(i>0)saddle(fitting(api,x,i===1?y+.16:y),width,!pale)
+  }
+  for(const [i,{x,y,width}] of posts.entries()){
+    doorway(fitting(api,x,y),fitting(api,x,y+.16,0,1),width)
+    if(i&&y>=split)saddle(fitting(api,x,i===1?y+.16:y),width,!pale)
   }
   if(partition)foldingPartition(api,room,partition,wood)
   // Continue the cove across the upper part of each wall, including the
   // course above the doorway. Leave the low corridor soffit untouched.
   const crown=pale?paint:tint(wood,1.234)
+  const {rental,side}=room.custom
+  if(rental){
+    const center=c+side*(rental.right-rental.left)*.5,width=rental.right+rental.left
+    for(const s of [-1,1]){
+      cornice(fitting(api,c+s*w,(start+.16+split)*.5,-s,0),split-start-.16,crown,M,ornate)
+      if(s===side&&rental.tiled)continue
+      cornice(fitting(api,center+s*width*.5,(split+.16+end)*.5,-s,0),end-split-.16,crown,M,ornate)
+    }
+    for(const [y,n] of [[start+.16,1],[split,-1]])
+      cornice(fitting(api,c,y,0,n),2*w,crown,M,ornate)
+    if(rental.receiving)for(const n of [-1,1])
+      cornice(fitting(api,c,rental.receiving.y+(n===1?.16:0),0,n),2*w,crown,M,ornate)
+    if(rental.pocket){
+      const {x,y,nx,width}=rental.pocket
+      const o=fitting(api,x,y,nx,0),back=fitting(api,x-.16*nx,y,-nx,0)
+      doorway(o,back,width)
+      saddle(o,width,!pale)
+      for(const n of [-1,1]){
+        const face=fitting(api,x-(n<0?.16*nx:0),(split+.16+end)*.5,n*nx,0)
+        cornice(face,end-split-.16,crown,M,ornate)
+      }
+    }
+    const cross=[[split+.16,1],[end,-1]]
+    if(rental.hatch)cross.push([rental.hatch.y,-1],[rental.hatch.y+.16,1])
+    for(const [y,n] of cross)cornice(fitting(api,center,y,0,n),width,crown,M,ornate)
+    return
+  }
   for(const s of [-1,1])
     cornice(fitting(api,c+s*w,(start+.16+end)*.5,-s,0),end-start-.16,crown,M,ornate)
   for(const [y,n] of [[start+.16,1],[split,-1],[split+.16,1],[end,-1]])

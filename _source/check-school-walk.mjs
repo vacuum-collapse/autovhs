@@ -56,10 +56,22 @@ function check(seed,r){
   // Distinguish a visual collision from a shuttered look through glass.
   // Glazing uses the alpha pass. No other material should be in front of
   // a held subject, a basketball or the vacant place in the award case.
-  let medal=0,knots=0
+  let medal=0,knots=0,blind=0,pitch=0,activeNet=0
   for(let i=0;i<mesh.v.length;i+=12){
     if(mesh.v[i+6]===136&&mesh.v[i+8]<-1)medal++
     if(mesh.v[i+6]===139&&mesh.v[i+8]>=0)knots++
+    if(mesh.v[i+6]===995)blind++
+    if(mesh.v[i+6]===920&&mesh.v[i+7]<-.5)activeNet++
+    if(mesh.v[i+6]===993){
+      const w=c.campus
+      assert(w)
+      assert.equal(mesh.v[i+7]>>22,c.annex?.type??0)
+      assert.equal(mesh.v[i+8]>>23,Number(w.split?.lane<0))
+      assert.equal(mesh.v[i+8]>>22&1,Number(!!w.split))
+      assert.equal(mesh.v[i+8]>>21&1,Number(c.court.echoes))
+      assert(mesh.v[i+1]>=w.A-.003&&mesh.v[i+1]<=w.B+.003)
+      pitch++
+    }
     if(mesh.v[i+6]===64){
       const nets=Boolean(q?.screens.some(a=>a.kind==='net'))
       assert.equal(mesh.v[i+7]>>22,c.annex?.type??0)
@@ -68,6 +80,9 @@ function check(seed,r){
       assert.equal(mesh.v[i+8]>>21&1,Number(c.court.echoes))
     }
   }
+  assert.equal(!!c.campus,pitch>2500)
+  assert.equal(!!c.campus,activeNet>60)
+  assert.equal(!!c.campus?.split?.moving,blind>30)
   assert.equal(!!q?.away,medal>100)
   assert.equal(!!q?.screens.length,knots>0)
   const after=lightPlan(arg(room)).room
@@ -133,7 +148,7 @@ function check(seed,r){
   walks++
   if(process.env.VERBOSE)console.log(tag,q?.subtype||'-',mesh.v.length/12,n(room.length),specs.join('/'),n(body),held.size,front,seen)
 }
-for(const seed of String(process.env.SEEDS||"0,1,2,7,8,9,13,17,28,31,45,48,55,59,101,2592").split(',').map(Number)){
+for(const seed of String(process.env.SEEDS||"0,1,2,6,7,8,9,11,13,17,28,31,40,45,48,52,55,59,101,2592").split(',').map(Number)){
   check(seed,process.env.PROFILE==='high'?rich:process.env.PROFILE==='bare'?poor:process.env.PROFILE==='flight'?'panic=1&runAt=4':'')
 }
 console.log({errors:errors.length,smallest:n(smallest),largest,walks,stops,awards,probes,frames,flights,assemblies:[...assemblies],routes:[...routes],missed,missing})

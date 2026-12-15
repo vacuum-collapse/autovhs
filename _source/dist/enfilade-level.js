@@ -25,13 +25,13 @@ function raisedBay(A,p,r){
   // can look across a corner, but stays at one height on both sides.
   if(p.classic||p.complexity<.214||A.axis||n<3||r()>.059+p.complexity*.483+.314*p.weirdness)return
   const options=[]
-  const window=links.find(g=>g.kind==='window')
+  const crossing=links.filter(g=>g.kind==='window'||g.branch)
   for(let lo=0;lo<=n-1;lo++)for(let hi=lo;hi<=min(n-1,lo+2);hi++){
     if(lo===0&&hi===n-1)continue
     const a=links[rooms[lo].incoming],b=links[rooms[hi].outgoing]
     if(a.kind!=='opening'||b.kind!=='opening')continue
     const inside=i=>i>=lo&&i<=hi
-    if(window&&window.b<n&&inside(window.a)!==inside(window.b))continue
+    if(crossing.some(g=>g.b<n&&inside(g.a)!==inside(g.b)))continue
     const low=[lo?rooms[lo-1]:A.vestibules[0],hi<n-1?rooms[hi+1]:A.vestibules[1]]
     const spare=min(...low.map(q=>q.h-(q.paris?.307:.149)-2.025))
     if(spare<.14)continue
@@ -54,7 +54,7 @@ export function assignLevels(custom,p,route){
   const {lo,hi,low,count,rise,tread}=candidate
   const height=count*rise
   for(let i=lo;i<=hi;i++)rooms[i].z=height
-  for(const g of links)if(g.kind==='window'&&g.b>=n)rooms[g.b].z=rooms[g.a].z
+  for(const g of links)if((g.kind==='window'||g.branch)&&g.b>=n)rooms[g.b].z=rooms[g.a].z
   const at=i=>i<0?A.vestibules[-1-i]:rooms[i]
   for(const g of links){
     if(g.b===null)continue
@@ -70,6 +70,8 @@ export function assignLevels(custom,p,route){
     const s=along(route,g)
     const marks=Array.from({length:count},(_,i)=>
       along(route,g,sign*(.107+tread*(sign>0?count-1-i:i))))
+    // Give the operator a view of the first nosing before climbing.
+    if(g.a===-1&&A.mode)custom.intro=min(custom.intro,max(.34,s-2.214))
     const edge={x:g.x,y:g.y,s,gateId:g.id,count,rise:rise*sign,tread,marks}
     g.step=steps.length
     steps.push(edge)

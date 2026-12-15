@@ -129,6 +129,8 @@ export function houseCues(room){
   // The head locks and the screen noise changes after the gate seats.
   for(const p of screen)cues.push(item('lockRaster',p,1.501,2.18,screen.length>1?.68:1))
   for(const p of stereo)cues.push(item('emptyBand',p,1.591,1.96,.89))
+  const event=c.rental?.event
+  if(event)cues.push(item(event.kind,event,event.at,event.span,.86))
   return cues
 }
 export function tapeMotion(q,c,t){
@@ -262,6 +264,50 @@ function rewind(cue,rate,impulse,wave,rand){
   }
   return {emit,target,modes}
 }
+// One wet load, one low thump per turn. The tumbler winds up over
+// 1.15 seconds and brakes from 6.4, as on the other side of the glass.
+function rinse(cue,rate,impulse,wave,rand){
+  const modes=[[84,5,.31],[182,9,.42],[318,12,.21],[914,6,.17]]
+  let motor=0,base=0
+  function emit(first,end){
+    for(let i=first;i<end;i++){
+      const t=i/rate,n=rand()-.5
+      const a=Math.min(1.15,t),b=Math.max(0,t-6.4)
+      const spin=4.23*(a*(t-.5*a)/1.15-b*b/3.2)
+      const speed=a/1.15-b/1.6
+      const load=1-.31*Math.cos(spin)
+      const impact=Math.exp(24*(Math.cos(spin-3.66)-1))
+      base+=.028*(n-base)
+      motor+=tau*(77.6+46.31*speed+3.16*load+.92*base)/rate
+      impulse[i]=speed*(base*(.23+.72*impact)+n*(.019+.21*impact))
+      wave[i]=speed*(load*(.19*Math.sin(motor)+.047*Math.sin(2.013*motor))+.519*base)
+    }
+  }
+  return {emit,target:.0081,modes}
+}
+
+// Tyre noise passes the wet window with two briefly audible wheel
+// strikes. The engine pitch falls just as the headlights cross the sill.
+function passingCar(cue,rate,impulse,wave,rand){
+  const modes=[[141,4,.28],[339,5,.21],[863,5,.16],[1382,4,.11]]
+  let engine=0,base=0,spray=0
+  function emit(first,end){
+    for(let i=first;i<end;i++){
+      const t=i/rate,x=t-3.1,n=rand()-.5
+      const reach=smooth(t,0,.68)*smooth(cue.span-t,0,.71)/(1+1.23*x*x)
+      const over=Math.exp(-21*Math.abs(x+.144))+Math.exp(-21*Math.abs(x-.103))
+      base+=.017*(n-base)
+      spray+=.339*(n-spray)
+      engine+=tau*(93.47-7.7*Math.atan(4.4*x)+.51*base)/rate
+      impulse[i]=reach*(.48*base+(.71*over+.086)*spray)
+      wave[i]=reach*(.12*Math.sin(engine)+.046*Math.sin(engine*3.04)+.31*spray+.071*n)
+    }
+  }
+  return {emit,target:.0059,modes}
+}
+
 export function domesticDrive(q,n,rate,impulse,wave,rand){
+  if(q.kind==='rinse')return rinse(q,rate,impulse,wave,rand)
+  if(q.kind==='driveBy')return passingCar(q,rate,impulse,wave,rand)
   return (q.kind==='messages'?rewind:q.kind==='loadTape'?carrier:speaker)(q,rate,impulse,wave,rand)
 }

@@ -7,6 +7,7 @@ const cached=new WeakMap()
 function throats(r){
   if(cached.has(r))return cached.get(r)
   const {entry,exit,depth,custom:c}=r
+  if(c.campus)return c.campus.cuts
   const {turn,far,sign,crossing:q}=c
   const a=sign*far,b=sign*turn
   const end=q?.inlet?.frontage==='end',centre=q?.inlet?.frontage==='centre'

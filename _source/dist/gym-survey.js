@@ -5,6 +5,13 @@
 const {abs,min,max,floor}=Math
 const span=18.3
 const changes=[null,[-4.033,.362],[2.934,.442],[-1.742,.498]]
+export function goalSpacing(type,scale){
+  const step=floor(scale*8)
+  const [base,range]=changes[type],extension=base+step*range
+  const rim=12.425+extension,x=rim+(type===1?3.18:type===2?4.494:.132)
+  const width=15*(type===1?.836+.019*step:type===2?1.084+.016*step:.82+.059*step)
+  return {type,rim,x,width,extension}
+}
 export function surveyEnd(c,p,roll,wall){
   const {court,sign,turn}=c,v=c.crossing?.inlet
   const side=v?.frontage==='end',X=u=>sign*u
@@ -21,20 +28,18 @@ export function surveyEnd(c,p,roll,wall){
   let x=span,a=29,b=29
   if(change){
     const fault=p.weirdness>.21&&roll()<.033+.411*p.weirdness+.397*p.decoherence
-    const type=fault?3:roll()<.483?2:1,step=floor(court.scale*8)
-    const [base,range]=changes[type],extension=base+step*range
-    const rim=12.425+extension
-    x=rim+(type===1?3.18:type===2?4.494:.132)
+    const type=fault?3:roll()<.483?2:1
+    const spacing=goalSpacing(type,court.scale)
+    x=spacing.x
     // Keep an approach through the original end doors and return to the
     // old wall before it could run through the seats or a storage cart.
     const inset=side||x<max(13.68,turn+2.736)||roll()<.292+.487*p.complexity
     a=inset?22.847+.708*roll():16
     b=inset?35.447+1.516*roll():42
     const wrong=p.weirdness>.176&&roll()<.071+.39*p.weirdness+.265*p.decoherence
-    c.hoop={x:X(rim),y:29,z:2.86}
-    c.annex={type,x,a,b,rim,inset,extension,fault,
-      skew:fault||wrong?roll()<.5?-1:1:0,paired:fault&&roll()<.514,
-      width:15*(type===1?.836+.019*step:type===2?1.084+.016*step:.82+.059*step)}
+    c.hoop={x:X(spacing.rim),y:29,z:2.86}
+    c.annex={...spacing,a,b,inset,fault,
+      skew:fault||wrong?roll()<.5?-1:1:0,paired:fault&&roll()<.514}
     // A very occasional third practice board has been anchored across
     // the access aisle in the bleachers. There is no matching lane.
     c.annex.aisle=!!c.annex.skew&&roll()<.146+.24*p.weirdness+.41*p.decoherence
@@ -62,7 +67,7 @@ export function surveyEnd(c,p,roll,wall){
 // window bands. The steps are also the eight pitches of the court paint.
 export const endPaint=`
     float work=mod(floor(courtCode/1024.),4.);
-    bool shortWing=courtCode>=4096.;
+    bool shortWing=!turned&&courtCode>=4096.;
     float extra=0.;
     vec2 hPaint=h;
     if(work>.5){

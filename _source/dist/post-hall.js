@@ -248,9 +248,10 @@ function skirting(room,api){
     t.face(at(.022,.11),v,[-.021*nx*s,-.021*ny,.003],up,dull,836)
   }
   for(const k of sides){
-    run(e+1.14*k,.2,e+1.8*k,.2,0,1)
-    run(e+1.8*k,.2,e+1.8*k,8.48,-k,0)
-    run(e+1.8*k,8.48,k===1?13.78:-17.5,8.48,0,1)
+    const side=k===1?e+1.8:room.custom.site?.left??e-1.8
+    run(e+1.14*k,.2,side,.2,0,1)
+    run(side,.2,side,8.48,-k,0)
+    run(side,8.48,k===1?13.78:-17.5,8.48,0,1)
     run(v+1.14*k,46.05,k===1?12.25:-.8,46.05,0,-1)
     run(v+1.14*k,46.05,v+1.14*k,room.depth,-k,0)
   }
@@ -278,7 +279,8 @@ function galleryServices(room,api){
   // Insulated runs turn into the wall before the inspection sash. Each
   // elbow has a screwed escutcheon and shares a bracket with its return.
   for(const [y,n] of [[8.48,1],[13,-1]]){
-    const a=s*(n===1?-17.5:-14.2),b=room.entry-s*(n===1?1.912:2.764)
+    const a=s*(n===1?-17.5:-14.2)
+    const b=n===1&&room.custom.site?s*(room.custom.site.left-.112):room.entry-s*(n===1?1.912:2.764)
     const {block,rod,cap}=fixture(api,0,y,0)
     const colour=[.438,.448,.409]
     for(const z of [2.26,2.38]){
@@ -325,7 +327,9 @@ export function hallDetails(room,api){
     const r=postRoll(p.seed^0x7d0371b4)
     const first=r()<.453?0:2,opposite=2-first
     const material='postStaff'+(r()<.86?4:3)
-    board(fixture(api,room.entry+1.8*s,5.91,0,0,-s),1.459,p,p.seed,
+    const place=room.custom.site?.booth?
+      fixture(api,s*room.custom.site.left,5.91,0,0,s):fixture(api,room.entry+1.8*s,5.91,0,0,-s)
+    board(place,1.459,p,p.seed,
       ['postStaff'+first,'postDuties',material])
     board(fixture(api,-17.5*s,14.295,0,0,s),1.527,p,p.seed+1,
       ['postStaff1','postStaff'+opposite,'postOctober'])

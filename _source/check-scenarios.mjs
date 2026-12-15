@@ -103,12 +103,12 @@ assert.equal(cast.size,5)
 assert([...cast.values()].some(p=>p.size===2),'speaker and court always coupled')
 // Both sides of the hall, with practice nets between the camera and
 // the court. On take 6 we only catch the second impact.
-for(const [kind,age,seeds] of [['emptyNet',1.75,[0,31]],['emptyNet',2.76,[6]],['scoreFault',3.34,[42,62]]]){
+for(const [kind,age,seeds] of [['emptyNet',1.75,[0,50]],['emptyNet',2.76,[6]],['scoreFault',3.34,[42,62,9]]]){
   for(const seed of seeds)walk('school',seed,{panic:0,drift:1,zoom:1},72,{kind,age})
 }
 // When the operator spends this opportunity on the speaker or keeps
 // walking, the score still changes, with no second camera stop.
-for(const seed of [1,9]){
+for(const seed of [1,13]){
   const shot=walk('school',seed,{panic:0,drift:1,zoom:1},72)
   assert(shot.calls.includes('scoreFault'))
   assert(!shot.checks.some(([action])=>action==='scoreFault'))

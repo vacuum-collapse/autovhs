@@ -257,6 +257,8 @@ for(const [name,seed,mild,extra] of [
   ['door',7,true],['salon',1,true,'layout=original'],['gates',3,true],['banquet',1,true],
   ['salon',1,true],['salon',20],['salon',24,true,'density=1&clutter=1'],
   ['stairs',1],['enfilade',2],['enfilade',10],['enfilade',99,true],
+  ['enfilade',11],['enfilade',13,true],['enfilade',43,false,'density=1&clutter=1'],
+  ['enfilade',73,true,'density=1&clutter=1'],
   ['classrooms',12,false,'density=1&weirdness=1&complexity=1&rubble=1&clutter=1&cleanliness=0'],
 ])if(enabled(name))walk(name,seed,0,mild,extra)
 // Interrupt actual crouches, an out-of-sight ring, and doors already moving.

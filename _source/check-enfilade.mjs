@@ -44,7 +44,18 @@ for(let i=0;i<n;i++){
   const room=plan(spec),c=room.custom,A=c.apartment,L=A.links
   const name=seed+' at '+entry
   assert.equal(room.kind,'enfilade',name)
-  assert(A.n>=2&&A.n<=7&&A.rooms.length>=A.n&&A.rooms.length<=A.n+1,name)
+  assert(A.n>=2&&A.n<=7&&A.rooms.length>=A.n&&A.rooms.length<=min(8,A.n+(A.mode?2:1)),name)
+  for(const g of A.links)if(g.branch){
+    assert(g.a<A.n&&g.b>=0&&g.b<A.rooms.length,name+' unconnected side room')
+    assert.equal(A.rooms[g.a].z,A.rooms[g.b].z,name+' detached floor')
+    const normal=(a,b)=>abs((a.x-b.x)*g.nx+(a.y-b.y)*g.ny)
+    for(const id of [g.a,g.b]){
+      const f=A.rooms[id].faces.find(f=>f.gate===g.id)
+      assert(f&&abs(normal(g,f)-.09)<.00001,name+' off-centre side wall')
+      const [x,y]=onFace(f,f.u,-.09)
+      assert(hypot(g.x-x,g.y-y)<.0001,name+' missing reveal')
+    }
+  }
   if(i<21){
     const alt=lightPlan(spec).room
     assert.deepEqual(alt.custom.apartment,A,name+' cueing must agree with the builder')
@@ -209,7 +220,7 @@ for(const [i,seed] of takes.entries()){
 }
 assert(settled>75&&doorGap>.26&&doorGap<2)
 if(!process.env.NO_MESH){
-  for(const [seed,controls] of [[2592,{}],[2596,{}],[2595,{}],[2599,full],[2590,{}]]){
+  for(const [seed,controls] of [[2592,{}],[2596,{layout:'original'}],[2595,{layout:'original'}],[2599,full],[2590,{}]]){
     const {spec}=start(seed,controls),room=build(spec)
     const v=room.v,n=v.length/12
     assert(n>10000&&n<640000&&Number.isInteger(n),seed+' mesh budget')

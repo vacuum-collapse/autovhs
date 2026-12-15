@@ -1,3 +1,6 @@
+import {campus,turnHall,ballOffset} from './gym-campus.js'
+import {campusLight,buildCampus} from './gym-rotation.js'
+import {practiceVS,practicePaint} from './gym-practice.js'
 import {surveyEnd,endPaint,homeSkirting} from './gym-survey.js'
 import {shutterVS,shutterFS} from './gym-entry.js'
 import {awardFinish,baizeFinish} from './gym-silver.js'
@@ -51,6 +54,8 @@ export function planSchool({id,seed,profile={},last,entry,sign,r,ri,wall,node,ai
   const wallX=entry*sign,bleachers={x:sign*(-7.42+r()*1.35),y:39.46,z:1.55}
   const custom={type:'school',court,sign,turn,far,ball,bleachers,towardPool:last!=='pool',noAuto:true,lights:[],practicals:[],
     stops:[],parts:[],highBays:[],retracted:r()<.46}
+  if(turnHall(crossing,profile,schoolFraction(roomKey^0x876dea1c)))
+    return campus(custom,{entry,wall,node,aim,depth,profile},schoolDice(roomKey^0x766cde5b))
   if(crossing)custom.crossing=crossing
   surveyEnd(custom,profile,schoolDice(roomKey^0x39cd7b51),wall)
   const X=u=>sign*u,lead=X(inlet?.mouth??entry)
@@ -193,6 +198,7 @@ export function planSchool({id,seed,profile={},last,entry,sign,r,ri,wall,node,ai
 
 export const schoolVS=`
   ${shutterVS}
+  ${practiceVS}
   if(kind==136&&coord.z<-1.){
     // A ribbon 209 mm long. Release from an angle of .736 radians,
     // lose energy to each contact, then settle clear of the bowl.
@@ -245,13 +251,13 @@ export const schoolVS=`
     // Cord displacement grows from zero at the twelve fixed hooks.
     // Impulses travel down the braid, then lose energy to the loose hem.
     float hang=uv.y*uv.y;
-    if(P.x*gameBall.z>0.){
+    bool crossCourt=uv.x<-.5;
+    if(crossCourt||P.x*gameBall.z>0.){
       float a=max(0.,courtTime.z-1.42-.086*uv.y);
       float b=max(0.,a-1.05);
       float swing=sin(10.*a)*exp(-2.401*a)-.48*sin(10.*b)*exp(-2.61*b);
-      P.y+=.212*hang*swing;
+      P.xy+=(crossCourt?vec2(-.212*gameBall.z,-.113):vec2(-.113*gameBall.z,.212))*hang*swing;
       P.z+=.083*hang*swing*swing;
-      P.x-=.113*gameBall.z*hang*swing;
     }
     kind=20;
   }
@@ -265,13 +271,18 @@ export const schoolVS=`
     P.z+=(.26-uv.y)*(.137*knock+.098*aftershock);
   }
   if(kind==65||kind==67||kind>=400&&kind<=419||kind>=136&&kind<=139)local.y=point.y;
-  if(kind==64){
+  if(kind==994){
+    local.xy=gameBall.z*vec2(point.y-gameBall.y,gameBall.x-point.x)+vec2(0.,29.-${ballOffset});
+    kind=65;
+  }
+  if(kind==64||kind==993){
     // CPU has stored the 35 working lamps in the low bits and the court
     // drawing in the high bits. Decode once per vertex before interpolation.
     local.y=point.y;
     float survey=floor(coord.y/131072.);
     float field=floor(coord.z/262144.);
     local.z=mod(survey,32.)+32.*mod(field,32.)+1024.*floor(survey/32.)+4096.*floor(field/32.);
+    if(kind==993){local.z+=8192.;kind=64;}
     uv=mod(coord.yz,vec2(131072.,262144.));
   }
   if(kind==66||kind==412){
@@ -315,7 +326,8 @@ export const schoolFS=`
   }else if(kind==64){
     // The tongue-and-groove strip floor is laid across the length of the
     // building. Each course has its own pack of long and short boards.
-    vec2 h=vec2(P.x,local.y-29.);
+    bool turned=local.z>=8192.;
+    vec2 h=turned?gameBall.z*vec2(local.y-gameBall.y,gameBall.x-P.x)-vec2(0.,${ballOffset}):vec2(P.x,local.y-29.);
     vec2 dx=dFdx(h),dy=dFdy(h);
     vec2 pixel=max(abs(dx)+abs(dy),vec2(.0001));
     float strip=floor((h.y+.037)/.05715);
@@ -347,7 +359,7 @@ export const schoolFS=`
     // The survey crew occasionally paints around an absent obstruction.
     // Re-project only the markings. Grain, foot marks and reflections stay
     // fixed on the actual timber, and both rims stay over their own keys.
-    float courtCode=floor(local.z+.5);
+    float courtCode=mod(floor(local.z+.5),8192.);
     int shape=int(mod(courtCode,8.));
     float sweep=mod(floor(courtCode/32.),8.)*.11+.72;
     int scheme=int(mod(floor(courtCode/8.),4.));
@@ -400,6 +412,7 @@ export const schoolFS=`
       float side=max(vCourt.x-6.836,vCourt.y-4.50);
       float stripe=step(side,.031)*max(line(side,.024),max(line(vCourt.x,.019),line(vCourt.x-2.96,.019)));
       c=mix(c,vec3(.084,.173,.192),.74*stripe);
+      ${practicePaint}
     }
     if(mod(courtCode,512.)>=256.){
       // A faded second half-way line with its own offset jump circle.
@@ -466,6 +479,13 @@ export const schoolFS=`
     float polish=clamp(.268+.566*upkeep.x+.393*dust.g-.214*abrasion-.156*wheel-.232*grey*abrasion,0.,1.);
     c*=.758+.216*dust.g+.162*finish.g+.068*wheel-.046*overlap;
     float wallGap=min(18.3-k.x,13.-k.y);
+    if(turned){
+      // The perimeter strip belongs to the floor, even on courts with
+      // a dogleg sideline, a narrow key, or a goal embedded in the wall.
+      float endX=work<.5?18.3:12.425+extra+(work<1.5?3.18:work<2.5?4.494:.132);
+      float along=gameBall.z*h.x;
+      wallGap=min(13.-abs(h.y),min(endX-along,18.3+along));
+    }
     float border=line(wallGap-.081,.004)+.75*line(wallGap-.109,.012);
     c*=1.-.24*exp(-6.*max(.0,wallGap))-.273*border;
     vec2 scratch=vec2(.021*(scurf.g-.41)+.018*(grain-.31),
@@ -475,6 +495,7 @@ export const schoolFS=`
     highlight(glint,.086-.067*polish,(.183+.126*finish.b+.241*grazing));
     // Decode the actual lit units. A round reflector and a wire-guarded
     // trough have different projected areas on the same resin finish.
+    if(turned)glint.xy=gameBall.z*vec2(glint.y,-glint.x);
     bool roundBay=scheme==1||scheme==2||sweep<1.046;
     vec2 ghost=h+glint.xy*(6.37/max(.06,glint.z));
     vec2 bank=round(ghost/vec2(5.,5.25));
@@ -1187,45 +1208,48 @@ export function buildSchool(room,api){
   const inlet=crossing?.inlet,outlet=crossing?.outlet,mouth=inlet?.mouth??entry
   const end=inlet?.frontage==='end',centre=inlet?.frontage==='centre'
   const roll=schoolDice(court.roomKey^0xca85e901)
-  const light=courtLight(api.light,court.panes)
-  masonry(room,api)
-  for(const w of room.custom.homeWalls||[])box(...w,65,.542)
-  // No floor or ceiling is needed in the sealed voids beside the narrow
-  // corridors. Keep the mesh fine at the occupied perimeter instead.
+  const wing=room.custom.campus
   const X=u=>sign*u
-  for(const [cx,half,y,Y] of [[entry,1.85,0,11.44],[0,halfSpan+.03,11.44,gymFront],
-    [X(far),1.85,gymBack,49.74],[0,halfSpan+.03,49.74,53.93],[exit,1.85,53.93,depth]]){
-    if(y===0&&inlet||y===11.44&&centre)continue
-    const x=cx-half,w=2*half,d=Y-y
-    const cols=Math.ceil(w/.276),rows=Math.ceil(d/.276),across=half>3
-    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const point=[x+w*i/cols,y+d*j/rows,0]
-      const cross=across?d*(j/rows-.5):w*(i/cols-.5)
-      const id=vert(point,up,67,cross,across?-d*.5:half,light(...point,up,true))
-      if(i&&j)quad(id-cols-2,id-cols-1,id-1,id)
-    }
-    face([x,y,2.76],[w,0,0],[0,d,0],down,415,.51)
-  }
-  {
-    // Keep both words in the exact-integer range of a highp float. Each
-    // inoperative light should leave a real gap in the reflected row.
-    const nets=crossing?.screens.some(a=>a.kind==='net')
-    const extension=room.custom.annex
-    const dims=[(court.shape+8*court.scheme+32*(extension?.type||0))*131072,
-      (Math.min(7,Math.floor(court.scale*8))+(court.echoes?8:0)+(nets?16:0)+(extension?.inset?32:0))*262144]
-    for(const [k,b] of highBays.entries())if(b.power)dims[k<17?0:1]+=2**(k<17?k:k-17)
-    const floor=(x,X,y,Y,cols,rows)=>{
+  const light=wing?campusLight(room,api):courtLight(api.light,court.panes)
+  if(!wing){
+    masonry(room,api)
+    for(const w of room.custom.homeWalls||[])box(...w,65,.542)
+    // No floor or ceiling is needed in the sealed voids beside the narrow
+    // corridors. Keep the mesh fine at the occupied perimeter instead.
+    for(const [cx,half,y,Y] of [[entry,1.85,0,11.44],[0,halfSpan+.03,11.44,gymFront],
+      [X(far),1.85,gymBack,49.74],[0,halfSpan+.03,49.74,53.93],[exit,1.85,53.93,depth]]){
+      if(y===0&&inlet||y===11.44&&centre)continue
+      const x=cx-half,w=2*half,d=Y-y
+      const cols=Math.ceil(w/.276),rows=Math.ceil(d/.276),across=half>3
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-        const point=[x+(X-x)*i/cols,y+(Y-y)*j/rows,0]
-        const id=vert(point,up,64,...dims,light(...point,up,true))
+        const point=[x+w*i/cols,y+d*j/rows,0]
+        const cross=across?d*(j/rows-.5):w*(i/cols-.5)
+        const id=vert(point,up,67,cross,across?-d*.5:half,light(...point,up,true))
         if(i&&j)quad(id-cols-2,id-cols-1,id-1,id)
       }
-      face([x,y,roof],[X-x,0,0],[0,Y-y,0],down,65,.764)
+      face([x,y,2.76],[w,0,0],[0,d,0],down,415,.51)
     }
-    floor(-halfSpan-.03,halfSpan+.03,gymFront,gymBack,108,76)
-    if(extension?.x>halfSpan){
-      const {x,a,b}=extension,l=halfSpan+.03,r=x+.016
-      floor(sign<0?-r:l,sign<0?-l:r,a,b,Math.ceil((r-l)/.344),Math.ceil((b-a)/.344))
+    {
+      // Keep both words in the exact-integer range of a highp float. Each
+      // inoperative light should leave a real gap in the reflected row.
+      const nets=crossing?.screens.some(a=>a.kind==='net')
+      const extension=room.custom.annex
+      const dims=[(court.shape+8*court.scheme+32*(extension?.type||0))*131072,
+        (Math.min(7,Math.floor(court.scale*8))+(court.echoes?8:0)+(nets?16:0)+(extension?.inset?32:0))*262144]
+      for(const [k,b] of highBays.entries())if(b.power)dims[k<17?0:1]+=2**(k<17?k:k-17)
+      const floor=(x,X,y,Y,cols,rows)=>{
+        for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+          const point=[x+(X-x)*i/cols,y+(Y-y)*j/rows,0]
+          const id=vert(point,up,64,...dims,light(...point,up,true))
+          if(i&&j)quad(id-cols-2,id-cols-1,id-1,id)
+        }
+        face([x,y,roof],[X-x,0,0],[0,Y-y,0],down,65,.764)
+      }
+      floor(-halfSpan-.03,halfSpan+.03,gymFront,gymBack,108,76)
+      if(extension?.x>halfSpan){
+        const {x,a,b}=extension,l=halfSpan+.03,r=x+.016
+        floor(sign<0?-r:l,sign<0?-l:r,a,b,Math.ceil((r-l)/.344),Math.ceil((b-a)/.344))
+      }
     }
   }
   const ink=[.014,.016,.018],steel=[.205,.222,.218],white=[.78,.76,.66],teal=[[.038,.134,.141],[.24,.041,.018],[.044,.074,.213],[.023,.166,.077]][court.scheme]
@@ -1271,7 +1295,7 @@ export function buildSchool(room,api){
       }
     }
   }
-  for(const s of [-1,1]){
+  if(!wing)for(const s of [-1,1]){
     for(const [x,y,Y] of [[entry,0,11.44],[X(far),42.2,49.74],[exit,53.93,depth]]){
       if(y===0&&inlet||y===42.2&&outlet&&s===sign)continue
       const f=wallFrame(x+s*1.83,(y+Y)*.5,-s,0)
@@ -1288,7 +1312,7 @@ export function buildSchool(room,api){
     if(room.custom.homeWalls&&s===sign)homeSkirting(room.custom,{cove,wallFrame})
     else cove(wallFrame(s*halfSpan,29,-s,0),26)
   }
-  for(const [x,y,Y,n] of [[X(turn),15.8,1.07,-1],[X(far),42,1.1,-1],
+  if(!wing)for(const [x,y,Y,n] of [[X(turn),15.8,1.07,-1],[X(far),42,1.1,-1],
     [X(turn),16,1.07,1],[mouth,11.44,1.83,1],[X(far),49.74,1.83,1],[exit,53.93,1.83,-1]]){
     if(y===11.44&&inlet?.frontage){
       if(end)cove(wallFrame(0,11.44,0,1),2*halfSpan)
@@ -1471,6 +1495,75 @@ export function buildSchool(room,api){
   const hinges=schoolDice(court.roomKey^0x84334)
   const doorPaint=rand()<.48?[.286,.079,.049]:[.075,.168,.241]
   const doors=(frame,open,paint,approach)=>doorway(api,frame,open,paint,hinges,approach)
+  function gong(){
+    // Pressed gong, rolled rim, central nut, striker and conduit clips.
+    // The sound source and the actual centre of the casting share a datum.
+    const {nx=0,ny=-1}=bell,shift=bell.z-2.05
+    const stop=wallFrame(bell.x-.096*nx,bell.y-.096*ny,nx,ny)
+    const bellLight=light(bell.x,bell.y,bell.z,stop.normal)
+    const cast=tint(steel,bellLight)
+    stop.b(0,.036,1.888+shift,.304,.075,.322,tint(cast,.52),40)
+    stop.b(0,.078,1.896+shift,.288,.013,.303,tint(cast,.28),40)
+    for(const s of [-1,1])for(const z of [1.907,2.176])
+      stop.b(s*.131,.089,z+shift,.012,.008,.012,cast,131)
+    stop.t([0,.034,2.209+shift],[0,.034,2.76],.012,cast,131,8)
+    if(!shift)for(const z of [2.236,2.574]){
+      stop.b(0,.018,z,.044,.036,.021,cast,40)
+      stop.t([0,.034,z],[0,.034,z+.019],.017,cast,131)
+    }
+    const rings=[[.01,.172,.037],[.041,.17,.163],[.095,.157,.41],
+      [.132,.131,.73],[.144,.114,.95],[.144,.096,.988],[.137,.091,.77]]
+    for(let j=0;j<rings.length;j++){
+      const [r,d,side]=rings[j]
+      for(let i=0;i<=28;i++){
+        const a=i/28*2*pi,c=Math.cos(a),s=Math.sin(a)
+        const force=Math.sqrt(1-side*side)
+        const n=[-ny*c*side+nx*force,nx*c*side+ny*force,s*side]
+        const p=stop.at(r*c,d,bell.z+r*s)
+        const paint=tint([.687,.046,.023],.91+.46*side*s+.571*(1-side))
+        const q=vert(p,n,419,i/28,j/(rings.length-1),tint(paint,bellLight))
+        if(i&&j)quad(q-30,q-29,q-1,q)
+      }
+    }
+    sphere(...stop.at(0,.173,bell.z),.014,131,cast,10,5,.31)
+    stop.t([0,.169,bell.z],[0,.179,bell.z],.012,cast,131,6)
+    stop.t([-.128,.102,1.912+shift],[-.155,.111,1.997+shift],.007,tint(cast,.46),131)
+    sphere(...stop.at(-.154,.111,1.998+shift),.016,131,cast,8,4)
+    if(shift)return
+    stop.b(0,.008,1.724,.268,.017,.106,tint(scarlet,1.16),40)
+    stop.f(0,.018,1.731,.254,.092,tint(scarlet,.621),404)
+    api.letter('CLASS BELL',stop.at(0,.019,1.778),stop.normal,.035,white,.231,{tracking:.026})
+  }
+  function poolDoor(){
+    // Anodised jambs and channel drain mark the dry side of the footbath.
+    // Stop before y=depth, keeping the adjoining pool mesh interchangeable.
+    const pool=wallFrame(exit,depth-.2,0,-1)
+    const threshold=tint(steel,light(exit,depth-.35,.05,up))
+    schoolPlate(api,pool,room.custom.towardPool?'SWIMMING POOL':'SOUTH HALL',[.057,.154,.218])
+    for(const s of [-1,1]){
+      pool.b(s*1.204,-.081,0,.068,.223,2.267,threshold,131)
+      pool.b(s*1.178,.031,.009,.019,.012,2.211,tint(threshold,.47),131)
+      pool.b(s*1.181,-.061,.014,.026,.021,2.201,tint(threshold,.703),40)
+      for(const z of [.286,.937,1.851])pool.f(s*1.209,.033,z,.011,.011,tint(ink,.818))
+    }
+    pool.b(0,-.076,2.204,2.466,.221,.067,threshold,131)
+    pool.b(0,-.072,.001,2.344,.186,.012,tint(threshold,1.638),131)
+    if(room.custom.towardPool){
+      pool.b(0,.141,.001,2.342,.153,.008,tint(threshold,.294),40)
+      for(const s of [-1,1])pool.b(0,.143+s*.077,.004,2.34,.011,.008,threshold,131)
+      for(let i=0;i<62;i++){
+        const x=(i-30.5)*.0376
+        face(pool.at(x-.01,.066,.01),[.02,0,0],[0,-.151,0],up,131,8,tint(threshold,1.519))
+      }
+    }
+  }
+  if(wing){
+    buildCampus(room,api,{...fit,cove,lockers,doors,doorPaint})
+    for(const p of room.custom.pages)pagingHorn(api,p.x,p.y,p.z,-1,p.z>3?roof:2.76)
+    gong()
+    poolDoor()
+    return
+  }
   for(const {left:A,right:B,bottom,top} of windows(crossing,turn)){
     const glassA=X(A),glassB=X(B),span=Math.abs(glassA-glassB)
     const bays=Math.ceil(span/1.49),bayWidth=span/bays
@@ -1521,66 +1614,13 @@ export function buildSchool(room,api){
   doors(wallFrame(X(far)-1.83*sign,45.07,sign,0),false,doorPaint)
   if(!centre)for(const s of [-1,1])bulkhead(api,wallFrame(s*halfSpan,13.58,-s,0))
   for(const p of room.custom.pages)pagingHorn(api,p.x,p.y,p.z,-1,p.y===42?roof:2.76)
-  // Pressed gong, rolled rim, central nut, striker and conduit clips.
-  // The sound source and the actual centre of the casting share a datum.
-  const stop=wallFrame(bell.x,bell.y+.096,0,-1)
-  const bellLight=light(bell.x,bell.y,bell.z,[0,-1,0])
-  const cast=tint(steel,bellLight)
-  stop.b(0,.036,1.888,.304,.075,.322,tint(cast,.52),40)
-  stop.b(0,.078,1.896,.288,.013,.303,tint(cast,.28),40)
-  for(const s of [-1,1])for(const z of [1.907,2.176])
-    stop.b(s*.131,.089,z,.012,.008,.012,cast,131)
-  stop.t([0,.034,2.209],[0,.034,2.76],.012,cast,131,8)
-  for(const z of [2.236,2.574]){
-    stop.b(0,.018,z,.044,.036,.021,cast,40)
-    stop.t([0,.034,z],[0,.034,z+.019],.017,cast,131)
-  }
-  const rings=[[.01,.172,.037],[.041,.17,.163],[.095,.157,.41],
-    [.132,.131,.73],[.144,.114,.95],[.144,.096,.988],[.137,.091,.77]]
-  for(let j=0;j<rings.length;j++){
-    const [r,d,side]=rings[j]
-    for(let i=0;i<=28;i++){
-      const a=i/28*2*pi,c=Math.cos(a),s=Math.sin(a)
-      const n=[c*side,-Math.sqrt(1-side*side),s*side]
-      const p=stop.at(r*c,d,bell.z+r*s)
-      const paint=tint([.687,.046,.023],.91+.46*side*s+.571*(1-side))
-      const q=vert(p,n,419,i/28,j/(rings.length-1),tint(paint,bellLight))
-      if(i&&j)quad(q-30,q-29,q-1,q)
-    }
-  }
-  sphere(bell.x,15.627,bell.z,.014,131,cast,10,5,.31)
-  stop.t([0,.169,bell.z],[0,.179,bell.z],.012,cast,131,6)
-  stop.t([-.128,.102,1.912],[-.155,.111,1.997],.007,tint(cast,.46),131)
-  sphere(bell.x-.154,15.689,1.998,.016,131,cast,8,4)
-  stop.b(0,.008,1.724,.268,.017,.106,tint(scarlet,1.16),40)
-  stop.f(0,.018,1.731,.254,.092,tint(scarlet,.621),404)
-  api.letter('CLASS BELL',stop.at(0,.019,1.778),stop.normal,.035,white,.231,{tracking:.026})
+  gong()
   // Match the acoustic ceiling's hanger strips in both corridor wings.
   for(const [a,b] of [[0,15.8],[42.2,depth]]){
     for(let x=-18;x<18.1;x+=1.2)block(x,(a+b)*.5,2.75,.019,b-a,.009,tint(steel,.49))
     for(let y=.6*Math.floor(a/.6+1);y<b;y+=.6)block(0,y,2.75,36.64,.018,.009,tint(steel,.46))
   }
-  // Anodised jambs and channel drain mark the dry side of the footbath.
-  // Stop before y=depth, keeping the adjoining pool mesh interchangeable.
-  const pool=wallFrame(exit,depth-.2,0,-1)
-  const threshold=tint(steel,light(exit,depth-.35,.05,up))
-  schoolPlate(api,pool,room.custom.towardPool?'SWIMMING POOL':'SOUTH HALL',[.057,.154,.218])
-  for(const s of [-1,1]){
-    pool.b(s*1.204,-.081,0,.068,.223,2.267,threshold,131)
-    pool.b(s*1.178,.031,.009,.019,.012,2.211,tint(threshold,.47),131)
-    pool.b(s*1.181,-.061,.014,.026,.021,2.201,tint(threshold,.703),40)
-    for(const z of [.286,.937,1.851])pool.f(s*1.209,.033,z,.011,.011,tint(ink,.818))
-  }
-  pool.b(0,-.076,2.204,2.466,.221,.067,threshold,131)
-  pool.b(0,-.072,.001,2.344,.186,.012,tint(threshold,1.638),131)
-  if(room.custom.towardPool){
-    pool.b(0,.141,.001,2.342,.153,.008,tint(threshold,.294),40)
-    for(const s of [-1,1])pool.b(0,.143+s*.077,.004,2.34,.011,.008,threshold,131)
-    for(let i=0;i<62;i++){
-      const x=(i-30.5)*.0376
-      face(pool.at(x-.01,.066,.01),[.02,0,0],[0,-.151,0],up,131,8,tint(threshold,1.519))
-    }
-  }
+  poolDoor()
   installSeating(room,api,fit)
   installClock(room,api,fit)
   installRebound(room,api,fit)

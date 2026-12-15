@@ -2,6 +2,7 @@
 // survives. Leases leave traces as odd widths, paired openings, through
 // counters and doors between rooms that used to be the same room.
 // The route is selected on the adjacency graph before adding furniture.
+import {lineReturn} from './office-alterations.js'
 const {abs,min,max,round,floor,hypot}=Math
 function shuffled(a,r){
   for(let n=a.length-1;n>0;n--){
@@ -11,7 +12,7 @@ function shuffled(a,r){
   return a
 }
 const clamp=(x,a,b)=>max(a,min(x,b))
-function spans(lo,hi,n,r,amount,small){
+export function spans(lo,hi,n,r,amount,small){
   const weights=Array.from({length:n},()=>.48+amount*r())
   let length=hi-lo-small*n
   if(length<0){small=(hi-lo)/n;length=0}
@@ -29,7 +30,7 @@ function spans(lo,hi,n,r,amount,small){
 
 // Keep a real width on both sides of the incoming connection. One
 // very short outside bay can be absorbed into the approach room.
-function houseAxis(width,n,entry,r,narrow){
+export function houseAxis(width,n,entry,r,narrow){
   const a=spans(-width,width,n,r,1.81,3.349)
   const edge=narrow?2.12:1.756
   for(let i=1;i<a.length-1;i++)if(abs(a[i]-entry)<edge){
@@ -104,17 +105,10 @@ function character(kind){
   const [closure,bend,back,side]=data[kind]||data.offices
   return {closure,bend,return:back,side}
 }
-const key=(a,b)=>min(a,b)*512+max(a,b)
-export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
-  const style=character(kind),grand=kind==='maze',isLow=kind==='narrow'
-  style.neck=isLow
-  const pillars=kind==='columns',files=kind==='archive',show=kind==='gallery'
-  const extent=grand?1.57:1
-  const across=round(extent*(3.46+1.39*r()+1.274*p.complexity)+(pillars||files?.81:0))
-  const long=round(extent*(3.5+1.34*r()+1.513*p.complexity)+(pillars?1.52:0))
-  const xs=houseAxis(width,across,entry,r,isLow)
-  const depth=maxDepth||1.2*round((long*(4.176+1.723*p.scale)+r()*1.973+(isLow?3.39:0))/1.2)
-  const ys=isLow?[0,...spans(8.11+1.77*r(),depth,long-1,r,1.73,3.47)]:spans(0,depth,long,r,1.63,3.663)
+export const jointKey=(a,b)=>min(a,b)*512+max(a,b)
+// The same joint addresses are used for corridors, sales counters,
+// shutters, finish carpentry and the station reservations.
+export function leaseGrid(xs,ys){
   const nx=xs.length-1,ny=ys.length-1
   const cells=[],joints=new Map(),edges=[]
   const make=(a,b)=>{
@@ -122,7 +116,7 @@ export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
     const c=cells[a],j=c.j,i=c.i
     const L=vertical?ys[j]:xs[i],R=vertical?ys[j+1]:xs[i+1]
     const at=vertical?xs[i+1]:ys[j+1]
-    const joint={a,b,vertical,L,R,at,key:key(a,b)}
+    const joint={a,b,vertical,L,R,at,key:jointKey(a,b)}
     cells[a].adj.push(b);cells[b].adj.push(a)
     edges.push(joint);joints.set(joint.key,joint)
   }
@@ -134,6 +128,19 @@ export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
     if(i)make(id-1,id)
     if(j)make(id-nx,id)
   }
+  return {nx,ny,cells,edges,joints}
+}
+export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
+  const style=character(kind),grand=kind==='maze',isLow=kind==='narrow'
+  style.neck=isLow
+  const pillars=kind==='columns',files=kind==='archive',show=kind==='gallery'
+  const extent=grand?1.57:1
+  const across=round(extent*(3.46+1.39*r()+1.274*p.complexity)+(pillars||files?.81:0))
+  const long=round(extent*(3.5+1.34*r()+1.513*p.complexity)+(pillars?1.52:0))
+  const xs=houseAxis(width,across,entry,r,isLow)
+  const depth=maxDepth||1.2*round((long*(4.176+1.723*p.scale)+r()*1.973+(isLow?3.39:0))/1.2)
+  const ys=isLow?[0,...spans(8.11+1.77*r(),depth,long-1,r,1.73,3.47)]:spans(0,depth,long,r,1.63,3.663)
+  const {nx,ny,cells,edges,joints}=leaseGrid(xs,ys)
   const start=max(0,min(nx-1,xs.findIndex(x=>x>entry)-1))
   const last=shuffled(cells.slice(-nx).filter(q=>abs(q.x)<6.473),r)
   const goal=(last.find(q=>q.i!==start)||last[0]||cells.at(-1)).id
@@ -170,7 +177,7 @@ export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
     parents[a]=b;edge.open=true
   }
   for(let i=1;i<route.length;i++){
-    const edge=joints.get(key(route[i-1],route[i]))
+    const edge=joints.get(jointKey(route[i-1],route[i]))
     edge.walked=true;connect(edge)
   }
   const selected=new Set(route)
@@ -196,7 +203,7 @@ export function newLease({kind,r,entry,profile:p,width=12,maxDepth}){
   for(let i=1;i<nx;i++)for(let j=1;j<ny;j++){
     const a=i-1+(j-1)*nx
     const links=[[a,a+1],[a,a+nx],[a+nx,a+nx+1],[a+1,a+nx+1]]
-    const degree=links.map(pair=>joints.get(key(...pair))).filter(e=>!e.full).length
+    const degree=links.map(pair=>joints.get(jointKey(...pair))).filter(e=>!e.full).length
     if(!degree&&r()>(pillars?.947:show?.534:.319))continue
     const size=degree?(files?.47:.289+.213*r()):.537+.538*r()
     const round=!degree&&r()<.568
@@ -221,7 +228,7 @@ export function leaseWalk(plan,r){
   for(let i=0;i<route.length;i++){
     const id=route[i],here=cells[id]
     const next=i<route.length-1?cells[route[i+1]]:null
-    const edge=next?lookup.get(key(id,next.id)):null
+    const edge=next?lookup.get(jointKey(id,next.id)):null
     const dx=edge?next.i-here.i:0,dy=edge?next.j-here.j:1
     const x=edge?.x??exit,y=edge?.y??depth
     let h=here.x+(r()-.5)*(here.w-2.67)*.438
@@ -258,7 +265,7 @@ export function leaseWalk(plan,r){
 // widths for the physical reservations and the finish carpenter.
 export function leaseSpaces(plan,r,ceiling=2.76){
   const {kind,edges,posts,depth,entry,cells,route}=plan
-  const sockets=new Map(),walls=[],trims=[]
+  const sockets=new Map(),walls=[],trims=[],joinery=[]
   const part=(x,y,X,Y,z,Z,attributes)=>{
     if(X-x<.001||Y-y<.001||Z-z<.001)return
     const b={x,y,z,X,Y,Z,...attributes}
@@ -273,19 +280,47 @@ export function leaseSpaces(plan,r,ceiling=2.76){
   const bearing=(x,y)=>sockets.get(x+':'+y)||0
   for(const q of edges){
     const {vertical,full,open,hatch,L,R,at,center,width,thick,head}=q
-    if(full)continue
+    if(full&&!q.beam)continue
     const lo=L+(vertical?bearing(at,L):bearing(L,at))
     const hi=R-(vertical?bearing(at,R):bearing(R,at))
-    const run=(a,b,z=0,Z=ceiling,offset=0)=>{
-      const e=thick*.5+offset
-      return vertical?part(at-e,a,at+e,b,z,Z,{edge:q.key}):part(a,at-e,b,at+e,z,Z,{edge:q.key})
+    const run=(a,b,z=0,Z=ceiling,t=at,w=thick)=>{
+      const e=w*.5
+      return vertical?part(t-e,a,t+e,b,z,Z,{edge:q.key}):part(a,t-e,b,t+e,z,Z,{edge:q.key})
     }
-    if(!open&&!hatch){run(lo,hi);continue}
+    const detail=(type,a,b,h)=>joinery.push({type,at,vertical,a,b,h,thick,edge:q.key})
+    if(q.beam){
+      run(lo,hi,head)
+      detail('beam',lo,hi,head)
+      continue
+    }
+    if(q.screen){
+      run(lo,hi,0,q.screen)
+      detail('screen',lo,hi,q.screen)
+      continue
+    }
+    if(!open&&!hatch&&!q.sill){run(lo,hi);continue}
     const a=clamp(center-width*.5,lo,hi),b=clamp(center+width*.5,lo,hi)
     run(lo,a);run(b,hi)
     if(head)run(a,b,head,ceiling)
-    if(hatch)run(a,b,0,.949)
-    if(hatch||head&&q.next&&r()<.682){
+    if(q.leaves)for(const leaf of q.leaves){
+      const {at:t,a,b,h,thick:w}=leaf
+      run(a-.103,a,0,h,t,w)
+      run(b,b+.103,0,h,t,w)
+      run(a-.103,b+.103,h,h+.103,t,w)
+      joinery.push({type:'leaf',vertical,edge:q.key,...leaf})
+    }
+    if(q.sill){
+      run(a,b,0,q.sill)
+      detail(q.recess?'return':'blind',a,b,head)
+      const panel=joinery.at(-1)
+      panel.sill=q.sill
+      if(q.recess){
+        panel.recess=q.recess
+        lineReturn(panel,part,ceiling)
+      }
+    }else if(hatch)run(a,b,0,.949)
+    if(head&&plan.scheme&&!q.sill)detail(hatch?'counter':'door',a,b,head)
+    if(hatch||head&&q.next&&!q.sill&&(plan.scheme||r()<.682)){
       trims.push({at,vertical,a,b,head,thick,hatch,edge:q.key})
     }
   }
@@ -296,18 +331,18 @@ export function leaseSpaces(plan,r,ceiling=2.76){
     const y=3.163+r()*.42,Y=front.d-2.719
     const z=1.621+r()*.279
     if(w>.887&&Y-y>1.853){
-      part(entry-w-.175,.413,entry-w,Y+.137,0,ceiling)
-      part(entry+w,.413,entry+w+.175,Y+.137,0,ceiling)
+      const start=plan.scheme?1.38:.413
+      part(entry-w-.175,start,entry-w,Y+.137,0,ceiling)
+      part(entry+w,start,entry+w+.175,Y+.137,0,ceiling)
       part(entry-w,y,entry+w,Y,z,ceiling)
       low={y,Y,z,x:entry-w,X:entry+w}
     }
   }
-  return {walls,trims,low}
+  return {walls,trims,low,joinery}
 }
 
-export function leasePassage(kind,entry,profile,r){
-  const plan=newLease({kind,r,entry,profile})
-  const marks=leaseWalk(plan,r)
+export function leasePassage(kind,entry,profile,r,plan=newLease({kind,r,entry,profile})){
+  const marks=plan.marks||leaseWalk(plan,r)
   const layout=leaseSpaces(plan,r)
   const {depth,exit,door,nx,ny,cells,route,revisited}=plan
   // Preserve the actual partition centres. A later tenant can use the
@@ -317,6 +352,11 @@ export function leasePassage(kind,entry,profile,r){
   const trace={nx,ny,route,revisited,trims:layout.trims,grid,
     openings:plan.edges.filter(e=>e.open).length,
     cuts:plan.edges.filter(e=>e.walked&&!e.full).length}
+  if(plan.scheme){
+    trace.scheme=plan.scheme
+    trace.joinery=layout.joinery
+    trace.uses=plan.uses
+  }
   const looks=[]
   const side=new Set(route)
   for(const a of plan.edges){

@@ -9,7 +9,7 @@ const {abs,min,max,hypot}=Math
 function unblocked(q,x,y,X,Y,target){
   // The lens can see over an occasional table, but avoid putting a
   // sideboard or a heap between the glass and the intended subject.
-  const tall=q.used.filter(c=>['television','desk','pile','mantel','chamfer'].includes(c.type))
+  const tall=q.used.filter(c=>['television','desk','pile','mantel','chamfer','divider','atelier','china','winter'].includes(c.type))
   for(let i=0;i<8;i++){
     const u=i*.119
     const a=x+(X-x)*u,b=y+(Y-y)*u
@@ -28,6 +28,12 @@ function subject(source,mirror,receiver,mark,tv){
   const drift=(-b*(mark.x-x)+a*(mark.y-y))/depth
   if(depth<1.17||abs(drift)>.753)return
   const lift=(receiver.z+(tv?1.476:1.602)-z)/depth
+  // A salon made from two bays can place the glass beyond the
+  // seven metre mirror capture limit. Allow for the moving shoulder.
+  if(receiver.use){
+    if(hypot(mark.x-x,mark.y-y,lift*depth)>6.573)return
+    if(!unblocked(receiver,mark.x,mark.y,x,y,tv?'television':'mantel'))return
+  }
   const candidates=[]
   const taste=domesticSeed(source.seed^receiver.seed^0x3e381782)()
   function tryView(kind,obj,fx,fy,fz,score){
@@ -58,6 +64,9 @@ function subject(source,mirror,receiver,mark,tv){
     const {x,y,z}=desk.glow
     tryView('desk',desk,x,y,z,source.print?.wall===desk.wall?1.591:1.291)
   }
+  const stock=source.stock
+  if(stock&&['atelier','china','winter'].includes(stock.type))
+    tryView(stock.type,stock,stock.x,stock.y,stock.type==='atelier'?1.176:.946,1.195)
   const seat=source.sofa
   if(seat)tryView('sofa',seat,seat.x,seat.y,.742,
     source.print?.wall===seat.wall?1.114:.918)

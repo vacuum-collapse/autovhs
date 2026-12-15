@@ -1,3 +1,6 @@
+import {banquetFloor} from './banquet-layout.js'
+import {functionFittings,serviceMotion} from './banquet-stage.js'
+
 // Delayed service. The buffet and the table layout share one local survey.
 // Positive x is the service lift. Mirror this axis only at the API boundary,
 // keeping the same shutter, trolley and covered-course timings either way.
@@ -31,17 +34,18 @@ export const serviceTimes={
   foldingRoom:[6.72,1.16,200],coveredCourse:[7.07,1.69,300]
 }
 
-export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
+export function planBanquet(ctx){
+  const {id,seed,entry,sign,node,aim,wall,depth,profile}=ctx
   const key=profile.seed??(seed^Math.imul(8967,id))
   const dice=stream(key^0x6753ac91),district=stream((profile.family??seed)^0x4abde07)
   const {density,ornament,consistency,weirdness}=profile
   const choose=a=>a[Math.floor(dice()*a.length)]
   const colour=Math.floor((dice()<consistency?district():dice())*4)
   const accent=[leaf,wine,[.052,.084,.144],[.281,.112,.033]][colour]
-  const entryU=entry*sign,opening=clamp(entryU,-5.75,5.75)
+  const entryU=entry*sign,originalOpening=clamp(entryU,-5.75,5.75)
   const exitU=(dice()-.5)*3.154
-  const c={type:'banquet',noAuto:true,sign,key,accent,colour,opening,entryU,exitU,
-    entryLeft:Math.min(entryU,opening)-2.08,entryRight:Math.max(entryU,opening)+2.08,
+  const c={type:'banquet',noAuto:true,sign,key,accent,colour,opening:originalOpening,entryU,exitU,
+    entryLeft:Math.min(entryU,originalOpening)-2.08,entryRight:Math.max(entryU,originalOpening)+2.08,
     finish:choose([0,1,2]),crystal:dice()<.41+.439*ornament,
     hours:choose(['07.00 - 10.00','06.30 - 09.30','06.00 - 11.00']),
     roomNumber:serviceNumber(seed,id),
@@ -49,6 +53,8 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
     repeat:weirdness>.783,
     urn:{x:-.985*sign,y:13.58,z:1.28},fan:{x:7.92*sign,y:24.11,z:2.41},
     planes:[],lamps:[],sconces:[],occluders:[],practicals:[],lights:[],stops:[],rounds:[]}
+  banquetFloor(ctx,c)
+  const {opening,outer,tiers,courseRoute,port=0}=c
   c.parquet=profile.material==='wood'||profile.material==='auto'&&c.finish===2
   c.plain=profile.material==='paint'?1:profile.material==='yellow'?2:0
   const move=(u,y,radius)=>node(sign*u,y,radius)
@@ -88,15 +94,16 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
   run(a,6.4,a,0,0,2.822)
   run(b,0,b,6.4,0,2.822)
   portal(a,b,6.263,opening,1.327,2.319,2.822,-1)
-  portal(-7.42,7.42,6.4,opening,1.327,2.319,4.213)
-  // Eight-sided winter garden with a continuous clerestory. All visible
-  // tiers follow this outer octagon, including the radial roof trusses.
-  for(const [x,y,X,Y] of [[7.42,6.4,11.84,10.82],[11.84,10.82,11.84,23.98],
-    [11.84,23.98,7.42,28.4],[-7.42,28.4,-11.84,23.98],
-    [-11.84,23.98,-11.84,10.82],[-11.84,10.82,-7.42,6.4]]){
-    run(x,y,X,Y,0,4.213,'window')
+  const boundary=outer||[[7.42,6.4],[11.84,10.82],[11.84,23.98],[7.42,28.4],
+    [-7.42,28.4],[-11.84,23.98],[-11.84,10.82],[-7.42,6.4]]
+  const north=boundary[0][0],south=boundary[boundary.length/2-1][0]
+  portal(-north,north,6.4,opening,1.327,2.319,4.213)
+  // Lay out all the glazing before the lantern and its roof trusses.
+  for(let i=1;i<boundary.length;i++){
+    const [x,y]=boundary[i-1],[X,Y]=boundary[i]
+    if(y!==Y)run(x,y,X,Y,0,4.213,'window')
   }
-  portal(-7.42,7.42,28.4,0,1.733,2.677,4.213,-1)
+  portal(-south,south,28.4,port,1.733,2.677,4.213,-1)
   // The stainless service car occupies a real recess in the coat-room
   // wall. Neither the doors nor the trolley seal the view into the shaft.
   run(5.96,19.05,5.96,20.671,0,3.368,'lift')
@@ -108,7 +115,7 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
   run(5.96,20.671,9.24,20.671,0,2.21,'car')
   run(9.24,22.529,5.96,22.529,0,2.21,'car')
   // An unoccupied passage gives the opening screen room to fold.
-  portal(-3.78,3.78,28.52,0,1.733,2.677,3.294)
+  portal(-3.78,3.78,28.52,port,1.733,2.677,3.294)
   run(-3.78,34.6,-3.78,28.52,0,3.294)
   run(3.78,28.52,3.78,34.6,0,3.294)
   portal(-3.78,3.78,34.514,0,3.36,3.109,3.294,-1)
@@ -127,21 +134,33 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
   obstruction(-8.14,22.31,1.31,4.774,.12,.941)
   const small=stream(key^0xe7497651)
   for(const sy of both){
-    for(const y of [11.7,15.46,19.24,23.04]){
-      if(sy===1&&y>17||sy<0&&y>20||small()>.56+.493*density)continue
-      const radius=.744+.111*small(),u=sy*(7.54+.568*small())
+    for(const base of [11.7,15.46,19.24,23.04]){
+      if(sy===1&&base>17||sy<0&&base>20||small()>.56+.493*density)continue
+      if(outer&&(base>17||c.rounds.length>=3&&density<.789))continue
+      const near=sy<0&&c.sideAisle
+      const radius=near?.635+.046*small():.744+.111*small()
+      const u=sy*(near?8.703+.081*small():(outer?7.891:7.54)+.568*small())
+      const y=outer?base+(base>14?.615:.196)+.449*(small()-.5):base
       c.rounds.push({x:u,y,radius,phase:small()*pi,chairs:3+Math.floor(1.43*density+small())})
+      if(near)c.walkBlocks.push({x:u*sign-1.276,y:y-1.276,X:u*sign+1.276,Y:y+1.276,z:0,Z:1.027})
       obstruction(u,y,radius*1.72,radius*1.72,.19,.757)
     }
     for(let k=0;k<3;k++){
-      const floor=.474*k,x=sy*(3.05+3.57*k)
+      const tier=tiers?.[sy][k]
+      const floor=tier?tier.z:.474*k,x=sy*(tier?tier.x:3.05+3.57*k)
       obstruction(x,45.75,1.577,16.627,.155+floor,.77+floor)
     }
   }
   // All direct illumination comes from installed fittings. Morning
   // skylight and lamps behind opal glass differ in both size and colour.
   const day=[.589,1.076,1.418],amber=[1.349,.862,.466]
-  for(const y of [1.73,4.88])lamp('spot',.5*(a+b),y,2.688,.314,amber)
+  if(outer){
+    lamp('spot',entryU,2.113,2.688,.453,amber)
+    lamp('spot',opening,4.859,2.688,.441,amber)
+    const n=Math.ceil(Math.abs(opening-entryU)/3.41)
+    for(let i=0;i<n;i++)lamp('spot',fade(entryU,opening,(i+.5)/n),3.181,2.688,.341,amber)
+    glow(entryU,5.917,2.163,.42,amber,.558,.119)
+  }else for(const y of [1.73,4.88])lamp('spot',.5*(a+b),y,2.688,.314,amber)
   for(const y of [30.07,33.13])for(const x of [-1.52,1.52])lamp('spot',x,y,3.167,.402)
   for(const y of [60.67,63.15])lamp('spot',exitU,y,2.617,.347)
   for(const x of [-1.77,0,1.77])glow(x,13.915,1.683,.133,[1.309,.896,.457],.298,.122)
@@ -155,8 +174,9 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
   }
   for(const s of both){
     for(const y of [10.86,15.16,19.57,23.93])glow(s*10.34,y,2.467,.814,day,.835,1.245)
-    for(const x of [3.05,6.62,10.19]){
-      const z=4.023+.134*(x-3.05)
+    for(let k=0;k<3;k++){
+      const tier=tiers?.[s][k],x=tier?.x??[3.05,6.62,10.19][k]
+      const z=Math.min(6.221,4.023+.134*(x-3.05)+(tier?tier.z-k*.474:0))
       for(const y of [39.34,45.75,52.16])lamp('banquet',s*x,y,z,1.077,amber,.608)
     }
     for(const y of [37.94,43.72,49.5,55.28])glow(s*12.67,y,4.629,1.17,day,1.104,1.826)
@@ -169,40 +189,41 @@ export function planBanquet({id,seed,entry,sign,node,aim,wall,depth,profile}){
     // Each shade marks a pool of warm light. On the distant tier they
     // are perceptually smaller than a single pixel at the hall entrance.
     for(let k=0;k<2;k++)for(let j=0;j<8;j+=2){
-      glow(s*(3.05+3.57*k),38.827+2.10*j,1.1+.474*k,.041,amber,.133,.122)
+      const tier=tiers?.[s][k]
+      glow(s*(tier?.x??3.05+3.57*k),38.827+2.10*j,1.1+(tier?.z??.474*k),.041,amber,.133,.122)
     }
     function wallLight(x,y,z){
       c.sconces.push({x,y,z})
       glow(x,y-.23,z,.164,amber,.107,.116)
     }
     wallLight(opening+s*1.72,6.263,1.874)
-    wallLight(s*2.824,28.4,2.079)
+    wallLight(port+s*2.824,28.4,2.079)
     wallLight(s*5.96,28.4,2.079)
     wallLight(exitU+s*2.426,59.2,2.229)
     wallLight(s*6.529,59.2,3.376)
     wallLight(s*10.47,59.2,3.376)
   }
-  // A fixed physical route, mirrored at plan time. The operator always
-  // skirts the parked trolley on the side opposite the lift.
-  move(entryU,1.382,.613)
-  if(Math.abs(entryU-opening)>.016)move(opening,4.354,1.196)
-  move(opening,7.47,1.681)
+  // The two service machines and their clearances are fixed. Both
+  // approaches and the aisle beyond the screens can take a different line.
+  const follow=points=>{for(const p of points)move(...p)}
+  if(courseRoute)follow(courseRoute.foyer)
+  else{
+    move(entryU,1.382,.613)
+    if(Math.abs(entryU-opening)>.016)move(opening,4.354,1.196)
+    move(opening,7.47,1.681)
+  }
   move(.25,11.859,.723)
   stop('breakfast',.25,11.859,.65,13.61,1.112)
-  move(3.556,12.148,.993)
-  move(3.651,16.029,1.678)
-  move(2.05,18.93,.608)
-  stop('serviceLift',2.05,18.93,5.94,21.6,1.13)
-  move(.062,20.182,.817)
-  move(-.132,23.15,1.2)
-  move(.029,27.56,1.77)
+  const buffet=courseRoute?.buffet||[[3.556,12.148,.993],[3.651,16.029,1.678],[2.05,18.93,.608]]
+  follow(buffet)
+  stop('serviceLift',buffet.at(-1)[0],18.93,5.94,21.6,1.13)
+  follow(courseRoute?.lift||[[.062,20.182,.817],[-.132,23.15,1.2],[.029,27.56,1.77]])
   move(.31,31.12,.32)
   stop('foldingRoom',.31,31.12,0,34.6,1.68)
   move(.208,36.73,.927)
   move(.64,40.19,.483)
-  stop('coveredCourse',.64,40.19,2.59,42.6,.91)
-  move(-.336,47.12,.967)
-  move(-.228,54.29,.86)
+  stop('coveredCourse',.64,40.19,tiers?tiers[1][0].x-.46:2.59,42.6,.91)
+  follow(courseRoute?.hall||[[-.336,47.12,.967],[-.228,54.29,.86]])
   move(exitU,57.68,1.117)
   move(exitU,63.18)
   return {exit:sign*exitU,door:2.268,custom:c}
@@ -245,7 +266,7 @@ export function banquetCue(out,c,q,age,d,weight,mild){
   }else{
     const reveal=smooth((age-1.48)/2.62)
     const follow=pulse(age,2.328,5.48,1.064)
-    atX=sign*fade(2.59,-4.88,reveal)
+    atX=sign*fade(c.tiers?c.tiers[1][0].x-.46:2.59,-4.88,reveal)
     atY=fade(42.6,54.243,reveal)
     Z+=1.322*reveal
     lower=-.057*pulse(age,.19,2.22,.72)
@@ -264,15 +285,16 @@ export function banquetCue(out,c,q,age,d,weight,mild){
 function furniture(api,c){
   const {sign}=c
   const quads=(m)=>m===285?api.decal:api.quad
-  return (X,Y,A=0,Z=0,mode=0)=>{
+  return (X,Y,A=0,Z=0,mode=0,anchor)=>{
     const C=Math.cos(A),S=Math.sin(A)
     const p=([x,y,z])=>[sign*(X+x*C-y*S),Y+x*S+y*C,Z+z]
     const n=([x,y,z])=>[sign*(x*C-y*S),x*S+y*C,z]
     const incident=(q,d)=>api.light(...p(q),n(d),d[2]>.69)
     // Accessory-scale forms share the irradiance probes at their base.
+    // Place the probe outside any solid occupied by the assembly itself.
     // Full-height faces get actual lighting at every tessellated vertex.
     const axes=[up,front,back,[-1,0,0],[1,0,0],down],probes=[]
-    const probe=i=>probes[i]||(probes[i]=incident([0,0,.21],axes[i]))
+    const probe=i=>probes[i]||(probes[i]=incident(anchor||[0,0,.21],axes[i]))
     function colour(rgb,d,q=null,dim=1,m=20){
       if(m===287||m===288||m===21)return tint(rgb,dim)
       if(q){
@@ -395,13 +417,15 @@ function serviceRooms(c,profile,at,apiQuad){
   floor(-11.84,6.4,11.84,28.4)
   floor(-3.78,28.4,3.78,34.755)
   soffit(-3.78,28.4,3.78,34.755,3.294)
-  floor(-4.84,34.755,4.84,59.324)
+  floor(-(c.tiers?.[-1][0].edge??4.84),34.755,c.tiers?.[1][0].edge??4.84,59.324)
   soffit(-13.54,34.755,13.54,59.324,7.417)
   for(const s of both)for(const k of [1,2]){
-    const x=4.84+3.57*(k-1),X=k===1?8.41:13.54,z=k*.474
+    const tiers=c.tiers?.[s]
+    const x=tiers?.[k-1].edge??4.84+3.57*(k-1),X=tiers?.[k].edge??(k===1?8.41:13.54)
+    const z=tiers?.[k].z??k*.474,rise=z-(tiers?.[k-1].z??(k-1)*.474)
     floor(s>0?x:-X,34.755,s>0?X:-x,59.2,z,297,tint(c.accent,.954))
     const b=at(s*x,46.9775,s>0?-pi*.5:pi*.5)
-    b.board(0,0,z-.237,24.445,.474,210,oak,.66)
+    b.board(0,0,z-rise*.5,24.445,rise,210,oak,.66)
     b.board(0,-.013,z-.038,24.445,.073,210,walnut,.78)
     b.board(0,-.021,z-.019,24.445,.017,283,brass,.81)
   }
@@ -482,20 +506,20 @@ function serviceRooms(c,profile,at,apiQuad){
     if(sub)q.label(sub,0,-.026,-.058,.032,bone,1.447,{font:'regular',tracking:.144})
     for(const s of both)q.box(s*.833,-.027,0,.012,.008,.012,283,brass)
   }
-  doorway(c.opening,6.263,6.4,1.327,2.319,'WINTER GARDEN','BREAKFAST   '+c.hours)
-  doorway(0,28.4,28.52,1.733,2.677,'ASSEMBLY ROOMS','SERVICE   II')
+  doorway(c.opening,6.263,6.4,1.327,2.319,c.title||'WINTER GARDEN','BREAKFAST   '+c.hours)
+  doorway(c.port??0,28.4,28.52,1.733,2.677,'ASSEMBLY ROOMS','SERVICE   II')
   doorway(0,34.514,34.755,3.36,3.109)
   doorway(c.exitU,59.2,59.324,1.183,2.489,'LIFT LOBBY')
   doorway(c.exitU,64.586,64.741,1.134,2.316)
   // Sight lines through the transom reach a radiating iron framework.
-  // Eight sloping roof planes meet a shallow central lantern.
-  const outer=[[7.42,6.4],[11.84,10.82],[11.84,23.98],[7.42,28.4],
+  // Each plane meets the same shallow central lantern.
+  const outer=c.outer||[[7.42,6.4],[11.84,10.82],[11.84,23.98],[7.42,28.4],
     [-7.42,28.4],[-11.84,23.98],[-11.84,10.82],[-7.42,6.4]]
   const roof=(a,b,t,r,h)=>[r*fade(a[0],b[0],t),17.4+r*(fade(a[1],b[1],t)-17.4),h]
-  for(let i=0;i<8;i++){
-    const a=outer[i],b=outer[(i+1)%8]
+  for(let i=0;i<outer.length;i++){
+    const a=outer[i],b=outer[(i+1)%outer.length]
     const len=Math.hypot(b[0]-a[0],b[1]-a[1])
-    const bars=Math.round(len/(2.137-.925*profile.complexity))
+    const bars=Math.max(1,Math.round(len/(2.137-.925*profile.complexity)))
     const rings=[[1,4.213],[.774-.139*profile.complexity,5.01],[.357-.083*profile.complexity,6.076],[.242,6.345],[0,6.345]]
     for(let j=1;j<rings.length;j++){
       const lo=rings[j-1],hi=rings[j]
@@ -518,7 +542,7 @@ function serviceRooms(c,profile,at,apiQuad){
   }
   // Longitudinal vaults are deliberately oversized for a breakfast room.
   for(const s of both)for(let k=0;k<3;k++){
-    const x=s*(4.84+3.57*k)
+    const x=s*(c.tiers?(k===2?c.tiers[s][k].x+1.795:c.tiers[s][k].edge):4.84+3.57*k)
     g.box(x,46.978,7.089,.284,24.439,.655,298,cream,.949)
     g.box(x,46.978,6.799,.379,24.439,.092,298,ivory,1.14)
     g.box(x,46.978,6.853,.405,24.439,.016,283,brass,1.427)
@@ -531,16 +555,16 @@ function serviceRooms(c,profile,at,apiQuad){
   }
 }
 
-function fittings(c,at){
+function fittings(c,at,api){
   const light=[4.167,2.597,1.34]
   const dark=tint(brass,.461)
-  for(const {kind,x,y,z} of c.lamps){
+  function lamp({kind,x,y,z}){
     const t=at(x,y,0,z)
     if(kind==='spot'){
       const h=y<6?2.822:y<27?2.21:y<34?3.294:2.76
       t.spin(0,0,0,[[.146,h-z],[.147,.041],[.136,.032],[.112,.033],[.094,.088]],283,brass,13)
       t.spin(0,0,0,[[.103,.074],[.096,.091],[0,.091]],287,y>18&&y<24?[3.22,3.98,3.71]:light,12)
-      continue
+      return
     }
     const grand=kind==='chandelier',tier=kind==='banquet'
     const top=(tier||y>30?7.409:grand?6.345:5.511)-z
@@ -550,7 +574,7 @@ function fittings(c,at){
       t.spin(0,0,0,[[0,-.18],[.119,-.147],[.171,-.079],[.188,.013],[.153,.125],[.081,.169]],287,light,9)
       t.spin(0,0,.112,[[.158,.006],[.163,.031],[.069,.092],[.038,.141]],283,brass,9)
       t.spin(0,0,0,[[.188,.014],[.191,.029]],283,brass,10)
-      continue
+      return
     }
     // A fluted opaline chandelier with two rings of spun metalwork.
     const count=grand?14:c.crystal?9:7
@@ -565,6 +589,13 @@ function fittings(c,at){
       t.rod([point(.04,.741),point(radius,.171),point(radius+.011,-.059)],grand?.017:.011,283,dark,4)
       if(grand||c.crystal)t.spin(dx*radius,dy*radius,0,[[0,-.273],[.039,-.184],[.026,-.074]],285,bone,4)
     }
+  }
+  for(const light of c.lamps){
+    if(light.kind!=='chandelier'||!c.hoist){lamp(light);continue}
+    api.articulate(()=>lamp(light),(v,i)=>{
+      v[i+7]=v[i+6];v[i+6]=986
+      v[i+8]=v[i+2]>6.15?0:c.hoist
+    })
   }
 }
 
@@ -1100,8 +1131,8 @@ function cutlery(t,s,near){
 }
 
 function coveredPlace(c,at,s,k,j,detail,quad){
-  const y=38.4+j*2.1,floor=k*.474
-  const x=s*(2.59+3.57*k),z=.773+floor
+  const tier=c.tiers?.[s][k],y=38.4+j*2.1,floor=tier?.z??k*.474
+  const x=s*(tier?tier.x-.46:2.59+3.57*k),z=.773+floor
   const t=at(x,y,0,z)
   // A dark woven place mat separates opal china and bright cutlery
   // from the loose table linen. Two satin cords run along its edges.
@@ -1123,7 +1154,9 @@ function coveredPlace(c,at,s,k,j,detail,quad){
   wineglass(t,s*.224,-.123,.001,detail,0)
   wineglass(t,s*.32,-.058,.001,detail,1,c.finish===1&&j%3===2)
   if(detail>0)wineglass(t,s*.225,.078,.001,1,1)
-  if(c.doublePlaces){
+  // The visitor can pass either bank on the ground floor. Keep the extra
+  // settings there, leaving a single reservation at each upstairs place.
+  if(c.doublePlaces&&(!c.tiers||!k)){
     const extra=at(x,y+.854,0,z)
     dish(extra,0,0,0,.145,0)
     cutlery(extra,s,false)
@@ -1132,7 +1165,7 @@ function coveredPlace(c,at,s,k,j,detail,quad){
     wineglass(extra,s*.238,.02,0,0,1)
   }
   if(detail>0){
-    const formal=at(s*(3.52+3.57*k),y,0,z)
+    const formal=at(s*(tier?tier.x+.47:3.52+3.57*k),y,0,z)
     dish(formal,0,0,0,.126,0)
     wineglass(formal,-s*.186,.104,0,0)
     linenRoll(formal,0,0,.011,c.accent)
@@ -1155,7 +1188,8 @@ function tableRuns(c,profile,at,quad){
   // Static supports beneath twenty-four joined dining tables. The narrow
   // central strip carries the lamps, the place cards and their shadows.
   for(const s of both)for(let k=0;k<3;k++){
-    const floor=.474*k,x=s*(3.05+3.57*k),a=at(x,45.75,0,floor)
+    const tier=c.tiers?.[s][k],floor=tier?.z??.474*k
+    const x=s*(tier?.x??3.05+3.57*k),a=at(x,45.75,0,floor)
     a.box(0,0,.398,1.52,16.56,.683,210,walnut,1.58,true)
     skirt(a,c,1.577,16.627,.77,.743,linen,c.key^Math.round(x*8761),quad,k?0:1)
     a.flat(0,0,.772,.213,16.633,282,tint(c.accent,1.217),.577)
@@ -1171,7 +1205,7 @@ function tableRuns(c,profile,at,quad){
         const chi=at(x+s*1.141,y+.831,angle-.12*condition,floor)
         diningChair(chi,c.accent,false)
       }
-      if(!k&&s<0&&(j===0||j===6)&&condition>.32){
+      if(!tier&&!k&&s<0&&(j===0||j===6)&&condition>.32){
         const chi=at(x+1.191,y+.616,pi*.5-.34*condition,floor)
         diningChair(chi,c.accent,true)
       }
@@ -1195,9 +1229,10 @@ function gardenTables(c,profile,at,quad){
     for(let i=0;i<chairs;i++){
       const a=phase+i*tau/chairs
       const point=(r,z)=>at(x-Math.sin(a)*r,y+Math.cos(a)*r,a,z)
-      const r=radius+.211+.244*profile.disorder*rand()
+      const near=c.sideAisle&&x<0
+      const r=radius+.211+(near?.057:.244)*profile.disorder*rand()
       const chair=at(x-Math.sin(a)*r,y+Math.cos(a)*r,a+(rand()-.5)*.461*profile.disorder)
-      diningChair(chair,c.accent,x>0&&y>14)
+      diningChair(chair,c.accent,near?Math.sin(a)<-.54:!c.tiers&&x>0&&y>14)
       const set=point(radius-.216,z+.002)
       if(rand()<.337+profile.clutter*.66){
         dish(set,0,0,0,.133,0)
@@ -1408,7 +1443,7 @@ export function buildBanquet(room,api){
   const c=room.custom,profile=room.profile
   const at=furniture(api,c)
   serviceRooms(c,profile,at,api.quad)
-  fittings(c,at)
+  fittings(c,at,api)
   dressRooms(c,at,api.quad)
   buffet(c,profile,at,api.quad)
   liftCar(c,at)
@@ -1416,9 +1451,10 @@ export function buildBanquet(room,api){
   partition(c,at)
   gardenTables(c,profile,at,api.quad)
   if(profile.density>.114)fernStand(at,api.quad,6.83,18.269,c.key^3261,profile.age)
-  if(profile.density>.469)fernStand(at,api.quad,-4.42,27.566,c.key^741,profile.age)
-  if(profile.density>.757)fernStand(at,api.quad,4.42,27.566,c.key^614,profile.age)
+  if(profile.density>.469&&(!c.tiers||c.port>0))fernStand(at,api.quad,-4.42,27.566,c.key^741,profile.age)
+  if(profile.density>.757&&(!c.tiers||c.port<0))fernStand(at,api.quad,4.42,27.566,c.key^614,profile.age)
   tableRuns(c,profile,at,api.quad)
+  if(c.tiers)functionFittings(c,at,api,diningChair)
 }
 
 export const banquetVS=`
@@ -1481,6 +1517,7 @@ export const banquetVS=`
       P=local+vec3(normalize(rt.xy),0.)*(uv.x-.5)*L.x+vec3(0.,0.,uv.y*L.y);
     }
   }
+  ${serviceMotion}
 `
 
 export const banquetFS=`

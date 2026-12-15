@@ -22,7 +22,8 @@ export function kitchenPlan(room){
   const space=Math.min(w,room.custom.rental?.right??w)-s*(oven-c)
   const fridge=home.casework<.773||p.density>.47||home.sill>.787
   const left=-1.421,right=space-(fridge?1.014:.155)
-  const cooker=right>1.682&&(p.density>.128||home.machine>.36)
+  // The narrow stove still needs the 1.034 m breakfast run to its left.
+  const cooker=right>(room.custom.rental?1.697:1.682)&&(p.density>.128||home.machine>.36)
   const full=right>2.066&&home.china<.86
   const stoveWidth=full?.763:.612
   const stove=cooker?Math.min(full?1.476:1.381,right-.5*stoveWidth-.044):0

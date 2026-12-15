@@ -1,4 +1,6 @@
 import {sortFittings} from './post-plan.js'
+import {postalWay,postRouteDetails} from './post-route.js'
+import {serviceRoute} from './service-kit.js'
 import {hallDetails} from './post-hall.js'
 import {inwardBank} from './post-inward.js'
 import {postalAssets} from './post-cage.js'
@@ -29,15 +31,20 @@ export function planSorting({entry,r,node,wall,depth,sign,profile}){
     if(e)practicals.push([x,y,z-.052,e,...c,.62,.12])
   }
   const e=entry*sign,side=-15.8,out=10.6
-  const move=(u,y,radius)=>node(X(u),y,radius)
+  const route=serviceRoute(entry,node)
+  const move=(u,y,radius)=>route.via(X(u),y,radius)
+  const way=profile.original?null:postalWay(profile,e,sign,cart,move,route,cut,lights,practicals)
+  const left=way?.left??e-1.8
   move(e,11.67,.67)
+  way?.gallery()
   move(side,11.67,1.35)
   move(side,22.64,1.26)
   move(-12.2,22.64,1.26)
-  move(u-5.3,cart.y-3.49,2.4)
+  if(!way?.court())move(u-5.3,cart.y-3.49,2.4)
   move(u-1.42,cart.y-3.12,.48)
   move(u+2.55,cart.y-2.54,1.86)
-  move(u+2.91,cart.y+2.95,1.47)
+  if(way)way.floor(u)
+  else move(u+2.91,cart.y+2.95,1.47)
   move(8.23,30.52,1.85)
   move(out,32.73,1.33)
   move(out,44.29,1.04)
@@ -50,8 +57,8 @@ export function planSorting({entry,r,node,wall,depth,sign,profile}){
   // Upper passage, office and wired window.
   cut(-17.72,0,e-1.14,.2,0);cut(e+1.14,0,14,.2,0)
   cut(e-1.14,0,e+1.14,.2,2.23)
-  cut(e-1.99,0,e-1.8,8.48,0);cut(e+1.8,0,e+1.99,8.48,0)
-  cut(-17.72,8.28,e-1.8,8.48,0);cut(e+1.8,8.28,14,8.48,0)
+  cut(way?left-.19:e-1.99,0,left,8.48,0);cut(e+1.8,0,e+1.99,8.48,0)
+  cut(-17.72,8.28,left,8.48,0);cut(e+1.8,8.28,14,8.48,0)
   cut(-17.72,8.48,-17.5,24.51)
   cut(13.78,8.48,14,34.2)
   cut(-14.18,13,e-2.55,13.23)
@@ -86,6 +93,7 @@ export function planSorting({entry,r,node,wall,depth,sign,profile}){
     lamp(X(a),b,1.56,dead?0:1.09+r()*.63,(i===4||j===3)?warm:mint)
   }
   const fixtures=sortFittings(r,profile,sign,cart,practicals)
+  way?.apply(fixtures)
   return {exit,door:2.28,custom:{type:'sorting',sign,cart,stops,parts,lights,practicals,pendants,...fixtures,noAuto:true}}
 }
 
@@ -99,7 +107,7 @@ function masonry(room,face){
     spaces.push([Math.min(s*a,s*x),b,Math.max(s*a,s*x),y,z,Z])
   }
   air(-18,-.1,18,0,0)
-  air(e-1.8,0,e+1.8,8.48,0)
+  air(room.custom.site?.left??e-1.8,0,e+1.8,8.48,0)
   air(-17.5,8.48,13.78,13,0)
   air(e-2.55,13,e+2.55,13.23,.65,2.51)
   air(-17.5,13,-14.2,24.25)
@@ -146,9 +154,10 @@ export function buildSorting(room,api){
   }
   function bar(a,b,r,c,m=42){tube(a,b,r,m,c,8)}
   masonry(room,face)
-  floor(entry-1.86,0,entry+1.86,8.48,0,1)
+  const left=room.custom.site?.left??entry*s-1.8
+  floor(X(left-.06),0,entry+1.86*s,8.48,0,1)
   floor(X(-17.51),8.48,X(14),13,0,1)
-  ceiling(entry-1.8,0,entry+1.8,8.48,H,2)
+  ceiling(X(left),0,entry+1.8*s,8.48,H,2)
   ceiling(X(-17.5),8.48,X(13.78),13,H,2)
   floor(X(-14.1),13.23,X(13.78),34,F,83,.19)
   ceiling(X(-14.1),13,X(13.78),34,H,77)
@@ -212,6 +221,7 @@ export function buildSorting(room,api){
   ceiling(X(-14.2),21.32,X(-13.94),23.96,F+2.46,82)
   ceiling(X(8.95),34,X(12.25),34.22,F+2.54,82)
   hallDetails(room,api)
+  if(room.custom.site)postRouteDetails(room,api)
   // Suspended cable trays behind the twin battens.
   for(let j=0;j<4;j++){
     const y=15.77+5.2*j
