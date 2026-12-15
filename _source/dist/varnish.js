@@ -9,6 +9,23 @@ export function reflectionPlan(visible,y,scale,frame=null){
     // A prior section can affect the polish before its mesh is visible.
     const film=r.mesh||{waxed:reflectiveFloor(r,specification(r).stock),water:r.kind==='pool'&&r.custom?.wet?.length}
     let d=Math.max(0,r.offset-y,y-r.offset-r.depth)
+    // Both landings of the ship use painted steel. No need to render a
+    // second view along the carpeted passage and through the restaurant.
+    if(r.kind==='ferry'){
+      const local=y-r.offset
+      if(local>20.9&&local<48.3)d=Math.max(d,11+Math.min(local-20.9,48.3-local))
+      // At the rail the water fills the lower frame. Hand the same
+      // reflector from deck to sea in the middle of the approach.
+      if(local>=48.3&&local<66.17&&r.id===frame?.id&&Number.isFinite(frame.x)&&scale>0){
+        const edge=r.custom.sign*frame.x-3.63,u=Math.min(1,Math.abs(edge)/1.07)
+        scale*=u*u*(3-2*u)
+        if(edge>0){
+          // The fog-bank variant has no second hull to reflect.
+          if(!r.custom.show.events.some(e=>e.kind==='sisterShip'))return [0,0]
+          return [-6.98,scale]
+        }
+      }
+    }
     // Inside the shopping centre, both courts share one reflection
     // target. Fade at the head of the stopped machines while the
     // reflected plane changes between the pavement and the landing.
@@ -61,7 +78,8 @@ export function reflectionPlan(visible,y,scale,frame=null){
 // Called only once per mesh. If a family uses another room's fittings
 // this should still refer to the material of its own floor.
 export function reflectiveFloor(room,stock){
-  return room.kind==='enfilade'&&room.custom.apartment.rooms[0].floor!=='carpet'||
+  return room.kind==='ferry'||room.kind==='studio'||
+    room.kind==='enfilade'&&room.custom.apartment.rooms[0].floor!=='carpet'||
     stock>1||(room.kind==='concourse'&&room.custom?.scheme<2)||['pool','classrooms','mall','promenade','banquet','library','cloakroom','cinema','showroom','municipal','salon','school','atrium','laundry','house','bathroom'].includes(room.kind)
 }
 
@@ -75,6 +93,19 @@ export const varnishFS=`
     float rough=clamp(.65*lobe.w+.013+.035*muck+.016*upkeep.z,.032,.21);
     float bright=clamp(polished*(1.12-.46*muck-.24*upkeep.z-.17*finish.r),0.,1.);
     float fresnel=.048+.77*angle*angle*angle*angle*angle;
+#ifdef NTW_FERRY
+    if(kind==930){
+      bool weather=P.y-wing.y>48.41&&P.y-wing.y<66.17;
+      fresnel=(weather?.188:.109)+.77*pow(angle,3.54);
+      rough*=weather?.497:.698;
+    }
+#endif
+#ifdef NTW_STUDIO
+    if(kind==950||kind==961){
+      fresnel=(kind==961?.239:.138)+.74*pow(angle,3.1);
+      rough*=kind==961?.293:.424;
+    }
+#endif
 #ifdef NTW_CLASSES
     if(kind==640||kind==641||kind==642){
       float seal=kind==641?.105:kind==640?.086:.073;
@@ -94,6 +125,13 @@ export const varnishFS=`
       weight*=.89;
     }
     vec2 slope=.006*(finish.gb-.5)+.0041*(dirt.rg-.5);
+#ifdef NTW_STUDIO
+    if(kind==961){
+      float running=smoothstep(.71,2.38,takes.z)*(1.-smoothstep(mechanism.w+.97,mechanism.w+1.71,takes.z));
+      vec2 drops=tex(patina,local.xy*1.73+wing.z*vec2(.73,.446)).rg-.5;
+      slope+=vec2(.003,.012)*(finish.br-.5)+running*vec2(.006,.026)*drops;
+    }
+#endif
     sampleAt+=slope*(.44+angle);
     // Keep fine joints sharply legible where a cabinet or a door meets
     // the floor. The image of its upper third has a much broader footprint.

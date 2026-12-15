@@ -8,7 +8,8 @@ const nextSection=itinerary(seed,0)
 const rooms=[],events={},kinds={}
 const walk=walker(seed,(type,d)=>{if(type==='incident')events[d.kind]=(events[d.kind]||0)+1})
 const decalMaterials=new Set([15,24,68,71,91,92,104,105,129,137,229,252,259,285,286,292,296,299,329,352,353,
-  392,394,412,441,443,455,473,479,505,506,507,508,558,559,560,561,576,648,659,688,691,798,844,880])
+  392,394,412,441,443,455,473,479,505,506,507,508,558,559,560,561,576,648,659,688,691,798,844,880,
+  933,939,943,944,945,959,967,977,978,979])
 function generate(){
  const prev=rooms.at(-1),id=prev?prev.id+1:0
  const params={seed,id,choose:nextSection(id),part:nextSection.part(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}

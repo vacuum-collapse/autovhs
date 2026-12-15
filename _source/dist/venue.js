@@ -45,12 +45,12 @@ export function venue(room,api){
       }
     }
   }
-  function walls(paint){
+  function walls(paint,material=20){
     for(const {x,y,X,Y,z,Z} of room.walls){
       const a=Math.min(x*sign,X*sign),b=Math.max(x*sign,X*sign)
       for(const s of [-1,1]){
-        panel([s<0?a:b,y,z],[0,Y-y,0],[0,0,Z-z],[s,0,0],paint)
-        panel([a,s<0?y:Y,z],[b-a,0,0],[0,0,Z-z],[0,s,0],paint)
+        panel([s<0?a:b,y,z],[0,Y-y,0],[0,0,Z-z],[s,0,0],paint,material)
+        panel([a,s<0?y:Y,z],[b-a,0,0],[0,0,Z-z],[0,s,0],paint,material)
       }
       if(z>0)panel([a,y,z],[b-a,0,0],[0,Y-y,0],[0,0,-1],paint)
     }

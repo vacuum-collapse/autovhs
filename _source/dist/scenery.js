@@ -1,8 +1,34 @@
 import {venue} from './venue.js'
 
+// Most small props are modelled as folded stock. Their catalogue colour
+// is an albedo, not a light source. Sample the same practicals as the
+// gridded walls, retaining a little fill on the reverse side of a panel.
+// Bypass faces with their own light samples, lenses and animated data.
+function dressing(api){
+  const {light,vert}=api
+  const tint=[0,0,0]
+  function shade(a){
+    return .135+1.51*a/(a+1.04)
+  }
+  function sample(p,n,m,u,v,ink){
+    if(!ink.banks&&(m===20||m===40||m===932||m===936||m===951||m===971||
+      m===974||m===947||m===948||m===949||m===975||m===976||m===977)&&
+      Math.max(ink[0],ink[1],ink[2])<1.07){
+      const e=light(p[0],p[1],p[2],n,false,null,true)
+      tint[0]=ink[0]*shade(e[0])
+      tint[1]=ink[1]*shade(e[1])
+      tint[2]=ink[2]*shade(e[2])
+      return vert(p,n,m,u,v,tint)
+    }
+    return vert(p,n,m,u,v,ink)
+  }
+  return {...api,vert:sample}
+}
+
 // Flat stock and cut profiles in the handed coordinates of a location.
 // Points run around a face in order, while api.quad expects a strip.
 export function scenery(room,api){
+  api=dressing(api)
   const g=venue(room,api),{p}=g,sign=room.custom.sign
   const factor=(c,v)=>c.map(x=>x*v)
   function skin(a,b,c,d,ink,m=20,normal){
@@ -14,7 +40,8 @@ export function scenery(room,api){
     api.vert(p(b),n,m,1,0,ink)
     api.vert(p(c),n,m,1,1,ink)
     api.vert(p(d),n,m,0,1,ink)
-    api.quad(k,k+1,k+3,k+2)
+    if(m===933||m===939||m===944||m===945||m===977||m===978)api.decal(k,k+1,k+3,k+2)
+    else api.quad(k,k+1,k+3,k+2)
   }
   // api.box omits caps above the office ceiling. Scenic pieces may
   // be suspended above the lamps, or extend below the waterline.
@@ -31,6 +58,7 @@ export function scenery(room,api){
   function disk(x,y,z,r,axis,color,m=20,n=20){
     const v=i=>{
       const a=i*2*Math.PI/n,s=r*Math.sin(a),c=r*Math.cos(a)
+      if(axis[1]&&axis[2])return [x+c,y-axis[2]*s,z+axis[1]*s]
       return axis[0]?[x,y+c,z+s]:axis[1]?[x+c,y,z+s]:[x+c,y+s,z]
     }
     const a=api.vert(p([x,y,z]),p(axis),m,.5,.5,color)
@@ -58,5 +86,5 @@ export function scenery(room,api){
     api.face(p([x-W*.5,y-D*.5,z+.002]),p([W,0,0]),[0,D,0],[0,0,1],15,4096,
       [Math.min(.5,blur*1.67/W),Math.min(.5,blur*1.67/D),-opacity])
   }
-  return {...g,vertex:api.vert,quad:api.quad,sign,skin,stock,disk,ring,factor,shadow}
+  return {...g,vertex:api.vert,quad:api.quad,decal:api.decal,sign,skin,stock,disk,ring,factor,shadow}
 }

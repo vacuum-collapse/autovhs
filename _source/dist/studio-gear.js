@@ -32,6 +32,17 @@ function pedestal(g,x,y,no,side=0){
   // graphite rings and one green coating reflection.
   b(0,.558,1.224,.607,.453,.522,iron)
   const n=side?[side,0,0]:[0,1,0],back=n.map(t=>-t)
+  for(const d of [-1,1]){
+    b(d*.309,.566,1.229,.028,.48,.511,trim,40)
+    b(d*.267,.803,1.237,.043,.041,.469,trim)
+    b(d*.207,.326,1.177,.081,.088,.088,wire)
+    b(0,.816,1.485+d*.231,.589,.044,.023,trim)
+    b(d*.219,.823,1.69,.041,.017,.041,steel)
+    r([d*.332,.384,1.432],[d*.366,.258,1.426],.037,wire,20,6)
+  }
+  b(0,.529,1.756,.527,.486,.072,trim)
+  b(0,.572,1.825,.378,.321,.036,wire)
+  b(0,.763,1.788,.316,.072,.118,wire)
   disk(...p(0,.791,1.485),.21,n,wire,20,24)
   for(const [d,z] of [[.204,.799],[.166,.81],[.136,.821]])ring(...p(0,z,1.485),d,.014,n,trim,40,20)
   disk(...p(0,.822,1.486),.124,n,[.006,.032,.031],963,20)
@@ -40,7 +51,7 @@ function pedestal(g,x,y,no,side=0){
   b(0,-.537,1.747,.332,.021,.218,trim)
   b(0,-.551,1.764,.307,.009,.187,[.081,.167,.119],962)
   b(0,-.242,2.023,.161,.161,.093,red,no===3?964:965)
-  b(0,.774,1.697,.201,.041,.067,red,no===3?964:965)
+  b(0,.839,1.808,.247,.067,.083,red,no===3?964:965)
   for(const dir of [-1,1]){
     const normal=side?[0,-side*dir,0]:[dir,0,0]
     b(dir*.208,-.259,1.698,.018,.308,.32,tan)
@@ -58,6 +69,12 @@ function pedestal(g,x,y,no,side=0){
     }
   }
   for(const u of [-.133,-.064,.029,.094])b(u,-.457,1.424,.031,.013,.046,red)
+  for(const z of [.762,.833,.991,1.123])ring(x,y,z,.152,.051,up,steel,40,16)
+  for(const u of [-.127,.106]){
+    r([u,-.379,1.694],[u,-.447,1.725],.018,steel)
+    b(u,-.532,1.713,.033,.016,.027,amber)
+  }
+  if(side)label(String(no),...p(-.197,.842,1.359),n,.088,white,.083,{emissive:true})
 }
 
 function cable(g,x,y,X,Y,bend){
@@ -174,6 +191,7 @@ export function buildGallery(g,c){
 const velvet=[.092,.018,.061],cherry=[.283,.026,.054]
 export function studioGear(g,c){
   const {stock,label,rod}=g
+  wings(g)
   pedestal(g,-5.665,33.47,3,1)
   pedestal(g,-5.433,29.683,4,1)
   pedestal(g,-3.39,43.58,6,1)
@@ -194,9 +212,101 @@ export function studioGear(g,c){
     const a=2.0944*j
     rod([-5.257,29.343,.649],[-5.257+.698*Math.cos(a),29.343+.698*Math.sin(a),.024],.034,trim)
   }
-  // Number painted on the packing case is also on the ticket board.
-  stock(1.444,59.128,.01,2.356,1.465,1.596,tan)
-  for(let n=0;n<6;n++)stock(.362+.426*n,58.41,.066,.094,.111,1.48,[.272,.197,.09])
-  stock(1.45,58.316,.469,1.762,.105,.716,tan)
-  label('SET   '+c.result,1.45,58.23,.812,[0,-1,0],.298,iron,1.622)
+}
+
+// In the wings the camera control units are on a wheeled rack behind
+// the two pedestals. Keep the red tally lamps on the actual cameras.
+function controlRack(g){
+  const {stock,rod,skin,shadow,label,disk,ring}=g
+  const x=-7.65,y=31.803,front=[1,0,0]
+  shadow(x,y,0,1.116,2.211,.457,.923)
+  stock(x,y,.177,.779,1.891,1.834,iron)
+  for(const s of [-1,1]){
+    for(const d of [-1,1]){
+      const a=x+s*.342,b=y+d*.939
+      rod([a,b,.118],[a,b,2.074],.031,steel,40,6)
+      rod([a-.078,b,.091],[a+.08,b,.091],.089,wire,20,10)
+    }
+  }
+  for(const z of [.163,.792,1.084,1.999])stock(x,y,z,.894,1.94,.054,trim,40)
+  for(const v of [-1,1]){
+    const Y=y+v*.461
+    stock(x+.277,Y,1.148,.429,.902,.722,wire)
+    stock(x+.466,Y,1.253,.079,.863,.614,trim)
+    stock(x+.511,Y,1.277,.037,.812,.569,iron)
+    skin([x+.539,Y-.364,1.31],[x+.539,Y+.364,1.31],[x+.539,Y+.364,1.822],
+      [x+.539,Y-.364,1.822],[.208,.327,.278],v>0?962:969,front)
+    label(v===1?'PREVIEW':'BARS',x+.399,Y,1.942,front,.058,white,.49,{emissive:true})
+    stock(x+.382,Y,.961,.121,.843,.086,steel,40)
+    for(let i=0;i<5;i++){
+      const u=Y-.328+i*.152
+      for(const h of [.321,.497,.684]){
+        disk(x+.42,u,h,.057,front,trim,40,9)
+        disk(x+.433,u,h,.039,front,wire,20,9)
+      }
+      stock(x+.497,u,1.183,.022,.077,.034,i===2?[.109,.974,.248]:trim)
+      stock(x+.462,u,.971,.037,.062,.047,iron)
+    }
+  }
+  for(const d of [-1,1]){
+    stock(x+.231,y+d*.631,2.059,.137,.261,.183,iron)
+    rod([x+.176,y+d*.627,2.239],[x+.176,y+d*.734,2.573],.012,wire,20,5)
+  }
+  for(let i=0;i<3;i++){
+    stock(x+.367,y,2.052+.047*i,.239,.579,.045,i===1?amber:iron)
+  }
+  rod([-7.476,31.864,2.09],[-7.476,31.864,2.603],.021,trim)
+  rod([-7.476,31.864,2.603],[-6.962,31.864,2.603],.021,trim)
+  stock(-6.962,31.864,2.501,.211,.961,.112,iron)
+  stock(-6.962,31.864,2.482,.182,.894,.024,[1.779,1.544,.992],960)
+  // Coil beside the truck, with two cables trailing to the cameras.
+  for(let i=0;i<5;i++)ring(-6.483,32.617,.024+.021*i,.344+.018*(i%2),.043,up,wire,20,18)
+  cable(g,-5.665,33.47,-7.277,32.265,.23)
+  cable(g,-5.433,29.683,-7.538,31.476,.33)
+}
+
+// Folded flags and practical stands. Small patches of cloth tape mark
+// the lens axis and the tripod feet for each shot on the same floor.
+function wings(g){
+  const {rod,stock,shadow,disk,label}=g
+  for(const [x,y,z,sign] of [[-7.72,35.114,3.271,1],[-7.93,28.145,3.51,1],[11.68,25.79,3.107,-1],
+    [5.719,9.413,3.73,-1],[-7.496,13.119,3.671,1],[-1.521,25.644,2.446,1]]){
+    shadow(x,y,.002,.691,.689,.271,.581)
+    rod([x,y,.032],[x,y,z+.167],.033,trim)
+    for(let i=0;i<3;i++){
+      const a=2.0944*i,u=x+Math.sin(a)*.577,v=y+Math.cos(a)*.577
+      rod([x,y,.481],[u,v,.037],.027,trim)
+      stock(u,v,.014,.119,.1,.041,wire)
+    }
+    for(const h of [1.124,2.112])stock(x,y,h,.122,.114,.104,iron)
+    stock(x,y,z-.338,.514,.711,.686,wire)
+    for(const d of [-1,1]){
+      stock(x+sign*.358,y+d*.402,z-.407,.447,.072,.817,iron)
+      stock(x+sign*.358,y,z+d*.362,.472,.717,.038,iron)
+    }
+    disk(x+sign*.285,y,z,.301,[sign,0,0],trim,40,16)
+    disk(x+sign*.295,y,z,.239,[sign,0,0],y<30?[1.167,.879,.421]:[1.13,1.467,1.699],960,18)
+  }
+  // Weighted sound baffles and cases at the edge of the curtain.
+  for(const [x,y] of [[-10.43,29.79],[-9.17,34.48],[10.732,29.28]]){
+    stock(x,y,.133,.137,2.087,2.462,iron)
+    stock(x+.066,y,.224,.046,1.941,2.284,[.054,.049,.043],952)
+    for(const d of [-1,1]){
+      stock(x,y+d*1.059,.048,.077,.078,2.591,trim)
+      stock(x,y+d*1.059,.017,1.041,.175,.057,wire)
+    }
+  }
+  flatCase(g,3.584,22.516,1.77,.972,.798,'GRIP')
+  flatCase(g,10.692,25.352,1.278,.929,.684,'GELS')
+  flatCase(g,-9.736,33.141,1.412,.947,.951,'SOUND')
+  for(const [x,y,no] of [[-2.854,14.387,1],[1.83,14.217,2],[8.729,18.693,4],[-3.924,33.419,3],
+    [-4.03,29.721,4],[-2.471,43.214,6]]){
+    const c=no%2?amber:[.406,.493,.562]
+    for(const d of [-1,1]){
+      stock(x+d*.297,y,.013,.033,.23,.002,c)
+      stock(x+d*.207,y-.097,.014,.179,.033,.002,c)
+    }
+    label(String(no),x,y,.015,up,.139,c,.183)
+  }
+  controlRack(g)
 }

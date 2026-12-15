@@ -115,8 +115,16 @@ while(idle.length||timers.length)tick()
 await Promise.all([a,b])
 assert(dest.get(dead).every(x=>x===0))
 const broken=stage((function*(){throw Error('rejected')})())
-const later=stage((function*(){yield 'pending'})())
-tick();tick()
+let attempts=0
+const later=stage((function*(){attempts++;yield 'pending';attempts++})())
+// Give the failed upload its own turn. If it uses the CPU budget,
+// the next job's status query and completion still need two more.
+tick(1)
+assert.equal(attempts,0)
+tick()
+assert.equal(attempts,1)
+tick()
+assert.equal(attempts,2)
 await assert.rejects(broken,/rejected/)
 await later
 assert.equal(fences,deleted)

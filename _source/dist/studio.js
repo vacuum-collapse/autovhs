@@ -1,7 +1,9 @@
+import {sceneDock,servicePassage} from './scene-dock.js'
 import {scenery} from './scenery.js'
 import {locationPlan} from './on-location.js'
 import {tenantDetails} from './domestic.js'
 import {kitchen} from './kitchen.js'
+import {kitchenProps,flatBack,kitchenGlass,setFinish} from './set-dressing.js'
 import {drawFloor,drawVS,drawFS} from './quiz.js'
 import {backlot,backlotVS,backlotFS} from './backlot.js'
 import {buildGallery,studioGear} from './studio-gear.js'
@@ -18,11 +20,15 @@ export function studioPlan(context){
   const home=tenantDetails(profile),number=ri(0,9),result=400+home.day
   const draw=full||r()<.72,weather=full||r()<.56,shower=full||r()<.72,relay=full||r()<.53
   const air=ri(0,1),rain=full?27.2:17.2+15.79*r()
-  const custom={type:'studio',sign,intro,show,variant,number,result,rain,air,
+  const custom={type:'studio',sign,intro,show,variant,number,result,rain,air,partitions:[],
     noAuto:true,practicals,walkBlocks,walkMargin:.45,stops:[],home}
   const move=(x,y,radius=1.48)=>node(sign*x,y,radius)
   const part=(x,y,X,Y,z=0,Z=7.6)=>wall(sign*x,y,sign*X,Y,z,Z)
   function door(a,b,u,y,w=2.28,h=2.25,Z=7.6){
+    // Full-height partitions only. The street is open at both sides
+    // and above the roofline, even when its centre door is out of shot.
+    if(a===-14.6&&b===13.2&&y>0&&y<depth-1)
+      custom.partitions.push([y+.0815,[[u*sign-w*.5,u*sign+w*.5,h]]])
     part(a,y,u-w*.5,y+.163,0,Z)
     part(u+w*.5,y,b,y+.163,0,Z)
     part(u-w*.5,y,u+w*.5,y+.163,h,Z)
@@ -68,7 +74,7 @@ export function studioPlan(context){
   const lamp=(x,y,z,energy,r,g,b,w=.415,d=.141)=>practicals.push([x*sign,y,z,energy,r,g,b,w,d])
   for(const x of [-10.37,-6.76,-3.15,.46,4.07,7.68,11.29]){
     lamp(x,2.37,2.53,.614,.97,1.068,.92)
-    lamp(x,64.397,2.52,.724,1.073,.928,.789)
+    lamp(x,64.397,2.52,.968,1.073,1.026,.941)
   }
   for(const x of [-9.58,-5.69,-1.8,2.09,5.98,9.87]){
     lamp(x,10.114,4.852,1.014,.823,.916,1.114)
@@ -82,15 +88,27 @@ export function studioPlan(context){
   lamp(8.63,21.448,3.854,1.62,.686,1.08,1.47)
   lamp(7.31,24.967,3.818,1.03,1.13,.97,.714)
   for(const [x,y] of [[6.38,28.17],[6.68,33.219],[2.67,31.443]])lamp(x,y,2.786,.733,1.208,.978,.689)
-  lamp(3.41,28.63,2.785,.537,1.17,.836,.516)
-  lamp(6.62,34.91,1.514,.116,1.47,1.087,.511,.753,.119)
-  lamp(3.22,35.531,1.943,.326,.56,.943,1.478)
+  lamp(3.41,28.63,2.785,.387,1.17,.836,.516)
+  lamp(6.62,34.91,1.514,.089,1.47,1.033,.493,.753,.119)
+  lamp(3.22,35.531,1.943,.277,.56,.943,1.478)
+  lamp(9.124,30.83,2.562,.336,1.324,.943,.469,.246,.393)
   for(const [x,y] of [[-2.84,29.88],[-3.61,35.06],[.72,39.05],[5.41,37.69],[-3.77,47.81],[3.32,43.79],[7.72,47.79],[1.73,51.16],[3.69,57.12],[4.86,60.9]]){
     lamp(x,y,4.487,1.42,.619,.824,1.342)
   }
-  lamp(5.34,45.21,3.97,1.841,1.643,.84,.249,.29,.219)
-  for(const x of [-4.7,1.34,7.54])lamp(x,51.49,2.701,.688,1.364,.841,.391)
+  for(const x of [1.414,4.672,7.309])
+    lamp(x,36.16,3.296,.534,1.481,.986,.534,.28,.126)
+  // Softboxes in the wings. Keep the lamp on the active camera
+  // brighter than the nearby monitors even if the transfer clips.
+  for(const y of [29.683,33.47,43.58]){
+    lamp(y===43.58?-1.899:-4.589,y+.641,3.251,.813,.766,.911,1.293,.39,.357)
+  }
+  lamp(-7.117,31.832,2.338,.664,1.25,1.061,.709,.173,.484)
+  lamp(5.34,45.21,3.801,2.447,1.743,.913,.267,.29,.219)
+  for(const x of [-4.92,1.34,7.6])lamp(x,51.42,2.491,.748,1.694,.873,.353)
   for(const x of [-6.01,4.42,8.041])lamp(x,54.841,1.944,.873,1.3,.873,.471)
+  for(const x of [-1.77,1.42,6.949])
+    lamp(x,x>3?58.27:57.62,3.344,.914,1.353,1.057,.689,.544,.154)
+  lamp(4.723,60.386,2.684,.57,.971,1.136,1.09)
   if(draw)event(0,'drumDraw',-2.86,5.84,-2.86,19.017,2.593,9.104,1.7,10*result+number)
   if(full||draw&&r()<.77)glance('draw',-2.86,11.613,-2.86,19.217,2.704,
     full||r()<.71?3.968:0,.297,1)
@@ -214,6 +232,7 @@ function kitchenSet(room,api,g){
   kitchen(api,{...room,custom:{...c,c:5.372*s,w:4.27,split:26.08,end:35.47,
     oven:6.62*s,side:s,returning:false}})
   breakfastSet(g,c)
+  kitchenProps(g)
   // Behind the wall the sill ends in unpainted studs and weighted
   // kickers. Leave the aperture clear all the way to the rain heads.
   for(const x of [1.116,1.958,4.237,5.441,6.716,7.796,8.921,9.606]){
@@ -231,6 +250,7 @@ function kitchenSet(room,api,g){
     stock(x,35.655,1.423,.55,.027,.338,casing)
     label(x<2?'A':x<5?'B':x<7?'C':'D',x,35.676,1.589,[0,1,0],.211,dark,.31)
   }
+  flatBack(g)
   shadow(5.391,35.681,0,8.721,.243,.336)
 }
 
@@ -275,15 +295,18 @@ function corridors(g){
 
 export function buildStudio(room,api){
   const g=scenery(room,api),c=room.custom
-  g.walls([.117,.129,.138])
+  g.walls([.167,.178,.182],976)
   g.panel([-14.6,0,0],[27.8,0,0],[0,68.4,0],up,[.103,.115,.129],950,.643)
   g.panel([-14.6,0,7.6],[27.8,0,0],[0,68.4,0],[0,0,-1],[.043,.056,.061],20,1.24)
   corridors(g)
+  sceneDock(g,c)
+  servicePassage(g,room.exit*c.sign)
   buildGallery(g,c)
   drawFloor(g,c)
   kitchenSet(room,api,g)
   studioGear(g,c)
   backlot(g,c,api)
+  kitchenGlass(g)
 }
 
 export const studioVS=`
@@ -293,9 +316,18 @@ export const studioVS=`
 export const studioFS=`
   ${drawFS}
   ${backlotFS}
+  ${setFinish}
   if(kind==952){
-    c=vec3(.417+.719*abs(facing)+.138*finish.g-.179*muck);
-    c*=.663+.337*smoothstep(.03,1.321,P.z);
+    float z=P.z;
+    float x=wing.x*P.x,y=P.y-wing.y;
+    float across=abs(n.x)>.71?y:x;
+    float crease=cos(11.06*across+.193*finish.b);
+    float bright=smoothstep(.583,.981,crease);
+    float uplight=exp(-.893*abs(z-.173)-1.21*abs(mod(across+.061,3.54)-1.77));
+    c=vec3(.347+.396*facing+.249*crease+.188*finish.g-.091*muck);
+    c*=.418+.626*smoothstep(.03,1.621,z);
+    c*=.754+.591*bright;
+    spec+=mix(vec3(.147,.039,.249),vec3(.016,.047,.097),step(23.62,y))*uplight*(.21+bright);
   }
   if(kind==960){
     c=vec3(.746+.254*facing);
@@ -310,9 +342,23 @@ export const studioFS=`
     float finder=line(p.x,.006)*step(abs(p.y),.071)+line(p.y,.007)*step(abs(p.x),.056);
     c=vec3(lines*bars+finder+.086*hash(floor(uv*83.)));
   }
+  if(kind==969){
+    vec2 p=uv-.5;
+    float x=wing.x*p.x+.5;
+    float d=length(p);
+    vec3 bar=vec3[7](vec3(.67,.66,.623),vec3(.69,.544,.041),vec3(.031,.431,.48),
+      vec3(.034,.371,.114),vec3(.43,.031,.416),vec3(.392,.027,.016),vec3(.026,.058,.399))
+      [int(clamp(x*7.,0.,6.))];
+    float mask=1.-smoothstep(.414,.536,max(abs(p.x),abs(p.y))+.238*d*d);
+    c=vec3(.917+.083*sin(uv.y*176.)+.033*hash(floor(uv*63.)));
+    irradiance=mix(vec3(.016,.022,.031),bar*(uv.y<.164?.097:.593),mask);
+    highlight(reflect(-v,n),.072,.194);
+  }
   if(kind==963){
     float radius=length(uv-.5);
-    c=vec3(.317+2.013*line(radius-.316,.037)+1.226*(1.-facing));
+    c=vec3(.326+2.317*line(radius-.316,.037)+1.226*(1.-facing));
+    float lobe=exp(-19.*length(uv-vec2(.337,.649)));
+    spec+=vec3(.283,.476,.548)*(lobe+.163*line(radius-.237,.02));
     highlight(reflect(-v,n),.063,.31);
   }
   if(kind==964||kind==965){
@@ -326,7 +372,8 @@ export const studioFS=`
       else if(P.y-wing.y<32.)live=step(-.1,t)*(1.-run)*(1.-step(8.773,t));
       else live=step(.0,takes.z)*(1.-step(mechanism.w,takes.z));
     }
-    c=vec3(.086+2.091*live);
+    c=vec3(.061+3.516*live);
+    spec+=vec3(.639,.019,.011)*live*exp(-19.*dot(uv-.5,uv-.5));
   }
   if(kind==966){
     float ask=smoothstep(6.357,6.553,takes.x)-smoothstep(8.38,8.574,takes.x);
@@ -337,7 +384,12 @@ export const studioFS=`
     vec2 paper=fract(q*vec2(4.35,3.98))-.5;
     float weave=length(paper*vec2(1.,.79));
     float seed=line(weave-.234,.018)+line(abs(paper.x)+abs(paper.y)-.456,.011);
-    c=vec3(.92+.188*finish.g-.073*muck)-vec3(.116,.127,.106)*seed;
+    float lath=abs(paper.y)+abs(paper.x);
+    vec3 petals=vec3(.099,.173,.108)*(1.-smoothstep(.079,.193,lath));
+    vec3 pad=vec3(.161,.197,.167)*(seed+.61*line(abs(paper.x)-.424,.011));
+    c=vec3(.823+.249*finish.g-.087*muck)-pad-petals;
+    float corner=min(abs(wing.x*P.x-5.374),4.3);
+    c*=1.-.487*smoothstep(3.606,4.249,corner)*smoothstep(34.79,35.481,P.y-wing.y);
     if(P.z<1.064)c*=vec3(.639,.74,.92);
   }
   if(kind==974){

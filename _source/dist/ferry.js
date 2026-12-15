@@ -1,6 +1,8 @@
 import {scenery} from './scenery.js'
 import {locationPlan} from './on-location.js'
 import {buildVehicleDeck} from './motor-deck.js'
+import {cabinTrim,restaurant} from './mess-deck.js'
+import {fittings,lobby} from './weather-deck.js'
 import {buildCrossing} from './crossing.js'
 
 const aft=70.31
@@ -10,11 +12,13 @@ export function ferryPlan(context){
   const {event,glance,full,show}=locationPlan(context)
   const variant=ri(0,7),practicals=[],walkBlocks=[]
   const intro=4.41+Math.abs(e+1.55)
-  const custom={type:'ferry',sign,intro,show,variant,mist:.11+.58*r(),
+  const custom={type:'ferry',sign,intro,show,variant,mist:.11+.58*r(),partitions:[],
     noAuto:true,practicals,walkBlocks,walkMargin:.45,stops:[]}
   const move=(x,y,radius=1.41)=>node(sign*x,y,radius)
   const part=(x,y,X,Y,z=0,Z=3.62)=>wall(sign*x,y,sign*X,Y,z,Z)
   function door(a,b,u,y,w=2.28,h=2.25,Z=3.62){
+    if(a===-10&&b===9.3&&y>0)
+      custom.partitions.push([y+.0915,[[u*sign-w*.5,u*sign+w*.5,h]]])
     part(a,y,u-w*.5,y+.183,0,Z)
     part(u+w*.5,y,b,y+.183,0,Z)
     part(u-w*.5,y,u+w*.5,y+.183,h,Z)
@@ -55,19 +59,21 @@ export function ferryPlan(context){
   block(-.62,51.11,1.28,63.86)
   const lamp=(x,y,z,energy,r,g,b,w,h)=>practicals.push([x*sign,y,z,energy,r,g,b,w,h])
   for(const y of [2.41,69.31])for(const x of [-6.4,-2,2.44,6.58])
-    lamp(x,y,2.451,1.01,1.02,1.051,.91,.573,.16)
+    lamp(x,y,2.451,y>66?.574:1.01,1.02,1.051,.91,.573,.16)
   for(const x of [-8.61,-4.59,-1.52,1.72,6.51])for(const y of [7.4,11.44,15.47,19.44])
     lamp(x,y,2.923,x===-1.52?1.13:.974,.84,1.19,1.11,.162,.683)
   for(let i=0;i<5;i++){
-    lamp(3.362,22.15+i*2.235,2.317,.616,1.29,.99,.719,.482,.182)
+    lamp(3.362,22.15+i*2.235,2.317,i===3?.274:.482,1.32,.93,.577,.482,.182)
     lamp(4.66,22.15+i*2.235,1.961,.104,.321,.616,1.47,.36,.25)
   }
   for(const x of [-4.6,-1.45,1.46,4.9])for(const y of [34.39,37.46,40.5,43.53,46.53])
-    lamp(x,y,x>4?1.96:2.69,x>4?.518:.894,1.25,1.049,.71,.482,.214)
+    lamp(x,y,x>4?1.96:2.69,x>4?.743:x>0?.523:.701,1.29,.979,.612,.482,.214)
   for(const y of [50.81,54.87,58.93,62.99]){
     lamp(-.15,y,2.34,1.32,1.56,1.108,.57,.204,.124)
     lamp(6.42,y,3.53,.39,.62,.919,1.6,.59,.22)
   }
+  lamp(5.831,65.561,2.821,.861,1.347,1.021,.651,.261,.181)
+  lamp(1.99,65.842,2.156,.321,1.136,1.047,.791,.657,.078)
   const car=full||r()<.54,service=full||r()<.46,
     mug=full||r()<.57,passing=full||r()<.65
   if(car){
@@ -100,7 +106,7 @@ export function ferryPlan(context){
 
 const cream=[.584,.562,.493],ivory=[.786,.733,.554],blue=[.035,.112,.127],
   metal=[.207,.229,.226],brass=[.498,.266,.066],black=[.015,.026,.027],red=[.213,.026,.008]
-const up=[0,0,1],down=[0,0,-1],port=[-1,0,0],front=[0,-1,0],inward=[1,0,0]
+const up=[0,0,1],down=[0,0,-1],front=[0,-1,0],inward=[1,0,0]
 
 function companionway(g,c){
   const {panel,stock,disk,label,rod}=g
@@ -125,7 +131,7 @@ function companionway(g,c){
     stock(4.774,y-1.07,.746,.124,.091,.156,brass)
     stock(4.825,y,.768,.297,2.157,.081,ivory)
     stock(x,y,2.12,.154,1.098,.089,blue)
-    stock(x,y,0,.113,.973,2.114,i%2?blue:[.042,.149,.158])
+    stock(x,y,0,.113,.973,2.114,i%2?[.263,.113,.041]:[.287,.139,.043],949)
     stock(x+.062,y,1.51,.018,.344,.159,brass,40)
     label(String(21+c.variant*10+i*2),x+.081,y,1.592,inward,.105,ivory,.259,{emissive:true})
     disk(x+.058,y,1.306,.021,inward,metal,40,9)
@@ -139,7 +145,8 @@ function companionway(g,c){
     for(const z of [1.759,1.836])stock(x+.165,y+.736,z,.178,.249,.009,metal,40)
     for(let j=0;j<7;j++)stock(x+.068,y,.162+j*.032,.018,.502,.021,black)
   }
-  label('CAFETERIA',3.446,32.196,2.397,front,.131,blue,1.824)
+  cabinTrim(g)
+  label('CAFETERIA',3.446,32.059,2.397,front,.131,blue,1.824)
 }
 
 function coffeeBar(g){
@@ -209,9 +216,9 @@ function cafeteria(g,c){
       const v=y+dir*.912
       g.shadow(x,v,0,width,.559,.15,.86)
       stock(x,v,.057,width-.121,.489,.351,ash)
-      block(x,v,.386,width,.58,.122,seat,20,.049)
-      block(x,v+dir*.258,.434,width,.177,.558,seat,20,.06)
-      stock(x,v+dir*.337,.993,width,.132,.066,timber)
+      block(x,v,.386,width,.58,.122,seat,949,.049)
+      block(x,v+dir*.258,.434,width,.177,.558,seat,949,.06)
+      stock(x,v+dir*.337,.993,width,.132,.066,timber,949)
       for(let i=1;i<(long?6:3);i++)
         stock(x+width*(i/(long?6:3)-.5),v+dir*.164,.502,.018,.021,.463,ash)
     }
@@ -227,18 +234,25 @@ function cafeteria(g,c){
   }
   // Weighted china. Slide the whole assembly across the laminate.
   const x=3.96,y=40.5,m=936
-  lathe(x,y,.814,[[.105,.001],[.143,.021],[.129,.026],[.072,.013],[.048,.013],
-    [.061,.112],[.061,.12],[.054,.12],[.054,.102],[.038,.043]],ivory,m,20)
-  lathe(x,y,.814,[[0,.087],[.054,.087]],[.05,.019,.005],m,15)
-  ring(x-.066,y,.886,.041,.013,front,ivory,m,14)
+  lathe(x,y,.814,[[.082,.001],[.127,.02],[.127,.029],[.121,.031],[.09,.023],[.065,.017],[.036,.017],
+    [.051,.059],[.056,.139],[.055,.144],[.05,.144],[.049,.102],[.032,.043]],ivory,m,22)
+  lathe(x,y,.814,[[0,.113],[.051,.114],[.052,.119]],[.047,.015,.004],m,19)
+  lathe(x,y,.814,[[.056,.124],[.056,.132]],blue,m,22)
+  lathe(x,y,.814,[[.054,.106],[.055,.11]],brass,m,22)
+  ring(x,y,.845,.121,.005,up,blue,m,24)
+  for(let i=0;i<12;i++){
+    const handle=t=>[x-.057-.044*Math.sin(t*.262),y-.016*Math.sin(t*.262),.899+.041*Math.cos(t*.262)]
+    rod(handle(i),handle(i+1),.01,ivory,m,7)
+  }
   stock(3.627,37.41,.816,.454,.31,.02,blue)
   stock(3.637,37.415,.836,.391,.226,.003,cream)
   coffeeBar(g)
+  restaurant(g,c)
 }
 
 function deck(g){
-  const {panel,stock,rod,ring,label,lathe,skin}=g
-  const orange=[.85,.109,.016],enamel=[.357,.397,.394],teal=[.023,.085,.081]
+  const {panel,stock,rod,label,lathe}=g
+  const enamel=[.357,.397,.394],teal=[.023,.085,.081]
   panel([-.49,48.42,0],[7.54,0,0],[0,17.74,0],up,[.13,.221,.209],930,.398)
   panel([-.43,48.432,3.22],[2.34,0,0],[0,17.71,0],down,cream)
   stock(.731,57.22,3.24,2.37,17.59,.131,teal)
@@ -249,16 +263,7 @@ function deck(g){
     rod([-.37,y+.723,2.432],[1.213,y+.723,3.211],.037,enamel)
     stock(1.213,y+.723,.01,.101,.121,3.227,enamel)
   }
-  for(let i=0;i<14;i++){
-    const y=48.544+1.336*i
-    stock(6.921,y,.081,.075,.113,1.073,enamel)
-    if(i<13)for(const z of [.331,.556,.79])rod([6.944,y,z],[6.944,y+1.337,z],.024,metal,40,6)
-    if(i===13)break
-    stock(6.57,y,.008,.174,.198,.033,metal)
-    stock(6.57,y,.042,.127,.148,.014,black)
-  }
-  rod([6.916,48.41,1.117],[6.916,66.1,1.117],.072,[.268,.115,.033],20,10)
-  for(const z of [.092,.133])stock(6.885,57.18,z,.108,17.42,.041,cream)
+  fittings(g)
   for(const y of [53.32,57.29,61.32]){
     g.shadow(.405,y,0,1.29,2.16,.22,.85)
     stock(.405,y,.021,1.236,2.14,.912,cream)
@@ -269,16 +274,6 @@ function deck(g){
       stock(1.082,y+v,.476,.041,.086,.174,brass)
     }
     label('LIFEJACKETS',1.039,y,.679,inward,.105,blue,1.64)
-  }
-  for(const [x,y,z,axis] of [[6.83,52.74,.684,port],[6.83,63.51,.695,port],[-.248,56.82,1.581,inward]]){
-    const a=axis[0]
-    for(const d of [0,.054,.107])ring(x+a*d,y,z,.382,.142,axis,orange,20,40)
-    for(let i=0;i<32;i++){
-      const section=(j,R)=>[x+a*.109,y+R*Math.cos(j*.19635),z+R*Math.sin(j*.19635)]
-      const q=section(i,.375),b=section(i+1,.375)
-      rod(q,b,.03,orange,20,6)
-      if(i%8===0)skin(section(i-.39,.241),section(i+.39,.241),section(i+.39,.396),section(i-.39,.396),cream,20,axis)
-    }
   }
   const x=6.9,y=65.67
   rod([x,y,.031],[x,y,4.32],.064,enamel)
@@ -298,6 +293,7 @@ function blockLamp({block},y){
 }
 
 function windLobby(g,outlet){
+  lobby(g,outlet)
   const {stock,rod,label}=g
   stock(.693,67.237,.016,.047,2.11,.292,blue)
   stock(.693,67.237,.827,.048,2.11,.054,metal)
@@ -311,8 +307,12 @@ function windLobby(g,outlet){
   stock(1.031,aft-.061,1.333,3.796,.118,.673,blue)
   stock(1.031,aft-.132,1.348,3.719,.037,.036,brass)
   label('NORTH   PIER',1.332,aft-.146,1.681,front,.284,ivory,2.747,{emissive:true})
-  for(const z of [-1,1])rod([-.728,aft-.151,1.68],[-.512,aft-.151,1.68+z*.184],.037,ivory,20)
-  rod([-.733,aft-.152,1.68],[-.101,aft-.152,1.68],.036,ivory,20)
+  for(const side of [-1,1]){
+    const x=-.351
+    const chevron=(i,j)=>[x+i,aft-.162,1.682+side*j]
+    g.skin(chevron(-.356,0),chevron(-.134,.186),chevron(-.039,.186),chevron(-.261,0),ivory,20,front)
+  }
+  stock(-.405,aft-.161,1.646,.586,.014,.072,ivory)
   stock(outlet,72.983,2.299,1.257,.122,.231,blue)
   label('EXIT',outlet,72.901,2.418,front,.164,ivory,.946,{emissive:true})
 }
@@ -320,7 +320,7 @@ function windLobby(g,outlet){
 export function buildFerry(room,api){
   const g=scenery(room,api)
   const {walls,stock,panel,label,rod}=g
-  walls(cream)
+  walls(cream,948)
   for(const [a,b,x,X] of [[0,5.12,-10,9.3],[66.17,73.2,-7.3,7.13]]){
     panel([x,a,0],[X-x,0,0],[0,b-a,0],up,[.173,.244,.24],930,.524)
     panel([x,a,2.62],[X-x,0,0],[0,b-a,0],down,cream)
@@ -365,16 +365,26 @@ export const ferryVS=`
     P.x-=wing.x*d;
     P.y+=.084*sin(4.041*d);
   }
+  // Below the waterline the reflected lens sees only the other
+  // vessel and the sky. The underside of our own ship is behind it.
+  if(reflected&&mirrorZ< -6.&&(kind<938||kind==939||kind>945)){
+    gl_Position=vec4(-2.,-2.,2.,1.);return;
+  }
   if(kind>=938&&kind<=945){
     float y=eye.y-wing.y;
     if(y<12.2||y>68.13||kind>=940&&(takes.z<0.||takes.z>34.)){
       gl_Position=vec4(-2.,-2.,2.,1.);return;
     }
     if(kind>=940){
+      local=vec3(point.x*wing.x,point.yz);
       P.x+=10.2*wing.x;
       float a=mechanism.z;
       vec2 uv=point.yz-vec2(50.,-.6);
       P.yz=vec2(mechanism.x+wing.y,mechanism.y-.6)+mat2(cos(a),sin(a),-sin(a),cos(a))*uv;
+      if(kind==945){
+        // Foam runs back along the hull, independently of its pitch.
+        P.yz=vec2(mechanism.x+wing.y+uv.x,point.z);
+      }
     }
   }`
 
@@ -388,6 +398,7 @@ export const ferryFS=`
       // the wet deck, while the car hold is scuffed and dry.
       vec2 t=loc;
       bool outer=t.y>48.41&&t.y<66.17;
+      polished=outer?.98:.84;
       vec2 grid=abs(fract(t*vec2(.42,.39)+.013)-.5);
       float gap=line(.5-max(grid.x,grid.y),.0042);
       vec3 enamel=tex(carpet,t*2.514);
@@ -396,6 +407,16 @@ export const ferryFS=`
       float grip=(1.-smoothstep(.049,.086,min(comb.x,comb.y)))*(1.-smoothstep(.011,.046,fwidth(t.x)));
       c=vec3(.764+.21*finish.g+.36*enamel.g-.132*muck+.086*grip-.424*gap);
       if(!outer&&t.y>5.&&t.y<21.){
+        vec2 st=vec2(t.x*.968,t.y*.192);
+        vec3 wheel=tex(wear,st);
+        float tracks=abs(fract((t.x-.784)*.399+.5)-.5);
+        float lanes=1.-smoothstep(.028,.102,abs(tracks-.293)+.036*(wheel.g-.47));
+        float track=lanes*(1.-smoothstep(15.91,17.119,t.y))+ .7*line(t.y-19.,.17);
+        float grime=1.-smoothstep(.32,.68,.71*wheel.g+.62*enamel.r);
+        float slick=smoothstep(.196,.678,paint.r+.58*finish.g-.17);
+        c*=.93-.29*grime-.271*track-.169*slick;
+        c*=mix(vec3(.498,.421,.333),vec3(1.),smoothstep(0.,.71,20.8-t.y));
+        polished=.69+.291*slick-.236*track;
         vec2 cone=vec2(abs(t.x-.74),11.75-t.y);
         float beam=(1.-smoothstep(.0,.412+.218*max(0.,cone.y),abs(cone.x-.594)))*smoothstep(.0,.42,cone.y)
           *(1.-smoothstep(.6,5.48,cone.y));
@@ -404,7 +425,12 @@ export const ferryFS=`
       vec3 ray=reflect(-v,normalize(n+vec3(paint.xy-.508,.0)*(outer?.131:.064)));
       highlight(ray,outer?.095:.15,outer?.246:.126);
       if(outer){
-        c*=vec3(.64,.771,.836);
+        // Rain collects irregularly along the welded seams. Under the
+        // shelter the grip pattern is more visible than the reflection.
+        float pool=smoothstep(.372,.71,paint.g+.42*finish.b-.169+.271*gap)*smoothstep(1.55,3.54,t.x);
+        c*=vec3(.665,.762,.791)*(1.-.431*pool);
+        c*=.481+.519*smoothstep(.0,.617,min(abs(6.91-t.x),abs(66.-t.y)));
+        polished=.627+.373*pool;
         spec+=vec3(.031,.091,.171)*pow(1.-facing,3.)*smoothstep(.1,.5,ray.x*wing.x);
         spec+=vec3(.117,.044,.011)*max(0.,-wing.x*ray.x)*pow(1.-facing,1.364)*paint.g;
       }
@@ -420,19 +446,41 @@ export const ferryFS=`
         irradiance=mix(irradiance,vec3(.69,.421,.139),edgeBand*.57);
       }
     }else if(kind==932||kind==933){
+      // Intersect the surrounding bars of the car hold with a reflected
+      // viewing ray. Crossing the crease at a wing splits the image.
+      bool glass=kind==933;
       vec3 rv=reflect(-v,n);
-      vec2 hot=rv.xy/max(.12,rv.z)*(3.-P.z)+P.xy-vec2(.0,wing.y);
-      float bar=(1.-smoothstep(.27,.48,abs(fract((hot.y+.75)/4.04)-.5)))
-        *smoothstep(.06,.27,rv.z);
-      c=vec3(.806+.217*finish.g);
-      float strip=bar*exp(-7.74*abs(fract((hot.x*wing.x+.044)/3.18)-.516));
-      vec3 wash=vec3(.667,.784,.733)*strip*(kind==933?.499:.207);
-      spec+=wash+vec3(.051,.091,.123)*pow(1.-facing,2.);
-      highlight(rv,kind==933?.037:.075,kind==933?.68:.27);
+      vec2 hot=vec2(wing.x*rv.x,rv.y)*(2.924-P.z)/max(.058,rv.z)+loc;
+      vec2 pitch=vec2(3.18,4.04);
+      vec2 bay=abs(fract((hot-vec2(1.72,7.4))/pitch+.5)-.5)*pitch;
+      vec2 d=max(vec2(0.),bay-vec2(.153,.676));
+      float roof=smoothstep(.04,.31,rv.z)*(1.-smoothstep(8.7,9.6,abs(hot.x)))
+        *smoothstep(4.92,5.69,hot.y)*(1.-smoothstep(20.3,21.,hot.y));
+      float spread=glass?.097:.213;
+      float shine=roof/(1.+dot(d,d)/(spread*spread));
+      float tubes=roof*exp(-5.4*bay.x-.76*bay.y);
+      float girder=roof*(1.-smoothstep(.045,.174,abs(fract((hot.y-5.78)/2.04+.5)-.5)));
+      float grazing=pow(1.-facing,3.8);
+      float edge=1.-smoothstep(.0,.049,min(.5-box.x,.5-box.y));
+      float bruise=.082+.243*abs(rv.z)+.093*rv.x*wing.x;
+      vec3 reflection=vec3(.711,.957,1.017)*(shine+.29*tubes);
+      reflection+=vec3(.097,.114,.103)*roof*(1.-.84*girder);
+      reflection+=vec3(.096,.149,.153)*(bruise+.611*exp(-6.48*abs(rv.z-.087)));
+      reflection+=vec3(.077,.059,.045)*smoothstep(.15,.74,-rv.z);
+      if(glass){
+        c=vec3(.68+.28*finish.g);
+        float edging=1.-.73*edge;
+        spec+=reflection*(.519+.451*grazing)*edging;
+        coverage=clamp(.436+.42*grazing+.32*shine+.273*edge,.0,.93);
+        highlight(rv,.034,.517);
+      }else{
+        c=vec3((.83+.291*finish.g)*(.418+.582*smoothstep(.031,.892,P.z)));
+        spec+=reflection*(.143+.416*grazing);
+        highlight(rv,.064,.348);
+      }
     }else if(kind==935){
-      vec2 p=fract(uv*vec2(24.,6.))-.5;
-      float fresnel=.771+.19*cos(5.3*p.x)*sin(2.31*p.y);
-      irradiance+=vec3(3.826,2.26,.953)*live*fresnel;
+      float spot=exp(-19.*dot(uv-.5,uv-.5));
+      irradiance+=vec3(2.04,1.331,.561)*live*(.68+2.67*spot);
     }else if(kind==937){
       float i=floor((loc.y-22.11)/2.235);
       float t=takes.y-.604*i;
@@ -441,13 +489,100 @@ export const ferryFS=`
       irradiance+=vec3(2.213,.236,.009)*lamp*ribs;
     }
   }
+  if(kind==935||kind==947){
+    vec2 p=fract(uv*vec2(17.,6.))-.5;
+    float rim=max(box.x,box.y);
+    c=vec3((.811+.245*cos(5.3*p.x)*cos(3.87*p.y))*(1.-.47*smoothstep(.391,.493,rim)));
+    highlight(reflect(-v,n),.047,.36);
+  }
   if(kind==946){
     float t=takes.w;
     vec2 delta=vec2(wing.x*P.x-3.96,P.y-wing.y-40.5);
     float d=.224*smoothstep(.32,1.73,t)+.486*smoothstep(2.26,4.66,t);
     delta-=vec2(-d,.084*sin(4.041*d));
-    c=vec3((.849+.293*finish.g)*(.32+.68*smoothstep(.083,.173,length(delta))));
-    highlight(reflect(-v,n),.291,.073);
+    vec2 p=vec2(wing.x*P.x,P.y-wing.y);
+    vec3 grain=tex(plaster,p*vec2(.34,2.93));
+    float oldRing=line(length(p-vec2(3.97,40.5))-.098,.004)*smoothstep(.41,1.71,t);
+    float halo=exp(-.47*pow(abs(p.x-4.9),2.));
+    float beam=exp(-1.78*abs(mod(p.y-40.5+1.516,3.033)-1.516));
+    c=vec3((.468+.386*grain.g+.266*finish.g-.398*oldRing)*(.136+.864*smoothstep(.075,.146,length(delta))));
+    c*=.623+1.052*beam*halo;
+    highlight(reflect(-v,n),.153,.171);
+  }
+  if(kind==939){
+    // See the water through the window. Project fittings in the cabin
+    // and over the tables back onto the inside face of this pane.
+    bool cabin=P.y-wing.y<32.3;
+    vec2 q=vec2(P.y-wing.y,P.z);
+    vec3 rain=tex(patina,q*vec2(1.46,.531));
+    vec3 fog=tex(wear,q*vec2(.765,.48));
+    vec3 r=reflect(-v,n);
+    r.x*=wing.x;
+    vec2 at=q+r.yz*((cabin?1.421:1.999)/max(.041,-r.x))+.018*(rain.gb-.49);
+    float pitch=cabin?2.235:3.039;
+    float by=abs(fract((at.x-(cabin?22.15:40.50))/pitch+.5)-.5)*pitch;
+    vec2 w=vec2(by,at.y-(cabin?2.31:1.966));
+    w=max(vec2(0.),abs(w)-(cabin?vec2(.191,.073):vec2(.249,.052)));
+    float glow=exp(-21.*dot(w,w))+.391*exp(-4.78*dot(w,w));
+    float beam=exp(-7.3*abs(at.y-(cabin?.77:.82)))+.227*exp(-9.71*by);
+    float rim=max(box.x,box.y);
+    float damp=smoothstep(.422,.507,rim+.048*(rain.g-.51));
+    vec3 tint=vec3(.023,.042,.049)*(.481+1.361*fog.g);
+    c=vec3(1.);
+    irradiance=tint+vec3(.411,.301,.157)*glow+vec3(.068,.056,.031)*beam;
+    spec+=vec3(.089,.119,.122)*damp*(.34+rain.g);
+    coverage=clamp(.142+.368*pow(1.-facing,2.)+.321*damp+.394*glow,.11,.843);
+  }
+  if(kind==949){
+    float x=wing.x*P.x;
+    float y=P.y-wing.y;
+    vec2 t=vec2(abs(n.z)>.66?x:y,P.z);
+    vec3 oak=tex(plaster,t*vec2(2.93,.461));
+    c=vec3(.581+.348*finish.g+.536*oak.r-.134*muck);
+    if(y>48.41&&y<66.17&&x>6.61){
+      vec3 grain=tex(plaster,vec2(y*.227,8.29*(x+P.z)));
+      float segment=abs(mod(y-48.544+2.004,4.008)-2.004);
+      c*=.668+.474*grain.r-.517*line(segment,.012);
+      spec+=vec3(.039,.063,.078)*pow(max(0.,n.z),4.);
+      float stripe=dot(reflect(-v,n),vec3(.877*wing.x,.0,.482));
+      spec+=vec3(.117,.139,.161)*pow(max(0.,stripe),11.);
+    }
+    if(y>32.3&&P.z<.997&&x<6.641&&P.z>.374){
+      // Deep vertical channels rolled into the seat backs.
+      float u=fract((x-.017)*3.411)-.5;
+      float groove=(1.-smoothstep(.307,.51,abs(u)));
+      float band=1.-smoothstep(.026,.201,abs(P.z-.509));
+      float shade=.532+.339*groove+.159*finish.b-.264*band;
+      c*=shade;
+      n=normalize(n+vec3(.784*wing.x*u,0.,0.));
+    }
+    highlight(reflect(-v,n),.172,.153);
+  }
+  if(kind==948){
+    float y=P.y-wing.y;
+    float x=wing.x*P.x;
+    float z=P.z;
+    bool hold=y<21.;
+    bool open=y>48.41&&y<66.17;
+    float u=abs(n.x)>.7?y:x;
+    float board=fract(u/(hold?2.36:1.027)+.572);
+    float join=line(board-.5,.0054);
+    float returnEdge=line(board-.509,.004);
+    float seam=line(z-.121,.02)+line(z-(hold?2.842:2.141),.008);
+    vec3 streaks=tex(plaster,vec2(u*2.087,z*.298));
+    vec3 pat=tex(wear,vec2(u*.682,z*.398));
+    float grime=pow(1.-smoothstep(.031,.892,z),2.)*(.126+.756*pat.r);
+    float zinc=.78+.187*streaks.r+.183*pat.g-.411*join+.112*returnEdge-.21*seam;
+    float drip=smoothstep(.54,.91,streaks.g+.39*pat.r)*exp(-1.22*z);
+    c=vec3(zinc*(1.-grime-.21*drip));
+    if(hold||open)c*=vec3(.774,.819,.826);
+    if(hold&&z<1.063)c*=vec3(.174,.432,.367);
+    if(open)c*=vec3(.691,.71,.777);
+    if(y>66.16)c*=vec3(.644,.719,.74);
+    float ar=abs(2.26-z);
+    float cap=1.-smoothstep(.12,.67,ar);
+    c*=1.-.31*cap*smoothstep(.72,.981,pat.r);
+    highlight(reflect(-v,n),.109+.089*streaks.g,.071);
   }
   if(kind==938){
     // Harbor lights belong to a continuous bearing, even across a
@@ -472,29 +607,41 @@ export const ferryFS=`
     if(alt<0.){
       float along=(-3.49-eye.z)/dir.z;
       water=vec2(wing.x*eye.x,eye.y-wing.y)+along*dir.xy;
+      // Surface slope, not a row of painted streaks. The broad wind
+      // swell and fine capillary ripples run in different directions.
       vec2 w=water+vec2(.0,2.75)*t;
-      vec3 s=tex(wear,w*vec2(.148,.242)+vec2(t*.026,.0));
-      vec3 a=tex(patina,w*vec2(.094,.057)-vec2(.08,t*.041));
-      vec3 curls=tex(patina,w*vec2(.438,.611)-vec2(.054,.223)*t);
-      float chop=.41*s.r+.34*a.g+.336*curls.g-.516+.031*sin(2.141*w.x+1.062*w.y+2.6*t+4.71*s.g);
-      wobble=chop*(.032+.253*min(.73,-alt));
-      float fresnel=.268+.69*exp(4.61*alt);
-      float seaFoam=exp(-.39*abs(water.x-7.-.68*sin(water.y*.433)-.98*a.r));
-      wet=vec3(.013,.029,.048)+sky*(.163+fresnel*.14+chop*.39);
-      wet+=vec3(.183,.314,.358)*smoothstep(.327,.663,chop+.393)*seaFoam;
-      float distanceToHull=water.x-32.51;
-      float y=water.y-mechanism.x;
-      // Break illuminated windows into broad and fine specular streaks.
-      if(takes.z>0.&&takes.z<30.){
+      vec3 s=tex(wear,w*vec2(.072,.048)+vec2(.016,.039)*t);
+      vec3 a=tex(patina,vec2(w.x*.147+.033*w.y,w.y*.052)-vec2(.083,.027)*t);
+      vec3 curls=tex(patina,w*vec2(.47,.196)-vec2(.056,.179)*t);
+      float swell=sin(1.48*w.x+.435*w.y+2.18*t+5.73*s.g);
+      float chop=.67*(a.g-.49)+.71*(curls.r-.48)+.568*(s.r-.47)+.067*swell;
+      float roll=.749*(a.r-.5)+.488*(s.g-.48)+.882*(curls.g-.48);
+      wobble=roll*(.047+.137*min(.73,-alt));
+      float fresnel=.181+.76*exp(4.786*alt);
+      float seaFoam=exp(-.51*abs(water.x-7.-.68*sin(water.y*.433)-.98*a.r));
+      wet=vec3(.004,.018,.031)+sky*(.044+fresnel*.231+.39*chop);
+      wet+=vec3(.192,.341,.375)*smoothstep(.525,.973,3.*chop+.443)*seaFoam;
+      if(takes.z>0.&&takes.z<33.7){
         float shipY=eye.y-wing.y+(32.51-eye.x*wing.x)*dir.y/max(.04,dir.x)-mechanism.x;
-        float width=1.-smoothstep(12.,17.,abs(shipY+3.1*chop));
-        float height=-alt*26.54-5.01;
-        float shadow=width*smoothstep(.2,.68,dir.x)*smoothstep(.0,.053,-alt);
-        wet*=1.-shadow*.69;
-        float spark=pow(max(.0,.56+.42*sin(5.233*(shipY+6.9*chop)+7.4*curls.r)),2.42);
-        wet+=vec3(.272,.174,.077)*shadow*spark*exp(-.51*abs(height-12.*chop));
-        float wake=1.-smoothstep(.08,1.46,abs(distanceToHull+1.7*chop+.14*max(y+13.,0.)));
-        wet+=vec3(.211,.277,.316)*wake*smoothstep(-21.,-18.,y)*(1.-smoothstep(17.,34.,y))*smoothstep(.29,.83,s.g+.223*a.r);
+        float width=1.-smoothstep(14.,21.,abs(shipY+3.1*chop));
+        float height=-alt*(32.51-eye.x*wing.x)/max(.04,dir.x)-eye.z-6.98;
+        float shadow=width*smoothstep(.22,.62,dir.x)*smoothstep(-6.,-3.,height);
+        // Fallback for levels where planar reflections are disabled.
+        wet*=1.-shadow*.653;
+        float glints=smoothstep(.157,.468,hash(vec2(floor(.79*shipY+1.93*roll),3.24)));
+        float spot=exp(-.55*abs(height-3.49-15.*chop));
+        wet+=shadow*vec3(.169,.117,.058)*glints*spot;
+        if(!reflected&&!backView&&!recording&&mirrorZ< -6.&&coatAmount>0.){
+          vec2 bend=vec2(roll*.066,chop*.322)*(.442+clamp(-alt,.0,.68));
+          vec2 st=gl_FragCoord.xy/viewport+bend;
+          float lod=max(.37,log2(.0053*viewport.y));
+          vec3 shine=textureLod(mirrorMap,st,lod).rgb*.585;
+          vec2 spread=vec2(.001,.017+.074*abs(roll));
+          shine+=.2075*(textureLod(mirrorMap,st+spread,lod+.4).rgb+
+                       textureLod(mirrorMap,st-spread,lod+.4).rgb);
+          vec3 below=vec3(.006,.018,.033)+(.274+.528*fresnel)*shine*shine;
+          wet=mix(wet,below,coatAmount*shadow);
+        }
       }
     }
     // Warehouses, derricks and off-shore sodium beacons. Two depths
@@ -544,18 +691,77 @@ export const ferryFS=`
     irradiance=(alt>=0.?sky:wet)*vec3(.72,.814,.967)*(.818+.31*min(1.,mist));
     c=vec3(1.);
   }
-  if(kind>=940&&kind<=942){
-    c=vec3(.8+.24*finish.g);
+  if(kind>=940&&kind<=945){
+    float z=local.z;
+    float y=local.y;
     if(kind==940){
-      c*=.632+.28*abs(n.y)+.11*abs(n.z);
-      c*=1.-.117*line(fract(P.z*1.41)-.5,.008);
-      if(P.z< -1.7)irradiance*=.68;
+      if(P.z< -2.942){
+        vec2 st=vec2(y-2.742*wing.z,local.x+.416*wing.z);
+        vec3 chop=tex(patina,st*vec2(.244,.617));
+        float tide=P.z+3.497+.436*(chop.g-.48)+.062*sin(3.21*st.x+chop.r*9.2);
+        if(tide<0.)discard;
+        float spray=1.-smoothstep(.0,.139+.272*chop.r+.22*exp(-abs(y-32.)),tide);
+        spec+=vec3(.241,.372,.398)*spray*chop.r;
+      }
+      // Ship-space plating and streaks stay riveted to the moving hull.
+      vec2 surface=vec2(y+local.x,z);
+      vec3 streaks=tex(wear,vec2(surface.x*.283,z*.057));
+      vec3 chips=tex(patina,surface*vec2(.567,.31));
+      float weld=line(fract(z*.974+.11)-.5,.009)+line(fract(y*.322)-.5,.005);
+      float run=(1.-smoothstep(.136,.597,streaks.g+.312*chips.r))*smoothstep(-.49,.082,z);
+      float above=.084+.149*abs(n.y)+.41*max(0.,n.z)+.193*smoothstep(-3.64,1.34,z);
+      c=vec3(.601,.833,1.)*above*(.854+.38*chips.g-.211*weld);
+      c*=1.-vec3(.162,.44,.47)*run;
+      // Apart from the sky fill, light comes from the salon windows
+      // and the small warm downlights set just under the overhang.
+      float level=z<3.149?.651:3.17;
+      float near=abs(mod(y-39.55+2.4765,4.953)-2.4765);
+      float dy=level+2.152-z;
+      float cone=1.-smoothstep(.016,.391+.541*max(dy,.0),near);
+      float inside=smoothstep(35.2,36.69,y)*(1.-smoothstep(61.43,64.64,y));
+      float pool=cone*inside*exp(-.538*abs(dy))*smoothstep(-.236,.03,dy);
+      c+=vec3(1.773,1.141,.507)*pool;
+      c+=vec3(.383,.26,.134)*inside*exp(-1.27*abs(dy-.712));
+      c+=vec3(.237,.154,.059)*exp(-.563*abs(z+.39))*inside;
+      c+=vec3(.054,.77,.312)*exp(-2.87*length(vec2(z-6.26,y-38.49)));
+      if(z>5.5)c+=vec3(.384,.281,.167)*exp(-.589*abs(z-5.74));
+      if(z< -2.96)c*=.34;
     }
     if(kind==941){
-      float blind=(1.-smoothstep(.139,.27,uv.y))*.164;
-      c*=.527+.213*sin(uv.y*3.14159)-blind;
+      vec2 id=vec2(floor(y*.414+.357),floor(z*.395+.119));
+      float shade=hash(id);
+      float blind=.094+.363*shade;
+      float valance=1.-.548*smoothstep(.964-blind,.984-blind,uv.y);
+      float curtain=smoothstep(.028,.071,abs(uv.x-.5))*.488;
+      float light=.18+.417*shade+.52*exp(-3.51*abs(uv.y-.654));
+      c=vec3(valance*light*(1.-.663*smoothstep(.361,.51,box.x)));
+      c*=1.-.44*(1.-smoothstep(.0,.32,uv.y))-.179*curtain;
+      if(z<.59||z>5.74||abs(z-2.835)<.117||abs(z-5.344)<.091)c=vec3(.868);
     }
-    if(kind==942)c*=.26+.73*smoothstep(.42,.71,sin(2.27*wing.z));
+    float pulse=.14+.86*smoothstep(.42,.71,sin(2.27*wing.z));
+    if(kind==942)c*=pulse;
+    if(kind==944){
+      float r=length(uv-.5);
+      coverage=.57*exp(-6.48*r)*(1.-smoothstep(.309,.5,r));
+      if(irradiance.g<.12)coverage*=pulse;
+    }
+    if(kind==945){
+      float u=y-31.66;
+      float t=wing.z;
+      vec2 at=vec2(local.x,y-3.41*t);
+      vec3 salt=tex(wear,at*vec2(.68,.283)+t*vec2(.037,.013));
+      vec3 wash=tex(patina,at*vec2(.288,.174)-t*vec2(.136,.031));
+      float d=local.x-23.09;
+      float bow=3.97*exp(-.34*max(0.,u))-.186*u;
+      float noise=.918*(wash.g-.48)+.863*(salt.r-.47);
+      float edge=abs(d-bow+noise+.253*sin(.67*at.y+6.78*wash.r));
+      float swell=exp(-edge/(.561+.018*u));
+      float froth=exp(-.642*abs(d+noise))*exp(-.011*abs(u-9.));
+      float washout=smoothstep(-1.27,.64,u)*(1.-smoothstep(35.,61.,u));
+      coverage=min(.891,(.868*swell+froth)*(.29+.778*smoothstep(.226,.871,noise+.51))*washout);
+      irradiance=vec3(.289,.444,.541)*(.68+noise+.51*salt.g);
+      c=vec3(.943);
+    }
     float fog=mechanism.w*smoothstep(10.,49.,dist);
-    irradiance=mix(irradiance,vec3(.102,.157,.221),.29*fog);
+    irradiance=mix(irradiance,vec3(.082,.146,.204),.26*fog);
   }`

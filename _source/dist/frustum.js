@@ -34,7 +34,7 @@ export function boundRuns({v,i,opaque}){
         if(m===934){travel=dx=dz=.76}
         if(m===936){travel=.12;dx=.73;dz=.05}
         if(m>=940&&m<=945){travel=87;dx=10.6;dz=.82}
-        if(m===956){travel=dz=3.04;dx=0}
+        if(m===956||m===979){travel=dz=3.04;dx=0}
         if(m===957||m===958){travel=dx=.72;dz=0}
         if(m===959||m===967){travel=dx=.56;dz=m===959?4.4:0}
         if(m===114||m===115)dz=.064

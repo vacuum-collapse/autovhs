@@ -11,6 +11,8 @@ Press **S**, paste a line from the Tape link column into the seed field and choo
 | `?start=ferry&seed=2&panic=0&zoom=1&at=32` | The crossing is quiet. A horn answers from somewhere in the fog. |
 | `?start=studio&seed=2592&panic=0&zoom=1` | The number drums stop one by one. Remember the result. Across the floor the weather report has started. Watch for Bay Road. |
 | `?start=studio&seed=2592&panic=0&zoom=1&at=25.79` | Look out of the kitchen window. The same view turns up from another angle at 41 seconds. When the rain cuts out, look through the red front door. |
+| `?start=studio&seed=2592&panic=0&zoom=1&at=34` | Watch the lamps on the two cameras either side of the monitor rack. As you pass the kitchen, look back for the braces holding up the window. |
+| `?start=studio&seed=5&panic=0&zoom=1&at=36` | The street is dry. Look for the number on the packing case through the open door of number 23. |
 | `?start=studio&seed=7&panic=0&zoom=1` | The quiz never starts. The showers and camera lights still come on. The island and the entire set are the other way round. |
 
 These are two of the 49 openings. In **First room**, look under **Public buildings** for the ferry and **Shops and leisure** for the studio. Both can also turn up later in a recording.

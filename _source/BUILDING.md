@@ -10,6 +10,14 @@ The triangle grid records axis-aligned planes in the two free bits of each twelv
 
 Visibility runs follow the same index order. Within each run a small table skips exact repeat indices. A collision simply causes an extra bounds check. Travel is recalculated when the material changes.
 
+### The ferry and the sound stages
+
+The car hold and the studio reuse the gym's doorway visibility test. Each builder records only the openings in walls that close off the entire width and height. The ferry stops using that test outside the hold. The open water, kitchen window and gap above the street façade must remain visible from a moving or manually turned camera.
+
+The car deck and sound stages use the existing planar reflection target. At the rail it changes from the deck to the sea, 3.49 metres below. The blend fades out before changing planes. The carpeted passage and a crossing without a second ship can skip the extra view. When reflections are disabled, the water still catches scattered light from the windows.
+
+Keep the moving print on the drums, window panes, rain and wake in the translucent pass. The glass needs the scene behind it to be complete. Static lighting skips these surfaces. `node check-locations.mjs 24` checks the material split, doorway masks, reflection planes, walk clearance, event timing and the line of sight from the kitchen.
+
 ## Reproducing the checks
 
 - `node check-light-grid.mjs` compares the actual wall and solid transmission against full-cell tests at 11,200 points, including clamped edges, curved columns and rotated furniture. It also checks all three axis planes, reversed winding, coincident surfaces, distance cutoffs and a slight tilt at a shared edge.

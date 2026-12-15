@@ -44,7 +44,7 @@ import {seatingShader} from './chair.js'
 import {contentsFS} from './contents.js'
 import {bathroomShader} from './bathroom.js'
 import {houseShader} from './house.js'
-import {schoolLens} from './gym-lens.js'
+import {schoolLens,locationLens} from './gym-lens.js'
 import {learnerLens} from './learner-lens.js'
 import {visibleRuns,lensPlanes} from './frustum.js'
 import {flapsShader} from './flaps.js'
@@ -382,7 +382,7 @@ void main(){
   float coverage=1.;
   // Keep the material groups shallow. A long else-if ladder can overflow
   // a driver compiler's nesting limit even when the GLSL program links.
-  if(kind==129){
+  if(kind==129||kind==943||kind==979){
     // Full coverage at reading distance, signed edge distance in closeup.
     // The alpha pass keeps transparent corners out of contact shadows.
     vec2 sampleInk=texture(glyphAtlas,uv).rg;
@@ -1623,7 +1623,8 @@ export function createView(canvas,film=readFilm()){
     // inverted view. Keep light selection independent of this test.
     const surfaces=active.filter(shutter.facing)
     const study=frame.kind==='pool'?learnerLens(frame,rooms,planes):
-      frame.kind==='school'?schoolLens(frame,rooms,planes):null
+      frame.kind==='school'?schoolLens(frame,rooms,planes):
+      frame.kind==='studio'||frame.kind==='ferry'?locationLens(frame,rooms,planes):null
     const visible=surfaces.filter(r=>shutter.inShot(r)&&(!study||study.eligible(r)))
     // If the driver has stayed busy, gather the remaining visible
     // tables together before submitting the first room's geometry.

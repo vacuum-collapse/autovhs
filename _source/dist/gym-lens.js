@@ -31,6 +31,20 @@ function throats(r){
 export function schoolLens(frame,rooms,planes){
   const room=rooms.find(r=>r.id===frame.id)
   if(room?.kind!=='school'||!room.custom?.court)return null
+  return gateLens(frame,room,planes,throats(room))
+}
+
+// The car hold and both enclosed sound stages share the gym's door
+// geometry test. Never extend the ship's bulkheads across open water.
+export function locationLens(frame,rooms,planes){
+  const room=rooms.find(r=>r.id===frame.id)
+  const spans=room?.custom?.partitions
+  if(!spans?.length||!Number.isFinite(room.offset))return null
+  if(room.kind==='ferry'&&frame.y-room.offset>=20.8)return null
+  return gateLens(frame,room,planes,spans)
+}
+
+function gateLens(frame,room,planes,openings){
   const x=frame.x,y=frame.y-room.offset,z=frame.z
   const gates=[]
   // Include each opening's reveal, the inverted view down to the
@@ -43,7 +57,7 @@ export function schoolLens(frame,rooms,planes){
     return true
   }
   let north=[[-Infinity,Infinity]],south=[[-Infinity,Infinity]]
-  for(const [Y,panes] of throats(room)){
+  for(const [Y,panes] of openings){
     const side=Y<y?-1:1,t=abs(Y-y)
     if(t<.493)continue
     const arcs=[],horizon=side<0?south:north,next=[]

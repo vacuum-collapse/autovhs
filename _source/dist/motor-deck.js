@@ -1,100 +1,15 @@
-// A row of parked estates and short saloons, drawn in section from
-// bumper to bumper. Glass meets the rubber seals on the rake of the
-// windscreen. The one live wiper uses that same plane in the shader.
-const rubber=[.012,.013,.012],glass=[.025,.044,.049],rim=[.213,.234,.22],
-      cream=[.592,.579,.468],amber=[.54,.169,.018],red=[.318,.012,.006]
+import {motor} from './coachwork.js'
+const rim=[.213,.234,.22],rubber=[.012,.013,.012],cream=[.592,.579,.468],red=[.318,.012,.006]
 const paints=[[.082,.222,.242],[.361,.027,.02],[.544,.481,.376],[.056,.096,.137],
   [.313,.357,.288],[.148,.134,.103],[.252,.249,.287],[.459,.236,.062]]
-
-function motor(g,x,y,paint,estate,live,detail){
-  const {skin,stock,block,rod,disk,factor}=g
-  const p=(u,v,h)=>[x+u,y+v,h]
-  const box=(u,v,h,w,d,a,c,m=20)=>stock(x+u,y+v,h,w,d,a,c,m)
-  const rail=(a,b,r,c,m=40,k=7)=>rod(p(...a),p(...b),r,c,m,k)
-  const tail=estate?1.616:.964,post=estate?1.827:1.524,h=estate?1.486:1.402
-  const panels=[[-2.09,.779,.623],[-1.913,.842,.759],[-1.084,.841,.912],
-    [-.416,.723,h],[tail,.724,h+.008],[post,.826,.918],[2.075,.816,.834]]
-  const metal=factor(paint,.89)
-  for(let i=1;i<panels.length;i++){
-    const [a,w,z]=panels[i-1],[b,W,Z]=panels[i]
-    const pane=i===3||i===5
-    skin(p(-w,a,z),p(w,a,z),p(W,b,Z),p(-W,b,Z),pane?glass:paint,pane?933:932)
-    if(i===3||i===5||i===4)for(const d of [-1,1]){
-      const u=i===3?-1.07:a,v=i===5?1.831:b
-      const L=i===3?.843:w,R=i===5?.829:W
-      skin(p(d*L,u,.887),p(d*R,v,.891),p(d*W,b,Z),p(d*w,a,z),
-        glass,933,[d,0,.19])
-      rail([d*w,a,z],[d*W,b,Z],.027,paint,932)
-    }
-  }
-  box(0,.025,.296,1.645,4.088,.416,metal,932)
-  box(0,.194,.646,1.657,2.627,.232,paint,932)
-  for(const s of [-1,1]){
-    for(const i of [1,2,6]){
-      const [a,w,z]=panels[i-1],[b,W,Z]=panels[i]
-      skin(p(s*w,a,z),p(s*W,b,Z),p(s*.816,b,.634),p(s*.816,a,.634),
-        paint,932,[s,0,.063])
-    }
-    for(const v of [-.786,.417,1.241])
-      box(s*.834,v,.383,.017,.008,.477,rubber)
-  }
-  box(0,-2.083,.371,1.602,.106,.27,rubber)
-  box(0,2.053,.294,1.641,.092,.524,metal,932)
-  for(const s of [-1,1]){
-    box(0,2.112*s,.268,1.748,.159,.178,rubber)
-    box(0,2.195*s,.389,1.566,.013,.023,rim)
-    box(s*.599,-2.143,.473,.387,.043,.144,cream,live?935:40)
-    box(s*.792,-2.134,.476,.084,.058,.143,amber)
-    box(s*.596,2.107,.523,.416,.043,.191,red)
-    box(s*.676,2.132,.566,.209,.017,.052,amber)
-    box(s*.829,.04,.56,.031,3.764,.078,rubber)
-    box(s*.839,.234,.881,.024,3.42,.041,metal)
-    rail([s*.84,.372,.891],[s*.724,.33,h],.037,rubber)
-    if(estate)rail([s*.84,1.15,.894],[s*.723,1.163,h],.032,rubber)
-    if(detail){
-      for(const v of [.185,1.038])box(s*.84,v,.788,.023,.153,.045,rubber)
-      box(s*.911,-.757,.881,.205,.152,.108,rubber)
-      box(s*.923,-.673,.897,.143,.018,.074,rim,933)
-      if(estate){
-        rail([s*.594,-.28,h+.077],[s*.594,1.442,h+.077],.022,rubber)
-        for(const v of [-.28,.6,1.442])box(s*.594,v,h,.059,.11,.08,rubber)
-      }
-    }
-    for(const v of [-1.352,1.302]){
-      const a=s*.951,normal=[s,0,0]
-      rail([s*.707,v,.322],[a,v,.322],.323,rubber,20,14)
-      disk(x+a,y+v,.322,.32,normal,rubber,20,14)
-      disk(x+s*.958,y+v,.322,.219,normal,rim,40,12)
-      if(detail){
-        disk(x+s*.962,y+v,.322,.117,normal,cream,40,10)
-        for(let i=0;i<8;i++){
-          const q=i*Math.PI*.25
-          disk(x+s*.964,y+v+.162*Math.sin(q),.322+.162*Math.cos(q),.036,normal,rubber,20,6)
-        }
-      }
-    }
-  }
-  for(const s of [-1,1])box(0,s*2.206,.296,.449,.018,.101,s<0?cream:amber)
-  for(let i=0;i<4;i++)box(0,-2.146,.46+.043*i,.687,.021,.011,rim)
-  if(detail){
-    for(const u of [-.293,.421]){
-      const m=live?934:20
-      rail([u,-1.099,.897],[u-.285,-1.019,.961],.011,rubber,m)
-      rail([u-.517,-1.021,.966],[u-.037,-1.021,.966],.016,rubber,m)
-    }
-    const a=1.808
-    for(const s of [-1,1])rail([s*.7,-1.278,.14],[s*1.181,-a,.019],.015,[.592,.331,.042])
-  }
-  // Diffuse tyre and undercarriage contact.
-  g.shadow(x,y,.002,2.01,4.192,.39,.883)
-}
 
 export function buildVehicleDeck(g,room){
   const {stock,rod,label,panel}=g
   const white=[.554,.524,.445],green=[.055,.15,.143],yellow=[.79,.432,.054]
   const steel=[.16,.19,.174],aqua=[.121,.285,.232]
   const {variant}=room.custom
-  panel([-10,5.1,0],[19.3,0,0],[0,15.9,0],[0,0,1],[.176,.252,.225],930,.48)
+  services(g)
+  panel([-10,5.1,0],[19.3,0,0],[0,15.9,0],[0,0,1],[.084,.147,.129],930,.48)
   panel([-10,5.1,3.62],[19.3,0,0],[0,15.9,0],[0,0,-1],white,20,.89)
   for(const a of [-8.591,-6.11,-3.63,-.423,2.039,4.519,7.004]){
     stock(a,12.97,.005,.067,15.38,.003,white)
@@ -111,8 +26,10 @@ export function buildVehicleDeck(g,room){
   for(const x of [-7.35,-4.87,.74,3.28,5.76,8.05])for(const y of [8.52,13.89]){
     const live=x===.74&&y>10
     if(!live&&Math.abs(x)>5.5&&((n++ +variant)%4===1))continue
-    motor(g,x,y,live?paints[1]:paints[(++n*3+variant)%paints.length],
-      !live&&n%3!==0,live,Math.abs(x+1.5)<3.89)
+    const van=x===-4.87&&y>10
+    const paint=live?paints[1]:paints[(++n*3+variant)%paints.length]
+    motor(g,x,y,van?[.436,.449,.391]:paint,
+      !live&&!van&&n%3!==0,live,Math.abs(x+1.5)<3.89,van)
   }
   for(const x of [-9.83,9.11]){
     stock(x,13,.04,.28,15.78,.85,green)
@@ -133,7 +50,8 @@ export function buildVehicleDeck(g,room){
   }
   for(const x of [-8.61,-4.59,-1.52,1.72,6.51])for(const y of [7.4,11.44,15.47,19.44]){
     stock(x,y,2.988,.407,1.53,.145,steel)
-    stock(x,y,2.925,.351,1.47,.064,[2.16,2.55,2.28])
+    stock(x,y,2.923,.374,1.499,.066,[.447,.571,.493])
+    for(const k of [-.089,.089])stock(x+k,y,2.903,.106,1.39,.041,[1.776,2.213,1.896])
     for(const a of [-.48,0,.48])stock(x,y+a,2.917,.394,.021,.116,steel)
   }
   // Keep the striped foot of B on the parking line, clear of the
@@ -158,4 +76,98 @@ export function buildVehicleDeck(g,room){
   }
   for(let i=0;i<4;i++)stock(-1.56,7.62+i*2.58,.009,.118,1.07,.004,white)
   for(const k of [-1,1])g.skin([-1.56,15.97,.013],[-1.56+.316*k,15.51,.013],[-1.56+.219*k,15.51,.013],[-1.56,15.826,.013],white,20,[0,0,1])
+}
+
+// The transverse bulkhead carries the returns from the overhead mains.
+// Keep the recesses shallow enough to leave the full cross-aisle clear.
+function services(g){
+  const {stock,rod,ring,disk,label,shadow}=g
+  const enamel=[.435,.487,.401],oil=[.035,.112,.117],carbon=[.013,.018,.017]
+  const iron=[.156,.184,.174],signal=[.724,.323,.012],blue=[.013,.078,.141]
+  const face=[0,-1,0],up=[0,0,1]
+  for(const x of [-9.48,-7.11,-4.75,-2.36,1.314,5.47,7.982]){
+    stock(x,20.671,.054,.107,.216,3.257,enamel)
+    stock(x,20.547,.067,.201,.041,3.221,enamel)
+    stock(x,20.529,.01,.216,.043,1.042,oil)
+    for(const z of [.138,1.352,2.911])stock(x,20.491,z,.236,.065,.067,iron,40)
+  }
+  for(const x of [-8.28,-6.008,-3.491,6.809]){
+    // Louvred ventilation and service trunking under the deck beam.
+    stock(x,20.663,1.903,1.258,.169,.619,iron)
+    stock(x,20.557,1.94,1.181,.065,.536,carbon)
+    for(let i=0;i<7;i++)stock(x,20.497,1.957+i*.071,1.163,.118,.023,enamel,40)
+    for(const u of [-.547,0,.547])stock(x+u,20.42,1.941,.027,.039,.517,iron)
+  }
+  for(const x of [-2.895,8.589]){
+    const a=20.378
+    rod([x,a,.074],[x,a,3.19],.079,red)
+    for(const z of [.146,.781,1.422,2.661])stock(x,a,z,.237,.241,.077,iron,40)
+    rod([x,a,.721],[x,a-.238,.721],.061,red)
+    ring(x,a-.251,.721,.176,.023,face,red,40,16)
+    for(const s of [-1,1])rod([x-.111,a-.256,.721-.111*s],[x+.111,a-.256,.721+.111*s],.014,red)
+    stock(x+.418,a+.037,1.117,.594,.391,.872,red)
+    stock(x+.42,a-.169,1.146,.537,.053,.817,[.52,.042,.016])
+    stock(x+.581,a-.223,1.454,.046,.054,.201,iron)
+    stock(x+.414,a-.207,1.672,.283,.031,.18,cream)
+    label('H 2',x+.414,a-.23,1.758,face,.096,red,.217)
+    shadow(x+.21,a,.006,1.09,.451,.19)
+  }
+  // Protected switchboard mounted beside the doorway.
+  stock(.927,20.643,1.061,.533,.254,.782,iron,40)
+  stock(.928,20.493,1.087,.499,.077,.714,enamel)
+  for(const j of [0,1,2]){
+    const x=.792+.137*j
+    disk(x,20.444,1.532,.042,face,carbon,20,10)
+    disk(x,20.436,1.533,.027,face,j===0?[.434,1.091,.312]:red,40,10)
+    rod([x,20.623,.129],[x,20.623,1.099],.023,iron)
+    stock(x,20.439,1.653,.078,.038,.061,rubber)
+  }
+  stock(.893,20.421,1.276,.292,.041,.087,signal)
+  label('HV',.892,20.397,1.318,face,.069,carbon,.237)
+  for(const x of [-4.33,5.912]){
+    stock(x,20.527,1.316,.614,.128,.462,blue)
+    stock(x,20.452,1.382,.523,.015,.024,cream)
+    label('P  2',x,20.445,1.578,face,.143,cream,.471)
+  }
+  for(const z of [2.91,3.069]){
+    rod([-9.91,20.37,z],[9.219,20.37,z],.05,z>3?iron:enamel)
+    for(let x=-8.94;x<9;x+=1.638)stock(x,20.383,z-.088,.053,.252,.175,iron)
+  }
+  // The aft end of each run is a bend, not an open cut pipe.
+  for(const x of [-6.91,-2.63,-1.02,3.41,7.51]){
+    const paint=x===-1.02?red:iron
+    for(const y of [6.424,9.472,12.611,15.88,18.916]){
+      rod([x,y-.041,3.09],[x,y+.041,3.09],.095,iron,40,8)
+      stock(x,y,3.148,.051,.041,.403,iron)
+    }
+    rod([x,20.14,3.089],[x+.163,20.366,2.927],.068,paint,40)
+  }
+  // Low steel channels and tread marks are separate from the paint.
+  for(const x of [-7.011,6.779])for(const y of [17.618,19.577]){
+    stock(x,y,.005,1.788,.383,.017,iron,40)
+    for(let i=0;i<17;i++)stock(x-.818+i*.102,y,.021,.047,.307,.007,carbon)
+  }
+  for(const y of [6.338,16.901])for(const x of [-3.57,-.423,6.22]){
+    stock(x,y-.283,.017,.504,.558,.073,iron)
+    for(const u of [-.173,.173])disk(x+u,y-.368,.099,.037,up,carbon,40,6)
+    if(y>7)shadow(x,y-.315,0,.491,.496,.32,.71)
+  }
+  for(const s of [-1,1]){
+    const x=3.43+1.273*s
+    stock(x,20.39,.005,.384,.417,.093,iron,40)
+    rod([x,20.38,.064],[x,20.38,.838],.112,signal)
+    for(const z of [.172,.511])rod([x,20.38,z],[x,20.38,z+.127],.114,carbon)
+    disk(x,20.38,.839,.113,up,iron,40,10)
+  }
+  // Painted warning on the approach and a shallow metal sill.
+  stock(3.43,19.744,.007,2.247,.626,.008,[.074,.12,.099])
+  label('KEEP   CLEAR',3.43,19.753,.019,up,.274,[.934,.54,.11],2.17)
+  for(const x of [-5.13,7.141])stock(x,17.146,.008,3.617,.058,.006,signal)
+  for(const x of [-8.391,-5.941,5.743,8.047]){
+    for(let j=0;j<7;j++){
+      const u=x-.94+j*.284
+      g.skin([u,17.214,.016],[u+.073,17.214,.016],[u+.468,17.97,.016],
+        [u+.395,17.97,.016],signal,20,up)
+    }
+  }
 }

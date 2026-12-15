@@ -13,6 +13,8 @@ import {sectionSpec} from './dist/cue.js'
 import {lightPlan} from './dist/fittings.js'
 import {finishMask,selectFinishes} from './dist/palette.js'
 import {crossingAt,locationTime} from './dist/on-location.js'
+import {reflectionPlan,reflectiveFloor} from './dist/varnish.js'
+import {locationLens} from './dist/gym-lens.js'
 
 const {min,max,sin,cos,hypot}=Math
 const choices={ferry:['dryWipers','cabinBells','slipSaucer','sisterShip'],
@@ -20,6 +22,55 @@ const choices={ferry:['dryWipers','cabinBells','slipSaucer','sisterShip'],
 const seeds=[2592,...Array(+process.argv[2]||8).keys()]
 const settings={panic:0,drift:1,zoom:1,clutter:1}
 let paths=0,frames=0,fast=0,most=0,clearance=1,markers=0
+
+// Check both sides of the opaque cut. A pane accidentally submitted as
+// a wall will hide the rain rig or the seats behind the windscreen.
+function surfaces(mesh){
+  const {kind,id,depth,custom,v,i,opaque}=mesh
+  const transparent=kind==='ferry'?[933,939,943,944,945]:[959,967,977,978,979]
+  const counts=new Uint32Array(980)
+  for(let k=0;k<i.length;k+=3){
+    const m=v[i[k]*12+6]
+    if(m<930)continue
+    counts[m]++
+    if((k>=opaque)!==transparent.includes(m))assert.fail(kind+' material '+m+' in wrong pass')
+  }
+  for(const m of transparent)assert(counts[m],kind+' missing material '+m)
+  // Each printed face must have a matching rotating backing. A new
+  // mask must preserve the physical print on every side of each drum.
+  if(kind==='studio')assert.equal(counts[956],counts[979])
+  const offset=217.406,finish={waxed:reflectiveFloor(mesh,0)}
+  const room={kind,id,depth,custom,offset,mesh:finish}
+  const sample=(x,y,level=.8,at=id)=>reflectionPlan([room],offset+y,level,{id:at,x:x*custom.sign})
+  const mask=(x,y)=>locationLens({id,x:x*custom.sign,y:offset+y,z:1.55},[room],[])
+  const visible=(lens,x,y)=>!lens.screen(custom.sign*x,y,.023,.023)
+  if(kind==='studio'){
+    assert.deepEqual(sample(-2.85,9.1),[0,.8])
+    assert.deepEqual(sample(2.18,43.377),[0,.8])
+    // Both sides of the production entrance. The weather board is
+    // on the near side and the kitchen shows through the opening.
+    const gallery=mask(7.36,18.86)
+    assert(visible(gallery,10.2,17.54))
+    assert(visible(gallery,7.36,34.41))
+    assert(!visible(gallery,-5.43,29.683))
+    assert(visible(mask(3.21,31.95),5.36,45.21))
+    assert(visible(mask(4.73,64.14),4.73,58.4))
+  }else{
+    const hold=mask(-1.55,9.24)
+    assert(visible(hold,-1.55,2.4))
+    assert(!visible(hold,-7.11,2.4))
+    assert.equal(mask(5.83,54.46),null,'nothing hides the crossing')
+    assert.deepEqual(sample(-1.55,9.1),[0,.8])
+    assert.deepEqual(sample(3.43,29.5),[0,0])
+    assert.deepEqual(sample(1.98,50.14),[0,.8])
+    const passing=custom.show.events.some(e=>e.kind==='sisterShip')
+    assert.deepEqual(sample(5.83,54.46),passing?[-6.98,.8]:[0,0])
+    assert.deepEqual(sample(5.83,54.46,0),[0,0])
+    assert.deepEqual(sample(5.83,54.46,.8,id+1),[0,.8])
+    assert.deepEqual(sample(1.98,63.41),[0,.8])
+    for(const x of [3.62,3.64])assert(sample(x,53)[1]<.001,'fade before changing plane')
+  }
+}
 for(const [start,full] of Object.entries(choices)){
   const signs=new Set(),variants=new Set(),optional=new Set()
   // The reference roll has a complete opening, then rejoins the
@@ -41,6 +92,7 @@ for(const [start,full] of Object.entries(choices)){
     assert(verts<245000&&mesh.opaque&&mesh.runs.length)
     most=max(most,verts)
     const scan=obstacles(mesh),ray=rays(mesh)
+    surfaces(mesh)
     if(start==='ferry'){
       const side=room.custom.sign
       const sky=ray([side*5.91,56,1.58],[-side*18,96,26])
