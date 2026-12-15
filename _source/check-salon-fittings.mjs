@@ -9,7 +9,7 @@ const {abs,hypot,sin,cos,min,max}=Math
 const styleSet=new Set(),clothSet=new Set()
 let spindles=0,curtains=0,rollers=0,samples=0,total=0,peak=0,caps=0
 for(const seed of [2592,2594,2595,2600,2586]){
-  const mesh=build({id:13,seed,choose:'salon'})
+  const mesh=build({id:13,seed,choose:'salon',controls:{layout:'original'}})
   const {v,custom:c,runs,i}=mesh
   const leafSet=new Set(),ends=new Set()
   styleSet.add(lockStyle(c))

@@ -20,7 +20,7 @@ assert.equal(original.depth,32.4)
 for(let i=0;i<n;i++){
   const seed=(i*383+2591)%297149
   const p=plan({id:13,seed,entry:[-9,0,9,3,-6][i%5],choose:'salon',
-    controls:i%4===0?{complexity:1,ornament:1,density:1,drift:1}:i%4===1?{weirdness:1,drift:0,ornament:0,density:0}:{}})
+    controls:{layout:'original',...(i%4===0?{complexity:1,ornament:1,density:1,drift:1}:i%4===1?{weirdness:1,drift:0,ornament:0,density:0}:{})}})
   const c=p.custom,a=c.landings,label=seed+' '+p.entry
   const pitch=3.24+.17*((c.hinge-14)%4.8-1.48)
   assert(abs(pitch-c.pitch)<1e-8)
@@ -105,6 +105,7 @@ for(const seed of [2587,2590,2591,2593,2599,2600]){
     const mild=mode===1,urgent=mode===2,hz=mode===1?38:72
     globalThis.matchMedia=()=>({matches:mild})
     const controls=readControls(new URLSearchParams(urgent?'drift=1&panic=1&runAt=1.08':'zoom=1&panic=0'))
+    controls.layout='original'
     const next=itinerary(seed,first,choose,controls)
     const request=prev=>sectionSpec(prev,first,next,seed,controls)
     const rooms=[]

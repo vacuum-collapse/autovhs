@@ -110,7 +110,7 @@ function queue(room,tag){
 // from room.walls. Subtract the weather seals, stops and handle projection.
 function leaves(room,tag){
   const c=room.custom,gates=c?.apartment?.links.filter(q=>q.kind==='pair')||[]
-  const fixed=['concourse','salon','banquet'].includes(room.kind)
+  const fixed=['concourse','banquet'].includes(room.kind)||room.kind==='salon'&&!c.suite
   const crossed=new Set()
   function probe(key,d,f){
     assert(d>.28,`${tag} at ${n(f.t)}s, ${key} clearance ${n(d)} m`)
@@ -132,7 +132,7 @@ function leaves(room,tag){
       probe('partition',3.36*(1-cos(a))-abs(x)-.096,f)
       assert(t>=205.72,tag+' folding partition moving in aisle')
     }
-    if(room.kind==='salon'&&y>c.hinge-.42&&y<c.hinge+1.12){
+    if(room.kind==='salon'&&!c.suite&&y>c.hinge-.42&&y<c.hinge+1.12){
       const a=min(salonAngle(4,t),salonAngle(5,t))
       probe('salon',.896*(1-cos(a))-abs(x-c.c)-.125,f)
       assert(t>6.242&&t<20,tag+' salon door cycle')
@@ -254,7 +254,8 @@ for(const name of entrances)if(enabled(name))walk(name)
 // Reverse the hinges, load a three-pair apartment sequence and take both
 // flights of steps. Repeat with reduced motion and crowded floor plans.
 for(const [name,seed,mild,extra] of [
-  ['door',7,true],['salon',1,true],['gates',3,true],['banquet',1,true],
+  ['door',7,true],['salon',1,true,'layout=original'],['gates',3,true],['banquet',1,true],
+  ['salon',1,true],['salon',20],['salon',24,true,'density=1&clutter=1'],
   ['stairs',1],['enfilade',2],['enfilade',10],['enfilade',99,true],
   ['classrooms',12,false,'density=1&weirdness=1&complexity=1&rubble=1&clutter=1&cleanliness=0'],
 ])if(enabled(name))walk(name,seed,0,mild,extra)

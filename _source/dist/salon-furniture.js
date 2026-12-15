@@ -60,7 +60,7 @@ export const caningFS=`
     c=vec3(light,.979*light,.93*light)*(.833+.334*finish.b-.23*muck);
     highlight(reflect(-v,n),.152,.167*light);
 `
-function seat(o,c,near){
+export function salonChair(o,c,near){
   const n=near?32:22
   const skin=c.palette===4?[.137,.041,.018]:c.palette===2?[.062,.084,.061]:[.056,.044,.036]
   const rail=c.ornament>.48?bronze:walnut
@@ -254,6 +254,6 @@ export function archiveFurniture(api,p,c,o,shop){
     o.turn(x,d,.778,[[0,.007],[.0005,.009],[.0005,.012],[0,.013]],bronze,182,10)
   }
   o.shade(0,.02,.004,2.86,1.49)
-  seat(shop(api,p.x+.21,p.y+.961,.171,-.985),c,near)
+  salonChair(shop(api,p.x+.21,p.y+.961,.171,-.985),c,near)
 }
 

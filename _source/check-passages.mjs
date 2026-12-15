@@ -41,7 +41,13 @@ for(let seed=0;seed<plans;seed++){
   assert.equal(connected.size,n*m,label)
   if(g.wrongness)angles++
   if(route.some((v,i)=>i&&v===route[i-1]-n))returns++
-  if(seam)mix.add(g.from+'/'+g.to)
+  if(seam){
+    const cuts=c.pays.filter(q=>q.splice)
+    assert.equal(cuts.length,1,label)
+    assert(cuts[0].through)
+    assert.deepEqual(new Set(cuts[0].splice.themes),new Set([g.from,g.to]))
+    mix.add(g.from+'/'+g.to)
+  }
   if(controls.density===0)assert.equal(c.fittings.length+room.props.length,0)
   assert(c.stops.length<=1)
   if(c.stops.length)directed++

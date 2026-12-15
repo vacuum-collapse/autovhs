@@ -41,7 +41,7 @@ function pose(mesh,age,gatesOnly=false){
   return rays({v,i,opaque:i.length})
 }
 for(const seed of [2587,2590,2593,2599,2600]){
-  const room=build({id:13,seed,choose:'salon'})
+  const room=build({id:13,seed,choose:'salon',controls:{layout:'original'}})
   total+=room.v.length/12
   peak=max(peak,room.v.length/12)
   const c=room.custom,a=c.landings,l=a.lifts[0]

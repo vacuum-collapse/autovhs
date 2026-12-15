@@ -48,7 +48,7 @@ function checkMesh(room){
 }
 function generate(story,seed){
   const {first,choose}=opening(new URLSearchParams({seed,start:story.start}),{})
-  const next=itinerary(seed,first,choose),rooms=[]
+  const next=itinerary(seed,first,choose,{layout:'original'}),rooms=[]
   for(let id=first-1;id<=first+story.rooms.length;id++){
     const prev=rooms.at(-1),selected=id>=first&&id<first+story.rooms.length
     const spec={seed,id,choose:next(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}

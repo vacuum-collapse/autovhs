@@ -34,7 +34,7 @@ global.window={AudioContext:Context}
 for(const seed of [0,2592,333777]){
   const audio=makeAudio(seed)
   const {first,choose}=opening(new URLSearchParams({seed,start:'laundry'}),{})
-  const section=itinerary(seed,first,choose),rooms=[]
+  const section=itinerary(seed,first,choose,{layout:'original'}),rooms=[]
   for(let id=first-1;id<=first+5;id++){
     const prev=rooms.at(-1)
     rooms.push(plan({seed,id,entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0,choose:section(id)}))
@@ -78,7 +78,7 @@ for(const seed of [0,2592,333777]){
 for(const seed of [0,2592,59101]){
  const audio=makeAudio(seed)
  const {first,choose}=opening(new URLSearchParams({seed,start:'school'}),{})
- const next=itinerary(seed,first,choose),rooms=[]
+ const next=itinerary(seed,first,choose,{layout:'original'}),rooms=[]
  for(let id=first-1;id<=first+4;id++){
    const prev=rooms.at(-1)
    rooms.push(plan({seed,id,choose:next(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}))

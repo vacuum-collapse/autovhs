@@ -173,7 +173,7 @@ The printer appears to be the only working machine in the building. A counter cl
 
 For a shorter take start in the salon itself. Stay still for the first movement at about six seconds, walk through at about fifteen and look back at twenty. Door leaves pivot at the jambs, the hinges and latches have individual positions in the stereo field and the camera waits for a clear opening.
 
-[The clerk’s duplicate](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2584&zoom=1) takes the desk side of the entrance. Look for parcel C 217 on the framed plan. At 00:06 a corner of the open register lifts. The sheet settles on the left around 00:08. Read the folio numbers again before the camera turns towards the three doors.
+[The clerk’s duplicate](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2584&layout=original&sequence=full&zoom=1) takes the desk side of the entrance. Look for parcel C 217 on the framed plan. At 00:06 a corner of the open register lifts. The sheet settles on the left around 00:08. Read the folio numbers again before the camera turns towards the three doors.
 
 ## A measured drawing
 

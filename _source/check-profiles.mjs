@@ -164,7 +164,7 @@ for(const [seed,controls] of [[0,{}],[3571908897,{}],[2578,{consistency:0}],[257
     assert.equal(same(id),choose)
     assert.deepEqual(same.part(id),q)
     assert.equal(route.part(id-6),undefined)
-    assert.notEqual(kind,last)
+    if(kind===last)assert(q.paris&&part.paris&&q.parisKey===part.parisKey)
     assert(q.step>=0&&q.step<q.span&&q.span<=10)
     const p=roomProfile(seed,id,kind,q,controls)
     assert.equal(p.theme,q.theme)

@@ -268,6 +268,9 @@ function traceFurniture(room){
 }
 
 function sweep(seed,controls,mesh=false){
+  // Probe the published floor plan at its original furniture coordinates.
+  // check-house-plans follows the rotated suites and relocated tables.
+  controls={...controls,layout:'original'}
   const {first,choose}=opening(new URLSearchParams({seed,start:'house'}),{})
   const route=itinerary(seed,first,choose,controls)
   let prev,firstStyle

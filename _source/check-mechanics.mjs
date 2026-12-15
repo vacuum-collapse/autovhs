@@ -37,7 +37,7 @@ function playback(kind,seed,controls={},ahead=1){
 }
 for(const kind of ['municipal','salon']){
   for(const seed of [0,2592,4194304,3571908897]){
-    const rooms=playback(kind,seed,{density:seed%2,complexity:seed%2,wear:seed%2})
+    const rooms=playback(kind,seed,{layout:kind==='salon'?'original':undefined,density:seed%2,complexity:seed%2,wear:seed%2})
     const room=rooms[1],c=room.custom
     const voices=mechanicalCues(room)
     assert.deepEqual(voices,mechanicalCues(structuredClone(room)))
@@ -516,7 +516,7 @@ for(const [kind,seed,mild,mute] of [
   ['municipal',2592,false,false],['salon',2592,false,false],['salon',4194304,true,true],
   ['municipal',0,true,true],['salon',0,true,false]]){
   globalThis.matchMedia=()=>({matches:mild})
-  const rooms=playback(kind,seed),room=rooms[1]
+  const rooms=playback(kind,seed,kind==='salon'?{layout:'original'}:{}),room=rooms[1]
   const cues=mechanicalCues(room).filter(q=>q.span&&!q.film),calls=[]
   const a=makeAudio(seed),baseline=clock.unstopped
   let enabled=true,prior=null,quiet=0

@@ -22,7 +22,7 @@ for(let i=0;i<512;i++){
 }
 for(const seed of [0,7,2592]){
   const {first,choose}=opening(new URLSearchParams({seed,start:'house'}),{})
-  const route=itinerary(seed,first,choose)
+  const route=itinerary(seed,first,choose,{layout:'original'})
   let prev,machine
   for(let id=first-1;id<=first+2;id++){
     const spec={id,seed,choose:route(id),part:route.part(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}

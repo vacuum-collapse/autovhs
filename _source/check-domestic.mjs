@@ -16,7 +16,8 @@ const lounges=new Set(),tiles=new Set(),hands=new Set()
 let walks=0,probes=0,views=0,frames=0,peak=0
 for(const seed of seeds){
   const {first,choose}=opening(new URLSearchParams({seed,start:'house'}),{})
-  const layout=itinerary(seed,first,choose),rooms=[],traces={}
+  // Pin the return visit while exercising the current room geometry.
+  const layout=itinerary(seed,first,choose,{layout:'original'}),rooms=[],traces={}
   for(let id=first-1;id<=first+3;id++){
     const prev=rooms.at(-1),selected=id>=first&&id<=first+2
     const spec={id,seed,choose:layout(id),part:layout.part(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}

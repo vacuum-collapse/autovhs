@@ -1,6 +1,7 @@
 // Converted apartment buildings. The salle d'attente can be on either
 // side of the paired salons. All dimensions include the marble deck.
 import {random,roundPath} from './plan.js'
+import {salonGrid} from './salon-grid.js'
 
 const {min,max,abs,sin,exp}=Math
 const clip=u=>max(0,min(1,u))
@@ -16,7 +17,8 @@ export function salonWing(profile){
 }
 
 export function salonSize(profile){
-  const wing=salonWing(profile)
+  const wing=salonWing(profile),grid=salonGrid(profile,wing)
+  if(grid)return [22,grid.depth]
   return [wing?21:18,32.4+(wing?.add||0)]
 }
 

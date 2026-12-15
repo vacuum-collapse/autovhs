@@ -1,9 +1,8 @@
 # The lift landings
 
-The Parisian offices remain a single family under `?start=salon`. The two
-opposed offices, the first door arrangement and its reprise survive the
-remodelling. Seed 2592 takes the short route. Other tapes start at an old
-ascenseur or find it after leaving the parquet rooms. The master seed,
+The lift can serve one of the [subdivided apartments](SALON-SUITES.md)
+or the original pair of offices. Seed 2592 takes the short route. Other
+tapes start at an old ascenseur or find it after leaving the parquet rooms. The master seed,
 architectural complexity and weirdness control whether the lift appears.
 The classic clean preset keeps the short route.
 
@@ -15,12 +14,12 @@ Approximate times from a direct start, at normal walking speed. Set
 | Start and seed | What to watch |
 | --- | --- |
 | `?start=salon&seed=2592` | Original 32.4 m pair. The first doors wake at 5.76 s. The second chamber answers at 20 s. |
-| `?start=salon&seed=2587` | Side flight and wrought iron at the opening. The car starts to move at 5.8 s. The doors in the parquet office wait until 34.1 s. |
-| `?start=salon&seed=2590` | A lobby after both salons. Look for the full gallery around 34 s, then the open gate and car interior at 43–44 s. |
-| `?start=salon&seed=2599` | Cars travelling in opposite directions from 6.3 s. The gate at the landing begins to retract around 8.3 s. |
-| `?start=salon&seed=2600` | The fifth floor approaches on an enamel dial. At 10.5 s, the back mirror holds a desk. Watch for that desk beyond the letter boxes. |
-| `?start=salon&seed=2593` | Single lift at the start. |
-| `?start=salon&seed=2591` | Single lift after the salons, on the same level. |
+| `?start=salon&seed=2587&layout=original` | Side flight and wrought iron at the opening. The car starts to move at 5.8 s. The doors in the parquet office wait until 34.1 s. |
+| `?start=salon&seed=2590&layout=original` | A lobby after both salons. Look for the full gallery around 34 s, then the open gate and car interior at 43–44 s. |
+| `?start=salon&seed=2599&layout=original` | Cars travelling in opposite directions from 6.3 s. The gate at the landing begins to retract around 8.3 s. |
+| `?start=salon&seed=2600&layout=original` | The fifth floor approaches on an enamel dial. At 10.5 s, the back mirror holds a desk. Watch for that desk beyond the letter boxes. |
+| `?start=salon&seed=2593&layout=original` | Single lift at the start. |
+| `?start=salon&seed=2591&layout=original` | Single lift after the salons, on the same level. |
 
 ## Construction and motion
 

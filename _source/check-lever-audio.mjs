@@ -8,7 +8,7 @@ const near=(x,y)=>assert(Math.abs(x-y)<1e-8,`${x} vs ${y}`)
 const signs=new Set(),routes=new Set()
 let presses=0,returns=0
 for(const seed of [2592,2587,2599,2590,2591,4194304,0,3571908897]){
-  const room=bench('salon',seed,'panic=0&drift=1&zoom=1').room
+  const room=bench('salon',seed,'layout=original&panic=0&drift=1&zoom=1').room
   const c=room.custom,q=mechanicalCues(room)
   signs.add(c.sign)
   routes.add(c.landings?.before)

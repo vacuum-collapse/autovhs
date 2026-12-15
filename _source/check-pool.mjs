@@ -197,7 +197,7 @@ function geometry(room){
 
 function setup(seed,controls,mesh,start='pool'){
   const {first,choose}=opening(new URLSearchParams({seed,start}),{})
-  const next=itinerary(seed,first,choose,controls.classic?{}:controls)
+  const next=itinerary(seed,first,choose,{...(controls.classic?{}:controls),layout:'original'})
   const rooms=[plan({id:first-1,seed})]
   const id=first+(start==='pool'?0:1)
   let hall,spec

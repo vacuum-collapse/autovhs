@@ -1,3 +1,4 @@
+import {neighbourhoods} from './districts.js'
 import {random,openingRooms} from './plan.js'
 
 // Plan one neighbourhood at a time. An episode has a stable material
@@ -44,6 +45,10 @@ export function itinerary(seed,first,choose,controls={}){
   if(start==='cinema')theme='dispatch'
   if(start==='showroom'||start==='enfilade')theme='house'
   if(start==='cloakroom'||start==='banquet')theme='hotel'
+  // Authored chapter order is available for existing tapes and the
+  // Original layout. New tapes use connected neighbourhoods instead.
+  if(seed!==2592&&controls.layout!=='original')
+    return neighbourhoods(seed,first,choose,start,theme,controls)
   const queue=[],parts=new Map(),recent=[]
   let pos=first,epoch=0,bag=[]
   function append(set){

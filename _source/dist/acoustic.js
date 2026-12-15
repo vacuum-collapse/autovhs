@@ -8,6 +8,7 @@ import {libraryHeight,libraryCeiling} from './library.js'
 import {archiveMix,archivePanels,archivePath} from './stacks-audio.js'
 import {localSound,localPath,localMix} from './partition-sound.js'
 import {palierMix,palierPanels,cageLoss} from './palier-audio.js'
+import {suitePanels,suiteVolume} from './salon-draught.js'
 import {leaseGlass,leaseReturns} from './lease-audio.js'
 
 // The audio thread sees a small rolling set of meshes. Work in the
@@ -345,7 +346,7 @@ export function chamberMix(f,room){
       tail:.074+open*(.08+.31*echo)*(1-.537*shadow)}
   }
   if(f.kind==='salon'){
-    const open=salonMix(f,c)
+    const open=salonMix(f,c)*(c.suite?suiteVolume(c,f).air:1)
     const timber=1-.21*(c.density??room.profile?.density??.5)
     const mix={space:.264+.293*open*timber,tail:.051+.062*open*timber}
     if(c.landings){
@@ -463,7 +464,8 @@ export function reflections(f,room,section=sectionMix(f,room)){
       roof=2.76+mix*(starCanopy(f,c)-2.76)+high*(c.top-c.height)
     }else{
       const mix=salonMix(f,c)
-      roof=2.96+mix*(c.height-2.96)
+      roof=2.96+mix*((c.suite?suiteVolume(c,f).height:c.height)-2.96)
+      if(c.suite)suitePanels(c,f,add)
       returnLevel=.81
       if(c.landings){
         const hall=palierMix(c.landings,f)

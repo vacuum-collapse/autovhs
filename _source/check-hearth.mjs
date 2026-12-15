@@ -12,6 +12,7 @@ import {plan} from './dist/plan.js'
 import {opening} from './dist/opening.js'
 import {itinerary} from './dist/itinerary.js'
 function spec(seed,start='salon',controls={}){
+  controls={...controls,layout:'original'}
   const u=opening(new URLSearchParams({seed,start}),{})
   const next=itinerary(seed,u.first,u.choose,controls)
   const spec=id=>({id,seed,choose:next(id),part:next.part(id),controls})

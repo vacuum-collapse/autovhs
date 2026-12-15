@@ -5,10 +5,14 @@ import {archiveFurniture,caningFS} from './salon-furniture.js'
 import {salonLock,shoe,lockStyle,handleVS} from './salon-lock.js'
 import {salonWindow,casementVS,casementFS} from './salon-window.js'
 import {folioVS,archiveTab,archiveWork,deedPlan} from './salon-registre.js'
+import {salonGrid} from './salon-grid.js'
+import {planSuite} from './salon-plan.js'
+import {salonRooms} from './salon-elevations.js'
+import {draughtVS} from './salon-draught.js'
 import {salonWing,arrangeLanding,landingSteps} from './palier.js'
 import {dressLanding} from './palier-shell.js'
 import {palierVS,palierFS} from './palier-finish.js'
-// Bureau des hypothèques. Two identical salons in a converted apartment.
+// Bureau des hypothèques. Its original pair of salons has one clock.
 // Dimensions in metres. In each room the outer window wall faces the return.
 // The sound cue and the renderer share a door clock, including on long walks.
 const wallD=.28
@@ -37,6 +41,8 @@ function sample(n){
   }
 }
 export function planSalon({id,seed,entry,sign,profile={},wall,node,aim,depth}){
+  const grid=salonGrid(profile,salonWing(profile))
+  if(grid)return planSuite({profile,entry,sign,wall,node,aim,depth},grid)
   const key=profile.seed??(seed^Math.imul(id+1,0x4577867))
   const dice=sample(key^0x9f73909)
   const {complexity=.56,ornament=.7,density=.5,lighting=.58,wear=.3,age=.6,
@@ -181,8 +187,9 @@ const motionGL=`    vec3 a=vec3(0.);
 export const salonVS=`
   ${palierVS}
   ${casementVS}
+  ${draughtVS}
   ${folioVS}
-  if(kind==178||kind==185)local.y=point.y;
+  if(kind==178||kind==185||kind==988)local.y=point.y;
   if(kind>=160&&kind<=177){
     int leaf=(kind-160)/3;
     float q=gameBall.z;
@@ -208,7 +215,7 @@ export const salonVS=`
 export const salonFS=`
   ${palierFS}
   ${casementFS}
-  }else if(kind==178||kind==185){
+  }else if(kind==178||kind==185||kind==988){
     // Point de Hongrie. Each chevron is sawn from a separate piece of oak.
     // Fractional edge coverage keeps the narrow seams visible without moire.
     vec2 q=local.xy-gameBall.xy;
@@ -218,7 +225,7 @@ export const salonFS=`
     float width=mod(rooms,8.),lengthY=abs(uv.y)-.28;
     float count=2.+mod(floor(rooms/8.),4.);
     float pitch=3.24+.17*(mod(gameBall.y-14.,4.8)-1.48);
-    bool hall=kind==178;
+    bool hall=kind!=185;
     float col=floor(q.x/.561);
     float signum=mod(col,2.)*2.-1.;
     float u=fract(q.x/.561);
@@ -231,6 +238,9 @@ export const salonFS=`
     float parallel=abs(q.x)-width;
     float crosswise=min(abs(q.y),abs(q.y+.28));
     crosswise=min(crosswise,min(abs(q.y+abs(uv.y)),abs(q.y-lengthY)));
+    // A cut-up apartment carries distances to both pairs of walls.
+    // The oak inlay returns around every bay, including the side rooms.
+    if(kind==988){parallel=-uv.x;crosswise=uv.y;}
     float e=min(-parallel,crosswise);
     if(!hall){
       // Narrow English boards were laid when the service passage was built.
@@ -272,7 +282,7 @@ export const salonFS=`
     float t=(width-q.x*gameBall.z)/max(.001,incidence);
     vec3 bounce=vec3(0.);
     float yy=q.y<-.28?q.y+abs(uv.y):q.y;
-    if(t>0.&&t<24.&&incidence>.01&&e>=0.){
+    if(kind==178&&t>0.&&t<24.&&incidence>.01&&e>=0.){
       float height=t*refl.z;
       float station=yy+t*refl.y;
       float bay=abs(fract(station*count/lengthY)-.5);
@@ -283,7 +293,7 @@ export const salonFS=`
       shape*=1.-.6*exp(-bay*23.)-.25*exp(-abs(height-2.67)*11.);
       bounce=(rooms>32.?vec3(.122,.166,.232):vec3(.034,.063,.109))*max(0.,shape)*pow(1.-facing,1.32);
     }
-    if(hall&&(q.y<-.28?uv.x>0.:uv.y>0.)){
+    if(kind==178&&(q.y<-.28?uv.x>0.:uv.y>0.)){
       // Wide lobe around the central chandelier. A cut end of each floor
       // block tilts the wax reflection very slightly across the grain.
       vec3 source=vec3(-q.x,lengthY*.5-yy,3.);
@@ -296,7 +306,7 @@ export const salonFS=`
     polished=filmWeight;
     spec=bounce*filmWeight;
     highlight(refl,gloss,.118*filmWeight);
-    if(hall&&q.y>-.95&&q.y<1.38){
+    if(kind==178&&q.y>-.95&&q.y<1.38){
       // Both leaf shadows are tied to the same hinges and closing clock as
       // the mouldings. The immediate contact stays dark on polished boards.
       float which=clamp(floor(q.x/pitch+.5),-1.,1.);
@@ -773,7 +783,7 @@ function jamb(o,u,w,h,ctx){
   }
   o.plane([u-w,-wallD,h],[2*w,0,0],[0,wallD,0],down,trim,179,.42)
   // The crossing keeps the waxed through-board and both moving shadows.
-  if(Math.abs(o.at(0,0,0)[1]+wallD-ctx.hinge)>.001)
+  if(ctx.suite||Math.abs(o.at(0,0,0)[1]+wallD-ctx.hinge)>.001)
     o.plane([u-w,-wallD,.004],[2*w,0,0],[0,wallD,0],up,walnut,29,.19)
   for(const d of [-.018,-wallD+.018])o.plane([u-w,d,.006],[2*w,0,0],[0,.008,0],up,old,182,.31)
 }
@@ -923,7 +933,7 @@ function bureau(api,p,ctx){
 // An old notary's meuble à fiches. The two offices inherit the same index
 // sequence, including the missing drawer label and the unfinished bundle.
 function indexPress(api,p,ctx){
-  const o=shop(api,p.x,p.y),r=sample(ctx.key^0x7fd531a^p.side)
+  const o=shop(api,p.x,p.y,p.nx,p.ny),r=sample(ctx.key^0x7fd531a^p.side)
   const {box,bar,panel,frame,shade}=o
   deedPlan(o,p,ctx)
   const w=p.w,cols=Math.floor((w-.108)/.347),rows=3+Math.round(2*ctx.recess)
@@ -973,7 +983,7 @@ function indexPress(api,p,ctx){
     for(let j=0;j<count;j++){
       const a=(r()-.5)*.17*ctx.disorder
       const x=X+(r()-.5)*.024*ctx.disorder,y=Y+(r()-.5)*.042*ctx.disorder
-      const [cx,cy]=o.at(x,y,level),b=shop(api,cx,cy,Math.sin(a),-Math.cos(a))
+      const [cx,cy]=o.at(x,y,level),[nx,ny]=o.rot([Math.sin(a),Math.cos(a),0]),b=shop(api,cx,cy,nx,ny)
       const size=.271+.013*r(),thick=.045+.068*r(),depth=.342+.037*r()
       const linenTape=tint(linen,.716+.187*r()),folder=r()<.37?baize:[.473,.293,.123]
       b.box(0,0,level+thick*.5,size-.012,depth-.009,thick-.009,tint(linen,.853+.233*r()),143)
@@ -994,7 +1004,7 @@ function indexPress(api,p,ctx){
 function parquet(api,ctx,c,width,y,Y,main){
   const {half,bays,run,L,dark,sash}=ctx
   const n=Math.ceil(width/.136),m=Math.ceil((Y-y)/.136)
-  const a=(half+8*(bays-2)+(ctx.day?32:0))*(dark===1?-1:1),b=run*(dark===2?-1:1)
+  const a=(half+8*((bays??2)-2)+(ctx.day?32:0))*(dark===1?-1:1),b=run*(dark===2?-1:1)
   const tone=ctx.wood
   const patina=.96-.098*ctx.wear-.063*(1-ctx.cleanliness)
   const wood=tint([.221-.108*tone,.132-.079*tone,.079-.05*tone],patina)
@@ -1066,13 +1076,18 @@ function passage(api,room,x,y,Y,first){
 export function buildSalon(room,api){
   const ctx=room.custom,{c,sign,height:H,ornament,pitch,hinge,half,run,L,bays,sash}=ctx
   const {entry,exit,depth}=room
-  const A=hinge-run,B=hinge+run
+  const A=ctx.suite?.A??hinge-run,B=ctx.suite?.B??hinge+run
   const [lime,trim]=paints[ctx.palette]
   const landing=ctx.landings
   const sconce=(o,u,z,on)=>fitSconce(o,u,z,on,ctx)
   if(!landing?.before)passage(api,room,entry,.16,A-wallD,true)
   if(!landing||landing.before)passage(api,room,exit,B,depth-.16,false)
   if(landing)dressLanding(room,api,{shop,paints,sconce,luminaire,tray,rose,screen,bead,sunk})
+  if(ctx.suite){
+    salonRooms(room,api,{shop,paints,casing,bead,sunk,boiserie,cornices,overDoor,jamb,
+      tray,rose,overmantel,indexPress,bureau})
+    return
+  }
   parquet(api,ctx,c,2*half,A,B-wallD,true)
   const gaps=[-1,0,1].map(s=>[s*pitch,opening,top])
   for(const y of [A,hinge]){

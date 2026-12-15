@@ -6,6 +6,15 @@ A camcorder was left running on 17 October 1996. Each new recording follows a di
 
 Press **M** to hear the recording, **Space** to pause, **S** for tape settings and **F** for fullscreen. Drag to look around. The camera moves on its own. Copy a link from settings to return to a particular moment.
 
+## Behind the next door
+
+- [The unending apartment](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=11&panic=0). Keep walking past the arch and the chequered floor. There’s always another room before you reach the street.
+- [The winter garden](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=5&panic=0). Beyond the clerk’s desk, listen for a change in the sound under the glass.
+- [The upstairs neighbours](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=13&density=1&clutter=1&panic=0&at=3&tilt=28&paused). Count the chairs above the cornice.
+- [The side entrance](https://vacuum-collapse.github.io/autovhs/?start=forks&seed=0&panic=0). There’s more than one way through. Listen for a shutter off to one side.
+
+Read about [how the wings meet](_source/DISTRICTS.md) and [the changing Parisian rooms](_source/SALON-SUITES.md).
+
 ## Night service
 
 - [Overnight car ferry](https://vacuum-collapse.github.io/autovhs/?start=ferry&seed=2592&panic=0&zoom=1) · [Skip to the open deck](https://vacuum-collapse.github.io/autovhs/?start=ferry&seed=2592&panic=0&zoom=1&at=36.57). Watch the water between the two ships.

@@ -22,7 +22,7 @@ const sets=[
   ['STACKS',[760,789],true],
   ['MALL',[320,339],true],
   ['BANQUET',[280,299],true],
-  ['SALON',[...Array.from({length:26},(_,i)=>160+i),...Array.from({length:20},(_,i)=>810+i)]],
+  ['SALON',[988,989,990,991,...Array.from({length:26},(_,i)=>160+i),...Array.from({length:20},(_,i)=>810+i)]],
   ['CLOAK',[220,239],true],
   ['CINEMA',[460,479],true],
   ['SHOWROOM',[340,359],true],

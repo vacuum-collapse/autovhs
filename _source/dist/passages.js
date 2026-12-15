@@ -147,6 +147,8 @@ export function passages({entry,depth,W,H,wall,node,props,r,ri,profile,part},the
   const wrongness=r()<clipped
   const number=ri(1,63),stripe=family%tones.length
   const unfitted=[.37,.59,.14,.66][floorplan]
+  const crossing=seam&&joins.find(e=>e.through&&
+    cells[e.travel>0?e.from:e.to].theme===from&&cells[e.travel>0?e.to:e.from].theme===to)
   for(const e of joins){
     if(e.endRoom)continue
     const a=cells[e.from],b=cells[e.to],{across}=e
@@ -177,18 +179,29 @@ export function passages({entry,depth,W,H,wall,node,props,r,ri,profile,part},the
         sills.push({...border,size,top,bottom,glazed:r()<.61})
       }else cut(lo,hi,0,r()<.19?1.16+.2*r():H)
     }else{
-      const unobstructed=r()<unfitted
-      const width=unobstructed?dist-.18:min(dist-.26,1.03+r()*(floorplan===3?1.7:.72))
+      const splice=e===crossing
+      const unobstructed=!splice&&r()<unfitted
+      const width=splice?min(dist-.54,1.154+.25*r()):
+        unobstructed?dist-.18:min(dist-.26,1.03+r()*(floorplan===3?1.7:.72))
       const half=max(1.02,width)
       if(unobstructed&&r()<.69)continue
       cut(lo,mid-half)
       cut(mid+half,hi)
       if(unobstructed)continue
       cut(mid-half,mid+half,2.224,H)
-      const tagged=r()<(e.through?.44:.21)
+      const tagged=!splice&&r()<(e.through?.44:.21)
       const tone=(stripe+(b.colour?2:0)+ri(0,1))%tones.length
       const label=base[2+(wrongness?stripe:(b.i+b.j+tone))%4]+' '+(number+(wrongness?0:b.j*n+b.i))
       const frame={...border,half,tone,label:tagged?label:null,dir:e.travel,through:e.through}
+      if(splice){
+        // Keep the side allocations in the viewpoint's left-to-right
+        // order even when we cross the same boundary in reverse.
+        const sizes=[mid-lo-half,hi-mid-half]
+        if((across?-1:1)*e.travel<0)sizes.reverse()
+        const side=r()<.5
+        frame.splice={themes:side?[from,to]:[to,from],sizes,fold:wrongness&&r()<.64,number}
+        practicals.push([u+normal[0]*e.travel*.86,v+normal[1]*e.travel*.86,2.44,.27,1.1,.94,.72,.72,.12])
+      }
       pays.push(frame)
       const lead=e.travel
       if(tagged){
@@ -212,6 +225,10 @@ export function passages({entry,depth,W,H,wall,node,props,r,ri,profile,part},the
     service:['dolly','cart','hatch','boxes','rail','lockers']
   }
   const slots=[],blocks=[]
+  for(const p of pays)if(p.splice){
+    const long=p.across
+    blocks.push({x:p.x,y:p.y,rx:long?1.12:p.half+2.35,ry:long?p.half+2.35:1.12})
+  }
   for(const [x0,y0,X,Y,z,Z] of slabs){
     if(z!==0||Z<2.6)continue
     for(const dir of [-1,1]){

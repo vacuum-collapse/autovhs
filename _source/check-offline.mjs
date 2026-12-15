@@ -21,7 +21,11 @@ const html=process.argv[2]?readFileSync(process.argv[2],'utf8'):pack()
 const src=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 const script=new Script(src+'\n;globalThis.state=()=>({ready,frame,rooms})')
 const noop=()=>{}
-for(const [start,expected,seed=2592] of [
+for(const [start,expected,seed=2592,generated=false] of [
+  // Real generated walks, including a repeated room family and a
+  // junction where two adjacent buildings occupy the same door.
+  ['salon',['salon','salon','enfilade'],11,true],
+  ['house',['house','bathroom','narrow','forks'],584,true],
   ['lobby',['lobby','shutter']],
   ['hide',['witness','below'],4],
   ['projection',['assembly','arcade'],6],
@@ -97,7 +101,7 @@ for(const [start,expected,seed=2592] of [
     }
     postMessage(data){requests.push(()=>this.run({data}))}
   }
-  const ctx={Math,Worker,window:{},location:{search:'?start='+start+'&seed='+seed+(start==='school'?'&transfer=potato':'')},
+  const ctx={Math,Worker,window:{},location:{search:'?start='+start+'&seed='+seed+(generated?'&panic=0':seed===2592?'':'&layout=original')+(start==='school'?'&transfer=potato':'')},
     document:{body:node(),documentElement:{},getElementById:element,querySelector:element,
       createElement:element,addEventListener:noop},console:{error:e=>{throw e}},
     addEventListener:noop,requestAnimationFrame:f=>{tick=f;return 1},clearTimeout,
@@ -116,8 +120,10 @@ for(const [start,expected,seed=2592] of [
     }}}
   const sandbox=isolated(script,ctx)
   await new Promise(resolve=>setImmediate(resolve))
-  const seen=new Set()
-  for(let i=0;i<(['overflow','bowling','ferry','studio'].includes(start)?2500:1500)&&seen.size<expected.length;i++){
+  const seen=new Set(),sections=[]
+  let last
+  const limit=generated?4200:['overflow','bowling','ferry','studio'].includes(start)?2500:1500
+  for(let i=0;i<limit&&(generated?sections.length:seen.size)<expected.length;i++){
     if(requests.length){
       while(requests.length)requests.shift()()
       await new Promise(resolve=>setImmediate(resolve))
@@ -128,10 +134,19 @@ for(const [start,expected,seed=2592] of [
     const {ready,frame:f}=sandbox.state()
     assert(ready&&Number.isFinite(f.x+f.y+f.z+f.yaw+f.pitch))
     seen.add(f.kind)
+    if(last!==f.id){
+      sections.push(f.kind)
+      if(generated){
+        const room=sandbox.state().rooms.find(q=>q.id===f.id)
+        if(start==='salon')assert.equal(room.profile.parisIndex,sections.length-1)
+        if(f.kind==='forks')assert(room.custom.pays.some(q=>q.splice))
+      }
+      last=f.id
+    }
   }
-  assert.deepEqual([...seen],expected)
+  assert.deepEqual(generated?sections:[...seen],expected)
   assert(images>=10&&images<=10+seen.size+3&&draws>0&&overlays>0)
   if(['mall','cinema'].some(s=>seen.has(s)))assert(images>10)
   if(multi&&start==='mall')assert(groups>0)
-  console.log('Offline OK',start,seed,[...seen],{images,draws,overlays,...(multi?{groups}:{})})
+  console.log('Offline OK',start,seed,sections,{images,draws,overlays,...(multi?{groups}:{})})
 }

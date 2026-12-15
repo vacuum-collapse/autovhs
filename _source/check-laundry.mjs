@@ -13,7 +13,7 @@ let walks=0,probes=0,frames=0,views=0,peak=0
 const mirrors=new Set()
 for(const seed of [2592,2578,0,1,7,59101,3571908897,4194304]){
   const {first,choose}=opening(new URLSearchParams({seed,start:'laundry'}),{})
-  const layout=itinerary(seed,first,choose),rooms=[],traces={}
+  const layout=itinerary(seed,first,choose,{layout:'original'}),rooms=[],traces={}
   for(let id=first-1;id<=first+5;id++){
     const prev=rooms.at(-1),kind=layout(id)
     const r=(kind==='laundry'?build:plan)({id,seed,choose:kind,entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0})

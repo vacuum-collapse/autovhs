@@ -29,7 +29,7 @@ function check(seed,entry,controls){
   const {first,choose}=opening(new URLSearchParams({seed,start:'salon'}),{})
   assert.equal(choose,'salon')
   const prev=plan({id:first-1,seed})
-  const args={id:first,seed,entry:entry??prev.exit,choose,controls}
+  const args={id:first,seed,entry:entry??prev.exit,choose,controls:{...controls,layout:'original'}}
   const room=build(args),next=plan({id:first+1,seed,entry:room.exit,choose:'offices'})
   assert.equal(room.kind,'salon')
   assert.deepEqual(room.custom,plan(args).custom)

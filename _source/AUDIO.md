@@ -311,7 +311,7 @@ At `?seed=2592&start=house&score=0`, listen near 78 seconds on the return visit.
 
 ### A duplicate on the writing desk
 
-Try `?start=salon&seed=2578&panic=0&drift=1&zoom=1&score=0`. The operator looks down at the register near six seconds. One edge starts to lift and settles halfway before the page finally turns. The thin flutter follows the curve of the moving paper. The edge brushes down at 2.43 seconds after arrival. The next spread bears the same folio number.
+Try `?start=salon&seed=2578&layout=original&sequence=full&panic=0&drift=1&zoom=1&score=0`. The operator looks down at the register near six seconds. One edge starts to lift and settles halfway before the page finally turns. The thin flutter follows the curve of the moving paper. The edge brushes down at 2.43 seconds after arrival. The next spread bears the same folio number.
 
 The doors keep their own opening clock. `node check-folio-audio.mjs` checks both orientations, six moving registers, the original direct walk, a late unmute and the next six doors. Seed 2592 keeps the original walk.
 
@@ -321,7 +321,7 @@ In `?start=salon&seed=2592&score=0`, listen near six seconds. The brass spring i
 
 ### The landing
 
-In the converted apartments, `?start=salon&seed=2599&panic=0&drift=1&zoom=1&score=0` reaches the lift near five seconds. The car descends while a neighbouring one rises. The fixed motor above them and the guide shoes moving along their rails are separate sources. The three clicks over the door follow the indicator’s three sweeps. The main car comes to rest at about 2.74 s on the encounter clock. The brass gate starts moving at 3.11 s and takes 1.67 s to open.
+In the converted apartments, `?start=salon&seed=2599&layout=original&sequence=full&panic=0&drift=1&zoom=1&score=0` reaches the lift near five seconds. The car descends while a neighbouring one rises. The fixed motor above them and the guide shoes moving along their rails are separate sources. The three clicks over the door follow the indicator’s three sweeps. The main car comes to rest at about 2.74 s on the encounter clock. The brass gate starts moving at 3.11 s and takes 1.67 s to open.
 
 Fifteen sections move different distances along the same pitted runner. The vertical posts and their shoes create a series of small catches that follows the direction of travel. When the gate clears, the rear mirror returns sound from further inside the car. The marble landing and tall well have a longer return than the low hall beyond it. The flights have raised brass nosings, audible under the shoe. The original parquet and paired oak doors follow in the next room.
 

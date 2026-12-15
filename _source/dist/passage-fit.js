@@ -1,4 +1,5 @@
 import {fitting} from './domestic.js'
+import {borrowedThreshold} from './threshold.js'
 import {serviceCounter} from './cabinetry.js'
 
 const up=[0,0,1],down=[0,0,-1]
@@ -8,7 +9,7 @@ const brass=[.573,.392,.189],wood=[.32,.161,.084]
 const groove=[[0,.019],[.008,.034],[.018,.044],[.034,.045],[.038,.036],[.046,.029]]
 const both=[-1,1]
 const scale=(c,k)=>c.map(x=>x*k)
-function doorway(api,p,tone){
+function doorway(api,p,tone,room){
   const {x,y,nx,ny,dir,half:w,label}=p
   const o=fitting(api,x,y,nx*dir,ny*dir)
   for(const s of both){
@@ -28,6 +29,7 @@ function doorway(api,p,tone){
     o.box(len*.43,.21,2.306,.068,.018,.201,tone.map(v=>v*3),21)
     o.box(0,.207,2.252,len-.032,.043,.012,ivory,21)
   }
+  if(p.splice)borrowedThreshold(api,room,p)
   if(!p.shutter)return
   // The slats tuck away inside this case at the head of the *unused*
   // doorway. Each seam and the heavy final bar move with the belt.
@@ -164,7 +166,7 @@ export function buildPassages(room,api,tones){
     if(!z)box(x-.009,Math.max(0,y-.009),0,X+.009,Math.min(depth,Y+.009),.126,3,.853)
     if(Z<1.46)box(x-.024,y-.024,Z,X+.024,Y+.024,Z+.035,42,1.27)
   }
-  for(const frame of pays)doorway(api,frame,tones[frame.tone])
+  for(const frame of pays)doorway(api,frame,tones[frame.tone],room)
   for(const panel of sills)serviceWindow(api,panel)
   for(const q of fittings){
     const {x,y,nx,ny,width:w,flip,type,number}=q

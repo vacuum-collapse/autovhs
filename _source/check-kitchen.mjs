@@ -108,7 +108,7 @@ function checkMesh(room){
 
 function sweep(seed,controls,mesh){
   const {first,choose}=opening(new URLSearchParams({seed,start:'house'}),{})
-  const route=itinerary(seed,first,choose,controls)
+  const route=itinerary(seed,first,choose,{...controls,layout:'original'})
   let prev,home
   for(let id=first-1;id<=first+2;id++){
     const spec={id,seed,choose:route(id),part:route.part(id),controls,

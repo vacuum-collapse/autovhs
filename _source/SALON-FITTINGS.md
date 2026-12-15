@@ -1,15 +1,16 @@
 # Salon casements and door furniture
 
-The existing Parisian suite shares its new fittings with the lift variants.
-The two chambers keep the six independent door motions and their sequence.
+The original pair of Parisian offices shares its casements, trim and
+lighting with the [subdivided apartments](SALON-SUITES.md). Its two
+chambers keep the six independent door motions and their sequence.
 Some routes now include [a visit to the register](SALON-REGISTRE.md) before
 the doors begin to move.
 
 * `?start=salon&seed=2592` shows the striped blue-green brocade at 1.9 s.
   Look at the handles from 5.8 s as each lever moves before its leaf.
-* `?start=salon&seed=2594` has four closer, crimson-dressed bays at 2.4 s.
-* `?start=salon&seed=2595` uses enameled lock plates with oval handles.
-* `?start=salon&seed=2600` has a lift followed by plainer cloth and
+* `?start=salon&seed=2594&layout=original` has four closer, crimson-dressed bays at 2.4 s.
+* `?start=salon&seed=2595&layout=original` uses enameled lock plates with oval handles.
+* `?start=salon&seed=2600&layout=original` has a lift followed by plainer cloth and
   the aged oval lock set.
 
 ## Physical details

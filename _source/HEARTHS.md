@@ -4,7 +4,7 @@ The Parisian offices and the French drawing-room variations of the connected liv
 
 ### Where to look
 
-- `?start=salon&seed=2584&at=8.18&pan=-61.66&tilt=20.46&clean&paused` faces the desk fireplace at the end of the page turn. The lamp and chandelier appear in the mirror.
+- `?start=salon&seed=2584&layout=original&at=8.18&pan=-61.66&tilt=20.46&clean&paused` faces the desk fireplace at the end of the page turn. The lamp and chandelier appear in the mirror.
 - `?start=enfilade&seed=2594&at=37.83&pan=44.33&tilt=-12.31&clean&paused` faces a second mantel in the drawing rooms. Look for an asymmetric set of ornaments and the bell on the casting.
 
 ## Architectural record

@@ -9,17 +9,18 @@ drawers shows the two internal courts of parcel C 217. Registration line
 
 The direct route `?start=salon&seed=2592` keeps the six original doors,
 their timing and the second look back through the suite. Some other
-two-room visits now start with a short walk to the first desk. A corner
+two-room visits start with a short walk to the first desk. A single
+register can also turn up in a [longer apartment](SALON-SUITES.md). A corner
 of the register lifts in a draught and falls back. When the sheet finally
 turns over, the two open pages still read 216 and 217. Even the crossed-out
 entries and the red *DUPLICATA* strike are in the same places.
 
 | Direct link | Approximate timing from the start |
 | --- | --- |
-| [2584](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2584&zoom=1) | At 4.9 s the plan and the binder pile line up with the ledger. The leaf first stirs at 6.3 s, stands up at 7.5 s and lands by 8.2 s. The first pair of doors moves at 13.8 s. |
-| [2578](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2578&zoom=1) | The same request, in a less crowded office approached from the other side. The visit to the desk begins at 6.1 s. |
-| [2595](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2595&zoom=1) | Green lining, low armchair and two index presses. The page turns between 7.2 and 8.6 s. |
-| [2596](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2596&zoom=1) | With the first chandelier off, the clerk’s lamp picks out the paper against a darker leather inset. |
+| [2584](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2584&layout=original&zoom=1) | At 4.9 s the plan and the binder pile line up with the ledger. The leaf first stirs at 6.3 s, stands up at 7.5 s and lands by 8.2 s. The first pair of doors moves at 13.8 s. |
+| [2578](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2578&layout=original&zoom=1) | The same request, in a less crowded office approached from the other side. The visit to the desk begins at 6.1 s. |
+| [2595](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2595&layout=original&zoom=1) | Green lining, low armchair and two index presses. The page turns between 7.2 and 8.6 s. |
+| [2596](https://vacuum-collapse.github.io/autovhs/?start=salon&seed=2596&layout=original&zoom=1) | With the first chandelier off, the clerk’s lamp picks out the paper against a darker leather inset. |
 
 The seed and `weirdness` select the visit. It needs a furnished desk
 and loose paper, so it leaves the empty preset alone. The room still

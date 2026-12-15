@@ -137,7 +137,7 @@ export function planEnfilade({profile:p,entry,depth,wall,node,aim,seed,id}){
   const graph=recipe(p),{points,n,x,y,left}=graph
   const roll=domesticSeed(p.seed^0xad142ae1),side=()=>roll()<.5?1:-1
   const home=resident(p)
-  const paris=!p.classic&&p.material!=='yellow'&&(home.pattern>.713||
+  const paris=!p.classic&&p.material!=='yellow'&&(p.paris||home.pattern>.713||
     p.material==='wood'&&home.pattern>.387)
   const reverse=roll()<.188
   const loss=roll()<.589

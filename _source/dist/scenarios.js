@@ -96,7 +96,7 @@ const optional={
   undercroft:['machine','crush'],concourse:['apron','duplicate'],
   promenade:['upperWalk','directory','lastBus'],overflow:['clearance','lotNumber'],
   cinema:['changeover','tipUp'],showroom:['pickup','untuck'],banquet:['coveredCourse','breakfast'],
-  cloakroom:['leftCase'],survey:['prediction','measure'],salon:['reprise','folio'],
+  cloakroom:['leftCase'],survey:['prediction','measure'],salon:['reprise','folio','ceiling'],
   enfilade:['flatSash','flatPile','flatAlbum'],municipal:['recheck','counterpart'],
   library:['lateEdition','readingLight'],mall:['develop'],classrooms:['classNumber','classTurn','classStage'],
   atrium:['vista','atrium'],ramp:['ramp'],sorting:['watchdesk'],house:['family'],
@@ -175,7 +175,8 @@ export function editStops(room,queue,take){
   const reply=style==='answer'?sightline(room,s,-1):null
   const target=old?{x:old.atX,y:old.atY,z:old.z}:sightline(room,s,1)
   const [x,y]=at(room,s)
-  const type=sounds[style==='listen'?0:1]
+  const option=style==='listen'?0:1
+  const type=sounds[option]===room.custom?.background?.kind?sounds[1-option]:sounds[option]
   const shot={type,aside:true,s,atX:target.x,atY:target.y,z:target.z,
     reply,floor:ground(room,target.x,target.y,s),sign:Math.sign(target.x-x)||1,back:.47,hold:reply?4.37:3.18+roll()*.64}
   if(style==='interrupt'){

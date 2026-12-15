@@ -37,7 +37,7 @@ for(let i=-1;i<=1600;i++){
 }
 for(const seed of [2592,1,16]){
   const {first,choose}=opening(new URLSearchParams({seed,start:'house'}),{})
-  const route=itinerary(seed,first,choose)
+  const route=itinerary(seed,first,choose,{layout:'original'})
   const rooms=[]
   for(let id=first-1;id<=first+2;id++){
     const prev=rooms.at(-1),spec={seed,id,choose:route(id),part:route.part(id),entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}

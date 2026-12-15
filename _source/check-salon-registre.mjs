@@ -62,7 +62,7 @@ const plans=416
 for(let i=0;i<plans;i++){
   const seed=(i*383+2578)%297149
   const p=plan({id:13,seed,entry:[-9,0,9,3,-6][i%5],choose:'salon',
-    controls:i%5===0?{density:1,weirdness:1,clutter:1,drift:1}:i%5===1?{density:0}:i%5===2?{clutter:0}:{}})
+    controls:{layout:'original',...(i%5===0?{density:1,weirdness:1,clutter:1,drift:1}:i%5===1?{density:0}:i%5===2?{clutter:0}:{})}})
   const c=p.custom,q=folio(c)
   if(!q){quiet++;continue}
   assert(!c.landings&&c.clutter>.18&&c.density>.075)
@@ -88,6 +88,7 @@ for(const seed of [2578,2580,2584,2595,2596,2607]){
     const mild=mode===1,urgent=mode===2,hz=mode===1?38:72
     globalThis.matchMedia=()=>({matches:mild})
     const controls=readControls(new URLSearchParams(urgent?'drift=1&panic=1&runAt=1.08':mode?'zoom=0&drift=1&panic=0':'zoom=1&panic=0'))
+    controls.layout='original'
     const next=itinerary(seed,first,choose,controls)
     const request=prev=>sectionSpec(prev,first,next,seed,controls)
     const rooms=[]
@@ -146,7 +147,7 @@ console.log({marks,cuts,frames,flights,aperture})
 
 let pages=0,painted=0,peak=0,swept=0
 for(const [seed,controls] of [[2584,{}],[2595,{}],[2587,{complexity:1,ornament:1,density:1,clutter:1}],[2592,{density:0,clutter:0}]]){
-  const mesh=build({id:13,seed,choose:'salon',controls})
+  const mesh=build({id:13,seed,choose:'salon',controls:{...controls,layout:'original'}})
   const {v,runs,i,custom:c}=mesh,q=folio(c)
   let count=0,sides=new Set(),labels=0,material=0
   peak=max(peak,v.length/12)

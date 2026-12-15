@@ -11,6 +11,7 @@ import {sectionSpec} from './dist/cue.js'
 
 const {abs,hypot,max,min,cos,sin,PI,floor}=Math
 function tape(start,seed,controls={}){
+  controls={...controls,layout:'original'}
   const u=opening(new URLSearchParams({seed,start}),{})
   const route=itinerary(seed,u.first,u.choose,controls)
   const spec=r=>sectionSpec(r,u.first,route,seed,controls)

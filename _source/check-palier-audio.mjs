@@ -6,7 +6,7 @@ import {palierStep} from './dist/palier-audio.js'
 import {chamberMix,reflections,transmission} from './dist/acoustic.js'
 import {footSurface,roomField} from './dist/field.js'
 
-const params='panic=0&drift=1&zoom=1'
+const params='layout=original&panic=0&drift=1&zoom=1'
 const near=(x,y)=>assert(Math.abs(x-y)<1e-5,`${x} vs ${y}`)
 const db=(wave,at,span)=>{
   const region=wave.subarray(Math.floor(at*24000),Math.floor((at+span)*24000))
