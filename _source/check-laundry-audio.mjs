@@ -107,7 +107,7 @@ for(const seed of [0,2592,59101]){
 // also use the spatial playback graph. Exercise the cues at walking speed.
 for(const [start,seed,required] of [['house',2592,['vcr','oven','drain','mirror','unplugged']],
  ['forks',845,['choosePath']],['offices',15,['ceiling']]]){
- const controls=start==='offices'?{density:1,decoherence:1,mixedness:1}:{}
+ const controls=start==='offices'?{density:1,decoherence:1,mixedness:1}:{layout:'original'}
  const audio=makeAudio(seed)
  const {first,choose}=opening(new URLSearchParams({seed,start}),{})
  const next=itinerary(seed,first,choose,controls),rooms=[],calls=[]

@@ -38,10 +38,13 @@ const signs=new Set(),routes=new Set()
 let walks=0,probes=0,views=0
 for(const seed of [2592,845,3,7,59101,0,1,3571908897]){
   const {first,choose}=opening(new URLSearchParams({seed,start:'forks'}),{})
-  const layout=itinerary(seed,first,choose),rooms=[]
+  // The original galleries retain their paired sign choreography.
+  // Generated crossings and hybrid floors are tested in check-passages.
+  const controls={layout:'original'}
+  const layout=itinerary(seed,first,choose,controls),rooms=[]
   for(let id=first-1;id<=first+1;id++){
     const prev=rooms.at(-1)
-    rooms.push((id===first?build:plan)({id,seed,choose:layout(id),part:layout.part(id),
+    rooms.push((id===first?build:plan)({id,seed,controls,choose:layout(id),part:layout.part(id),
       entry:prev?.exit||0,last:prev?.kind,chairCount:prev?.chairCount||0}))
   }
   const room=rooms[1],trace=rays(room),{banks,stops}=room.custom

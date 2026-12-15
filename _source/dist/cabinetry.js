@@ -1,5 +1,5 @@
 import {nozzle} from './plumbing.js'
-import {domesticSeed,fitting} from './domestic.js'
+import {domesticSeed,fitting,tenantDetails} from './domestic.js'
 
 // Cabinet coordinates run from the exit side of the kitchen to the end
 // wall. The oven stays on its original world datum regardless of handedness.
@@ -19,7 +19,7 @@ const defProfiles=[
 
 export function kitchenPlan(room){
   const {w,c,oven,side:s,home}=room.custom,p=room.profile
-  const space=w-s*(oven-c)
+  const space=Math.min(w,room.custom.rental?.right??w)-s*(oven-c)
   const fridge=home.casework<.773||p.density>.47||home.sill>.787
   const left=-1.421,right=space-(fridge?1.014:.155)
   const cooker=right>1.682&&(p.density>.128||home.machine>.36)
@@ -28,6 +28,11 @@ export function kitchenPlan(room){
   const stove=cooker?Math.min(full?1.476:1.381,right-.5*stoveWidth-.044):0
   const cookLeft=cooker?stove-stoveWidth*.5-.004:right
   const cookRight=cooker?stove+stoveWidth*.5+.004:right
+  return {s,X:t=>s*t,space,left,right,cooker,stove,stoveWidth,full,fridge,cookLeft,cookRight,
+    ...caseStyle(home,p)}
+}
+
+function caseStyle(home,p){
   const style=p.material==='wood'?2:p.material==='paint'?1:p.material==='tile'?3:
     p.material==='yellow'?0:Math.min(3,Math.floor(home.casework*4))
   const profile=defProfiles[style]
@@ -36,8 +41,7 @@ export function kitchenPlan(room){
   const stone=tint(profile.top,.81+.249*home.glass)
   const paint=tint(ivoryTile,.899+.143*(1-p.age))
   const shade=tint([1.13,.888,.556],lightLevel(p))
-  return {s,X:t=>s*t,space,left,right,cooker,stove,stoveWidth,full,fridge,cookLeft,cookRight,
-    style,...profile,body,wood,stone,paint,shade}
+  return {style,...profile,body,wood,stone,paint,shade}
 }
 
 export const cabinetShader=`
@@ -532,3 +536,44 @@ export function kitchenCabinetry(api,o,room,g,fill){
   underCounterLights(o,g,p)
 }
 
+// A dry run in its own local frame. The datum is the middle of the
+// back at floor level. No clock, wiring, labels or assumed world axes.
+// The same carpenter can fit a serving counter in an adjoining room.
+export function serviceCounter(api,o,room,w,upper=false,island=false){
+  const p=room.profile,home=room.custom?.home||tenantDetails(p)
+  const site={profile:p,custom:{home,side:1}}
+  const g={...caseStyle(home,p),X:q=>q,s:1}
+  const {body,finish,stone,wall}=g
+  const half=.5*w
+  o.box(0,.325,0,w-.018,.442,.017,tint(body,.544),finish)
+  baseRun(api,o,g,site,-half,half,'dry')
+  // An overhanging bullnose, with the underside of the overhang
+  // and a fine dark line where the facing meets the composite core.
+  const back=island?-.079:0
+  o.box(0,.317,.887,w+.012,.614,.016,tint(body,.473),finish)
+  runMoulding(o,0,.891,w+.033,[[back,0],[.682,0],[.69,.004],[.695,.011],
+    [.695,.034],[.692,.044],[.687,.048],[.679,.05],[back,.05],[back,0]],stone,264)
+  o.panel(0,.6955,.901,w+.022,.0027,tint(stone,.545),264)
+  if(island){
+    o.box(0,.018,.052,w,.036,.842,body,finish)
+    const n=Math.max(2,Math.round(w/.663))
+    for(let i=0;i<n;i++){
+      const x=w*((i+.5)/n-.5)
+      o.frame(x,-.001,.135,w/n-.065,.696,
+        [[0,0],[.009,-.008],[.018,-.012],[.029,-.007],[.036,0]],tint(body,1.129),finish)
+    }
+  }
+  if(upper){
+    o.box(0,.021,.941,w,.042,.555,tint(wall,.761),28)
+    const n=Math.ceil(w/.149)
+    for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+      const x=w*((i+.5)/n-.5)
+      const shade=g.style===3&&j===2&&i%2===0?ivoryTile:wall
+      o.panel(x,.043,.941+.139*j,w/n,.139,shade,364)
+    }
+    upperRun(api,o,g,site,-half,half,'sink')
+    runMoulding(o,0,2.284,w+.031,[[.019,0],[.382,0],[.39,.018],
+      [.404,.028],[.414,.056],[.012,.056]],body,finish)
+    o.box(0,.32,1.466,w-.043,.083,.029,body,finish)
+  }
+}

@@ -53,7 +53,7 @@ function court(room,queue,{style,roll}){
       if(c.crossing?.screens.some(q=>q.kind==='net'&&q.x*sign>0)){
         while(shot.s>q.s-10&&at(room,shot.s)[1]>20.34)shot.s-=.16
       }
-      return [{...shot,type:'emptyNet',atX:sign*12.425,atY:29,z:2.86,hold:4.85}]
+      return [{...shot,type:'emptyNet',atX:c.hoop?.x??sign*12.425,atY:c.hoop?.y??29,z:c.hoop?.z??2.86,hold:4.85}]
     }
     if(style==='clock')return [{...shot,type:'scoreFault',atX:c.bleachers.x,atY:41.648,z:5.04,hold:5.37}]
     return [{...shot,type:'shortWhistle',atX:c.bleachers.x,atY:39.46,z:1.55,
@@ -121,6 +121,8 @@ export function editStops(room,queue,take){
     return queue.map(q=>({...q,aside:true,machine:true}))
   }
   if(!take||room.kind==='laundry'&&room.custom.silent)return queue
+  if(room.kind==='forks'&&room.custom.circulation)
+    return take.style==='cut'||take.style==='listen'?[]:queue
   if(room.kind==='school')return court(room,queue,take)
   const {style,name,roll}=take
   // Keep the upper-deck sighting and its return together. In a

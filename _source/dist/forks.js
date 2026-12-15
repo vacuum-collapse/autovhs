@@ -1,3 +1,6 @@
+import {passages} from './passages.js'
+import {buildPassages} from './passage-fit.js'
+
 // A row of directories can be reached from either side. Each gallery joins
 // two cross halls. Every way through is built, including the ones we pass.
 const themes={
@@ -11,7 +14,10 @@ const themes={
 const tones=[[.142,.337,.35],[.595,.208,.078],[.52,.371,.126],[.19,.247,.403],[.359,.098,.104]]
 const pick=(arr,r)=>arr[Math.floor(arr.length*r())]
 const up=[0,0,1],down=[0,0,-1],front=[0,-1,0]
-export function planForks({entry,depth,W,H,wall,node,props,r,ri,profile={}}){
+export function planForks(context){
+  const {entry,depth,W,H,wall,node,props,r,ri,profile={}}=context
+  if(context.part?.seam||!profile.original&&profile.seed%9!==0)
+    return passages(context,themes,tones)
   const {density=.5,consistency=.53,weirdness=.5,mixedness=.3,decoherence=0,family=0}=profile
   const theme=themes[profile.theme]?profile.theme:'office',base=themes[theme]
   const parts=[],lights=[],practicals=[],panes=[],banks=[],stops=[],benches=[]
@@ -155,10 +161,14 @@ export function planForks({entry,depth,W,H,wall,node,props,r,ri,profile={}}){
   }
   hall(depth-tail,depth,exit)
   move(exit,depth-1.5)
-  return {exit,door:2.42,custom:{type:'forks',sign:stops[0].sign,parts,lights,practicals,panes,banks,benches,stops,noAuto:true,base:base[1]}}
+  const sign=stops[0].sign
+  if(!profile.original)stops.splice(0,stops.length,...(r()<.65?[pick(stops,r)]:[]))
+  return {exit,door:2.42,custom:{type:'forks',sign,parts,lights,practicals,panes,banks,benches,stops,noAuto:true,base:base[1]}}
 }
 
-export function buildForks(room,{box,face,light,tube}){
+export function buildForks(room,api){
+  if(room.custom.circulation)return buildPassages(room,api,tones)
+  const {box,face,light}=api
   const {depth,width:W}=room,H=2.76
   const {parts,banks,panes,benches,base}=room.custom
   const dark=[.028,.03,.027],trim=[.233,.231,.193],glass=[.23,.29,.26]

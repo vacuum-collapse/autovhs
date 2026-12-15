@@ -369,14 +369,16 @@ function dispenser(f,r){
     vertex(p(R,T),normal,i/n,1,cream,141)
     vertex(p(.009,-T),axis,i/n,0,buff,140)
     vertex(p(.009,T),axis,i/n,1,buff,140)
-    if(i){
-      quad(a-4,a-3,a,a+1)
-      quad(a-2,a-1,a+2,a+3)
-    }
+    // The ends have axial normals and their own material boundaries.
+    // Avoid interpolation between the glossy tape and the fibre core.
     for(const k of both){
-      const offset=k<0?0:1
-      if(i)quad(a-4+offset,a-2+offset,a+offset,a+2+offset)
+      const side=k<0?front:back
+      vertex(p(R,k*T),side,i/n,0,cream,141)
+      vertex(p(.0107,k*T),side,i/n,1,cream,141)
+      vertex(p(.0107,k*T),side,i/n,0,buff,140)
+      vertex(p(.009,k*T),side,i/n,1,buff,140)
     }
+    if(i)for(let j=a;j<a+12;j+=2)quad(j-12,j-11,j,j+1)
   }
   line([X,-.023,Z],[X,.023,Z],.0079,ink,40,9)
   face([-.012,-.011,.0642],[.066,0,-.023],[0,.022,0],unit(.023,0,.066),[.634,.543,.403],141)

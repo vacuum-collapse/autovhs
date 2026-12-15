@@ -49,13 +49,19 @@ for(const start of ['bowling','glasshouse']){
         }
         if(i%72===0)assert(ray([f.x,f.y,.118],[f.x,f.y,-.087]),'no floor')
         const elapsed=venueTimes(c,f.t)
-        const slot=c.venueCues.indexOf(f.action)
-        if(!f.aside||slot<0)continue
-        const age=elapsed[slot]
-        assert.equal(age,f.aside.age)
-        if(Math.abs(age-proof[f.action])>=.00695)continue
+        const slot=c.venueCues.indexOf(f.action||f.underway)
+        if(f.aside&&slot>=0)assert.equal(elapsed[slot],f.aside.age)
+        if(!sequence){
+          // The operator may have walked on before a motor reaches
+          // this position. The mechanism still crosses it exactly once.
+          elapsed.forEach((age,i)=>{
+            const kind=c.venueCues[i]
+            if(Math.abs(age-proof[kind])<.00695)checks.push(kind)
+          })
+          continue
+        }
+        if(!f.aside||slot<0||Math.abs(elapsed[slot]-proof[f.action])>=.00695)continue
         checks.push(f.action)
-        if(!sequence)continue
         const {x,y,z}=f.aside,dx=x-f.x,dy=y-f.y,dz=z-f.z
         const dot=(cos(f.pitch)*(sin(f.yaw)*dx+cos(f.yaw)*dy)+sin(f.pitch)*dz)/hypot(dx,dy,dz)
         const hit=ray([f.x,f.y,f.z],[x,y,z])

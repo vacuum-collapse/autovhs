@@ -576,6 +576,15 @@ export function routeFoley(kind,t,dest,{ring,rush,uni,held},cycle=0){
         hiss(a,1601,1123,.032,.271)
       }
       break
+    case 'counterShutter':
+      for(const [a,d] of [[.13,2.26],[3.42,1.34]]){
+        metal(a,.38,0)
+        ping(a,89,71,.046,d,0,.147)
+        hiss(a,245,453,.28,d,0,.11)
+        for(let i=0;i<d*6;i++)hiss(a+i*.163,1941,732,.14,.118)
+        metal(a+d,.83,0)
+      }
+      break
     case 'wheelSkip':
     case 'chainSet':
       for(let i=0;i<8;i++){

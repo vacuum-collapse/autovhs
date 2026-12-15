@@ -1,3 +1,4 @@
+import {consider} from './attention.js'
 import {editStops,asideCue} from './scenarios.js'
 import {locationDirector} from './on-location.js'
 import {timeActivities,noticeActivity} from './activity.js'
@@ -87,7 +88,7 @@ const actions={
 export function entryDistance(room,firstStop){
   const r=random(room.seed^Math.imul(room.id+1,0x2149d7))
   const {kind}=room
-  if(room.custom?.show)return room.custom.intro
+  if(Number.isFinite(room.custom?.intro))return room.custom.intro
   if(kind==='promenade')return 3.691+1.182*r()
   if(kind==='below')return .54+r()*1.04
   if(kind==='witness')return .7+r()*1.36
@@ -131,8 +132,8 @@ export function entryDistance(room,firstStop){
   }
   return best
 }
-export function decisions(room,send,mild,take,varyTiming=false){
-  if(room.custom?.show)return locationDirector(room,send,mild,locate)
+export function decisions(room,send,mild,take,varyTiming=false,attention){
+  if(room.custom?.show)return locationDirector(room,send,mild,locate,attention)
   const r=random(room.seed^Math.imul(room.id+43,0x5698b))
   let page=0
   let min=.7,active=null,last=null,ring=-1,screen=-1,water=-1,mark=null
@@ -156,7 +157,9 @@ export function decisions(room,send,mild,take,varyTiming=false){
   queue=editStops(room,queue,take)
   room.background=varyTiming?backgroundScene(room,queue,mild):undefined
   if(varyTiming)timeActivities(room,queue)
-  function direct(s,t,flee=false){
+  let subject
+  function frame(s,t,flee){
+    subject=null
     if(flee){
       if(ring>=0){ring=-1;send('route',{kind:'silence',id:room.id})}
       const skip=q=>{
@@ -175,6 +178,8 @@ export function decisions(room,send,mild,take,varyTiming=false){
       while(queue.length&&queue[0].s<s+5.25&&!passageCue(queue[0]))skip(queue.shift())
     }
     const p=flee&&!passageCue(queue[0])?null:queue[0],distance=p?p.s-s:Infinity
+    if(attention&&p&&!active&&distance<Math.max(5.36,p.activity?.lead??0))
+      consider(p,t,attention,passageCue(p)||room.branch&&p.type==='footsteps',queue[1])
     if((p?.type==='ring'||p?.type==='distant')&&ring<0&&distance<5.24){
       ring=t
       send('route',{kind:'ring',sign:p.sign,x:p.atX,y:p.atY,id:room.id})
@@ -281,8 +286,25 @@ export function decisions(room,send,mild,take,varyTiming=false){
       brake:active?0:distance===Infinity?Infinity:Math.max(.19,Math.sqrt(Math.max(0,distance)*3.75)),
       hold:!!active,limit:active?0:distance,
       exclusive:opening?t>15.88:!!room.custom?.stops||nearby||room.sight||room.kind==='below'||away<6.9}
-    if(active?.activity)return noticeActivity(room,active,s,a,out,mild,send)
-    const q=active||(last&&!last.activity&&s<last.s+last.back?last:distance<4.7&&!p?.activity?p:null)
+    if(active?.activity){
+      subject=active
+      if(active.unnoticed){
+        // Keep the machine running, including audio and render timestamps.
+        // Leave the operator free to round the bend at walking speed.
+        out.underway=active.type
+        out.brake=out.limit=Infinity
+        out.hold=false
+        if(active.fault&&a===0)out.fault=active.fault
+        if(active.aside)out.aside={age:a,x:active.atX,y:active.atY,z:active.z,sign:active.sign,theta:active.theta,unseen:active.type}
+        if(active.reply&&a>=1.8&&!active.heard){
+          active.heard=true
+          send('route',{kind:active.type==='shortWhistle'?'soleAnswer':'answerKnock',...active.reply,id:room.id,sign:-active.sign})
+        }
+        return out
+      }
+      return noticeActivity(room,active,s,a,out,mild,send)
+    }
+    const q=subject=active||(last&&!last.activity&&s<last.s+last.back?last:distance<4.7&&!p?.activity?p:null)
     if(flee&&!passageCue(q)&&room.kind!=='school')return {...out,exclusive:true}
     if(q?.aside&&!flee)return asideCue(q,s,t,active,out,mild,send,room)
     if(room.kind==='municipal'&&last&&!active){
@@ -306,8 +328,9 @@ export function decisions(room,send,mild,take,varyTiming=false){
         return {...out,type:'cove',atX:c.island.x,atY:c.island.b-.81,Z:.63,
           weight:w,zoom:.17*w,lean:0,kick:0,lower:0,sign:c.island.dir}
       }
-      if(c.court&&!c.receiver&&y>21.91&&y<25.43){
-        const w=.83*pulse(y,21.91,25.43,1.12)
+      const nearCourt=room.depth-6.89,farCourt=room.depth-3.37
+      if(c.court&&!c.receiver&&y>nearCourt&&y<farCourt){
+        const w=.83*pulse(y,nearCourt,farCourt,1.12)
         return {...out,type:'changing',atX:c.B-c.court.side*1.41,atY:c.court.y+.36,Z:1.38,
           weight:w,zoom:.21*w,lean:0,kick:0,lower:0,sign:-c.court.side}
       }
@@ -597,7 +620,7 @@ export function decisions(room,send,mild,take,varyTiming=false){
       // See the hardware first. Free the left hand by bracing the
       // camcorder at the right shoulder, pointed up at the wired pane
       // or the room number. The second tug is shorter and harder.
-      const bar=type==='barred',side=bar?1:Math.sign(atX-room.entry)
+      const bar=type==='barred',side=bar?1:Math.sign(atX-(room.custom.inlet??room.entry))
       const reachAt=mild?1.39:1.16,contact=age-reachAt
       const brace=pulse(age,.13,reachAt+1.93,.59)
       const shove=pulse(contact,-.09,.39,.135)+.81*pulse(contact,.46,.91,.128)
@@ -832,6 +855,28 @@ export function decisions(room,send,mild,take,varyTiming=false){
     if(['arch','ring','recognize','distant'].includes(type))zoom=(type==='recognize'?1.82:type==='ring'?.68:1.04)*pulse(age,.04,q.hold,.6)
     return {...out,weight,atX,atY,Z,lean,kick,zoom,lower,sign,type,
       retreat:leaving&&(type==='barred'||type==='phone')&&weight>.38}
+  }
+  function direct(s,t,flee=false){
+    const out=frame(s,t,flee)
+    if(!attention||!out.type)return out
+    if(subject?.type===out.type){
+      if(subject.unnoticed){
+        // The door has to open. Keep facing the route while it does.
+        out.zoom=0
+        out.weight*=.2
+        out.lean*=.22
+        out.lower*=.22
+        out.kick=0
+      }
+      return out
+    }
+    // Passing looks that have no entry in the stop list (a clock seen
+    // through glass, another speaker, a handwritten number on a case).
+    if(attention.glance(t,room.id+'/'+out.type,out.type==='messages'?.9:.26))return out
+    out.type=undefined
+    out.pace=1
+    out.hush=0
+    return out
   }
   direct.marks=[...new Set([...marks,...queue.map(q=>q.s)])].sort((a,b)=>a-b)
   direct.firstStop=direct.marks[0]

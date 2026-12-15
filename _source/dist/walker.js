@@ -4,6 +4,7 @@ import {advanceBackground} from './background.js'
 import {motionMeter} from './shutter.js'
 import {flightClock} from './flight.js'
 import {flightLine} from './flight-path.js'
+import {inspectionClock} from './attention.js'
 import {operatorLens} from './zoom.js'
 import {strideLine,movingAim} from './stride.js'
 import {walkingLine} from './footpath.js'
@@ -33,7 +34,11 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
   const lens=operatorLens(seed,emit,zoomOverride),escapeClock=flightClock(seed)
   let route=strideLine(),gait=0
   let flee=false,launch=0,fastLine,carry=null,pose=null
-  const send=(key,data)=>{if(!flee||key!=='motor')lens.send(key,data)}
+  const clock=inspectionClock(seed)
+  let attention
+  const send=(key,data)=>{
+    if(key!=='motor'||!flee&&(!attention||attention.wind(t)))lens.send(key,data)
+  }
   const power=[1,1,1,1]
   const velocity=motionMeter()
   let hatchAt
@@ -100,6 +105,9 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       if(!wasFlee&&pose?.id===id)carry={...pose,t}
     }
     if(section!==id){
+      // Keep explicitly choreographed takes available for playback.
+      // All generated rooms share the same inspection clock.
+      attention=sequence==='full'||seed===2592&&id-startId<3?null:clock
       take=chooseTake(room)
       fastLine=null
       route=strideLine()
@@ -120,7 +128,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
         room.custom.wrongWay=!liftSeen
         liftSeen=true
       }
-      director=decisions(room,send,mild,take,!fixedTake(room,seed,startId,sequence))
+      director=decisions(room,send,mild,take,!fixedTake(room,seed,startId,sequence),attention)
       // Several different office layouts can carry the same loose
       // printout. Leave quiet rooms between repeats, even on a seek.
       if(room.background){
@@ -130,7 +138,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       }
       walkAt=walkingLine(room,director.marks,mild)||at
       circuit=null;power.fill(1)
-      if((shuffle||room.custom?.show||room.kind==='glasshouse'||room.kind==='bowling'||room.kind==='promenade'||room.kind==='overflow'||room.kind==='mall'||room.kind==='banquet'||room.kind==='library'||room.kind==='cloakroom'||room.kind==='municipal'||room.kind==='cinema'||room.kind==='showroom'||room.kind==='survey'||room.kind==='enfilade'||room.kind==='salon'||room.kind==='atrium'||room.kind==='ramp')&&id===startId&&id!==0){
+      if((shuffle||Number.isFinite(room.custom?.intro)||room.custom?.show||room.kind==='glasshouse'||room.kind==='bowling'||room.kind==='promenade'||room.kind==='overflow'||room.kind==='mall'||room.kind==='banquet'||room.kind==='library'||room.kind==='cloakroom'||room.kind==='municipal'||room.kind==='cinema'||room.kind==='showroom'||room.kind==='survey'||room.kind==='enfilade'||room.kind==='salon'||room.kind==='atrium'||room.kind==='ramp')&&id===startId&&id!==0){
         s=entryDistance(room,director.firstStop)
         const a=at(room,s-.34),b=at(room,s+1.53)
         yaw=Math.atan2(b[0]-a[0],b[1]-a[1])
@@ -194,7 +202,10 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     }
     if(flee&&room.sight&&s>4.22)lastSight=id
     if(room.sight&&s>4.22&&!hide&&lastSight!==id){
-      lastSight=id;hide=witness(room,mild,send,take?.style);speed=0
+      lastSight=id
+      if(!attention||attention.take(t,'witness')){
+        hide=witness(room,mild,send,take?.style);speed=0
+      }
     }
     const hiding=hide?.(dt)
     if(hide&&!hiding){
@@ -203,7 +214,10 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     const pit=room.kind==='below'
     const wet=room.kind==='pool'&&room.custom.wet.some(([l,b,h,f])=>ox>=l&&ox<=h&&oy>=b&&oy<=f)
     if(wet){wetAt=t;wetSection=id}
-    if(pit&&!fall)fall=plunge(room,mild,send,take?.style)
+    if(pit&&!fall){
+      attention?.rest(t,26)
+      fall=plunge(room,mild,send,take?.style)
+    }
     const jump=pit?fall(oy,dt,speed):null
     if(cue.exclusive){
       event=null
@@ -214,7 +228,10 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     // Scripted sounds and anything already happening are free to overlap.
     const wash=room.background
     if(wash?.kind==='washBack'&&wash.listen&&wash.t!=null)next=Math.max(next,wash.t+6.84)
-    if(!flee&&t>=next&&!cue.exclusive&&!trip&&s<room.length-8)begin(room,ox,oy)
+    if(!flee&&t>=next&&!cue.exclusive&&!trip&&s<room.length-8){
+      if(!attention||attention.take(t,'sound',.64))begin(room,ox,oy)
+      else next=t+4.3+r()*7.2
+    }
     let targetSpeed=1.26+.084*cos(t*.7)+.148*sin(t*.366)+.06*sin(t*1.41),panic=0,stop=0
     let twist=0,drop=0,blink=0,blackout=0,fx=0,fy=0,focus=0,dropOut=0,hush=0,follow=false,shy=0
     if(!startId&&t<6.2)targetSpeed*=.13+.39*sCurve(t/3)+.48*sCurve((t-4)/2.2)
@@ -333,7 +350,9 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       if(cue.hold)stop=1
     }
     const odd=room.roomOdd
-    if(!cue.nearby&&odd&&odd.s-s<4.2&&odd.s-s>1.14&&run<.05&&!event)targetSpeed*=.49
+    const studyCeiling=odd&&!cue.nearby&&!flee&&!event&&!look&&run<.05&&odd.s-s<4.56&&odd.s-s>1.14&&
+      (!attention||attention.glance(t,id+'/lintel',.79))
+    if(studyCeiling)targetSpeed*=.49
     const under=room.ceiling
     let duck=under?pulse(oy,under.y-2.42,under.Y+1.93,1.81):0
     if(under?.x!=null)duck*=pulse(ox,under.x-.53,under.X+.53,.513)
@@ -362,13 +381,15 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
       // behind the operator while they're watching the changing rooms.
       if(wash?.listen&&wash.kind==='washBack'&&wash.t!=null&&!event&&!look){
         const late=pulse(t-wash.t,1.11,wash.travel>0?6.48:4.83,1.16)
-        checkingWater=late>0
-        drop-=late*.328
-        twist-=late*.584*c.sign
+        checkingWater=late>0&&(!attention||attention.glance(t,id+'/wake',.56))
+        if(checkingWater){
+          drop-=late*.328
+          twist-=late*.584*c.sign
+        }
       }
     }
     if(wet)targetSpeed*=.73
-    if(!flee&&room.custom?.damp&&t-shoeAt<2.1){
+    if(!flee&&room.custom?.damp&&t-shoeAt<2.1&&(!attention||attention.glance(t,id+'/sole',.45))){
       const notice=pulse(t-shoeAt,.12,2.1,.63)
       drop-=.49*notice;targetSpeed*=1-.56*notice;hush=Math.max(hush,notice*.72)
     }
@@ -454,7 +475,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     }else{
       if(!flee&&!checkingWater&&!cue.nearby&&!room.custom?.stops&&(!cue.exclusive||id>0)&&t>listen&&run<.02&&!event&&!hide&&!trip&&!room.sight&&!pit){
         const p=targets(room,cx,cy,heading,0,false,seen)
-        if(p){
+        if(p&&(!attention||attention.take(t,p.source?.type||'look',.57))){
           if(p.source)seen.add(p.source)
           const zoomable=p.aim>3.32&&!p.opening
           const opening=room.id===0&&p.source?.type==='monitor'
@@ -495,7 +516,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
         }else twist*=.14
       }else twist*=.13
     }
-    if(!flee&&!checkingWater&&!cue.nearby&&room.roomOdd&&!event&&!look){
+    if(studyCeiling&&!checkingWater&&!look){
       const o=room.roomOdd,distance=o.s-s
       if(distance<4.56&&distance>1.21&&reach(room,cx,cy,Math.atan2(o.x-cx,o.y-cy))>=Math.hypot(o.x-cx,o.y-cy)){
         const w=pulse(distance,1.21,4.56,1.12)
@@ -512,7 +533,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
         const dx=hatch.x-cx,dy=hatch.y-cy,theta=Math.atan2(dx,dy),delta=angle(theta-heading)
         const d=Math.hypot(dx,dy)
         const w=pulse(s,here-2.57,here+2.57,1.94)*sCurve((1.91-Math.abs(delta))/.782)
-        if(w>0){
+        if(w>0&&(!attention||attention.glance(t,id+'/hatch',.57))){
           scan+=w*.713*(delta-scan)
           drop+=w*.6*(Math.atan2(hatch.z-z,d)-drop)
         }
@@ -612,7 +633,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     z=approach(z,1.566-duck*(under?1.904-under.z:0)-shy*.124-1.19*slip,slip>0?11.2:6.74,dt)
     const request=lensMotor-1+lensEv+.79*peeking
     const subject=cue.subject||cue.type||event?.kind||look?.p?.source?.type||'walk'
-    const focal=lens.target(t,flee?0:request,.087*feature+.068*shy,run,subject)
+    const focal=lens.target(t,flee?0:attention?attention.pull(t,request):request,.087*feature+.068*shy,run,subject)
     zoom=approach(zoom,flee?1:focal,flee?5.3:3.67,dt)
     if(!held){extraY=approach(extraY,0,3.2,dt);extraP=approach(extraP,0,3.6,dt)}
     let viewYaw=yaw+extraY+scale*(.016*sin(foot)*walk+unrest+.006*sin(4*t))
@@ -662,7 +683,7 @@ export function walker(seed,emit,startId=0,shuffle=false,zoomOverride,sequence){
     const motion=velocity(dt,id,room.depth,x,y,viewZ,viewRoll,zoom)
     return {x,y,...motion,operatorYaw:viewYaw-extraY,operatorPitch:viewPitch-extraP,hatchTime,panic:urgency,panicAge:flee?flight.age:-1,pushTime:push?.age??-1,
       pushX:push?.x??0,pushY:push?.y??0,pushZ:push?.z??0,pushSide:push?.side??0,pushMaterial:push?.material??'wall',
-      drum:room.kind==="laundry"&&!room.custom.silent?room.custom.source:null,progress:s,action:cue.type,aside:cue.aside,touch:cue.touch,contactX:cue.contactX,contactY:cue.contactY,ringTime:cue.ringTime,screenTime:cue.screenTime,waterTime:cue.waterTime,
+      drum:room.kind==="laundry"&&!room.custom.silent?room.custom.source:null,progress:s,action:cue.type,underway:cue.underway,inspection:attention?.mark(t),aside:cue.aside,touch:cue.touch,contactX:cue.contactX,contactY:cue.contactY,ringTime:cue.ringTime,screenTime:cue.screenTime,waterTime:cue.waterTime,
       jumpPhase:jump?.phase,hiding:hiding?.phase,shade,tripping,cover,peeking,encounter:cue.encounter,lostTime,underTime:shadeTime,sleep,wet,wheeze,z:viewZ,yaw:viewYaw,pitch:clamp(viewPitch,-1.19,1.18),roll:viewRoll,turn:turnRate,tilt,t,id,dist,step,lit,speed,stress,run,hush,duck,power:power.slice(),blackout,blink,zoom,focus,dropOut,exposure:relax,kind:room.kind}
   }
   function drag(dx,dy,down,frozen=false){

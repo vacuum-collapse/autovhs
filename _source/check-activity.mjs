@@ -46,7 +46,7 @@ function record(start,seed,kind,turned){
       assert.equal(age,0)
       assert(f.speed>.57)
       if(!turned){
-        if(f.action)overlap++
+        if(f.action||f.underway)overlap++
         const bearing=Math.atan2(event.x-f.x,event.y-f.y)
         if(Math.cos(bearing-f.yaw)<.75)outside++
       }
@@ -80,13 +80,14 @@ assert(outside>=4&&overlap>=2)
 // Two adjacent offices both have space for a loose page. A seek into
 // the second office must remember that the first page already blew past.
 {
-  const seed=25
+  // Replay the original gallery route to test a specific adjacent pair.
+  const seed=25,controls={panic:0,zoom:1,layout:'original'}
   const {first,choose}=opening(new URLSearchParams({seed,start:'columns'}),{})
   const story=itinerary(seed,first,choose,controls),heard=[]
   const op=walker(seed,(key,d)=>{
     if(key==='route'&&d.kind==='printout')heard.push(d.id)
   },first)
-  const seek=cuePosition(210,first,op,prev=>sectionSpec(prev,first,story,seed,controls))
+  const seek=cuePosition(166,first,op,prev=>sectionSpec(prev,first,story,seed,controls))
   let result
   do{result=seek()}while(!result.done)
   const {frame,window}=result
@@ -120,7 +121,7 @@ for(const [start,seed,kind] of [
       departure=f
       assert(f.speed>.72,kind+' started at rest')
     }
-    if(f.action!==kind)break
+    if((f.action||f.underway)!==kind)break
     if(f.t-departure.t<.82)assert(f.speed>.34,kind+' stopped on contact')
     if(f.speed<.05)stopped=true
     if(f.t-departure.t>=1.35&&f.progress-departure.progress>1)held=true

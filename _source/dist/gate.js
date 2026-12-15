@@ -6,6 +6,17 @@ const milk=[1.028,.989,.861],ink=[.025,.027,.025],green=[.121,.619,.364]
 // Co-ordinates on the doors and labels remain at the closed position.
 // The frame, panes and printed lettering all travel the same distance.
 export const stationVS=`
+  if(kind==1000||kind==1001){
+    // Roll the slats up inside the pelmet, including a brief stop
+    // when the chain jumps on the sprocket. The opening stays put.
+    float age=background.w;
+    float run=.69*smoothstep(.15,2.39,age)+.31*smoothstep(3.43,4.76,age);
+    float t=max(0.,age-2.39);
+    run+=.012*sin(t*21.)*exp(-4.7*t);
+    float dz=1.98*(kind==1000?1.-run:run);
+    P.z=min(2.119,P.z+dz);
+    kind=480;
+  }
   if((kind>=89&&kind<=92)||kind==506||kind==507){
     bool right=kind==90||kind==92||kind==507;
     P.x+=(right?1.:-1.)*1.332*smoothstep(.45,2.45,contact.z);

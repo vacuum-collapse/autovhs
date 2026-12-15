@@ -26,6 +26,12 @@ export function backgroundScene(room,queue,mild=false){
   function scene(kind,x,y,z,span,level=1){
     return {kind,x,y,z,span,level,id:room.id,sign:c?.sign||1,background:true}
   }
+  // A local mechanism can be heard around a bend. Its trigger is a
+  // distance along the route, so two passes by the same wall are distinct.
+  if(c?.background){
+    const b=c.background
+    return {...scene(b.kind,b.x,b.y,b.z,b.span,b.level),...b,local:true}
+  }
   if(room.looseSheet&&!queue.some(q=>q.type==='wetSteps'||Math.abs(q.s-room.looseSheet.trigger-2.7)<2.7)){
     const site=room.looseSheet,[x,y]=sheetPosition(site,0)
     return {...scene('printout',x,y,.11,5.25,1.67),site,sign:site.side}
@@ -60,6 +66,7 @@ export function backgroundScene(room,queue,mild=false){
 
 export function advanceBackground(scene,room,x,y,s,t,send){
   if(!scene||scene.t!=null)return
+  if(scene.local&&s<scene.trigger)return
   if(scene.kind==='printout'&&s<scene.site.trigger)return
   if(scene.kind==='divider'&&y<15.26)return
   if(scene.kind==='lateShift'&&y<room.custom.mid-7.3)return
@@ -86,6 +93,10 @@ export function dividerMotion(t){
 }
 
 export function backgroundState(scene,t,offset=0){
+  if(scene?.local){
+    if(scene.t==null||t<scene.t)return
+    return [scene.x,scene.y+offset,scene.sign,t-scene.t]
+  }
   if(scene?.kind==='printout'){
     const age=scene.t==null||t<scene.t?-.5:t-scene.t
     const [x,y,theta]=sheetPosition(scene.site,age)

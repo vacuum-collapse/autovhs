@@ -47,11 +47,12 @@ function walk(start,seed,controls={panic:0},hz=24,shot){
         assert(dot>.97&&(!hit||hit.t>.95),JSON.stringify({seed,shot,dot,hit}))
         shot=null
       }
-      if(!active.has(f.action)){
-        assert(calls.includes(f.action))
-        sounds.add(f.action)
-        active.add(f.action)
-        times.push([f.action,f.t])
+      const activity=f.aside.unseen||f.action
+      if(!active.has(activity)){
+        assert(calls.includes(activity))
+        sounds.add(activity)
+        active.add(activity)
+        times.push([activity,f.t])
       }
     }
     if(prior&&!f.jumpPhase){
@@ -102,8 +103,15 @@ assert.equal(cast.size,5)
 assert([...cast.values()].some(p=>p.size===2),'speaker and court always coupled')
 // Both sides of the hall, with practice nets between the camera and
 // the court. On take 6 we only catch the second impact.
-for(const [kind,age,seeds] of [['emptyNet',1.75,[0,31]],['emptyNet',2.76,[6]],['scoreFault',3.34,[1,9]]]){
+for(const [kind,age,seeds] of [['emptyNet',1.75,[0,31]],['emptyNet',2.76,[6]],['scoreFault',3.34,[42,62]]]){
   for(const seed of seeds)walk('school',seed,{panic:0,drift:1,zoom:1},72,{kind,age})
+}
+// When the operator spends this opportunity on the speaker or keeps
+// walking, the score still changes, with no second camera stop.
+for(const seed of [1,9]){
+  const shot=walk('school',seed,{panic:0,drift:1,zoom:1},72)
+  assert(shot.calls.includes('scoreFault'))
+  assert(!shot.checks.some(([action])=>action==='scoreFault'))
 }
 // End the run just before the second half of a linked encounter.
 // The follow-up can only fire when the first event already happened.

@@ -40,6 +40,10 @@ export function roomProfile(seed,id,kind,part={},override={}){
   const theme=part.theme||themes[kind]||'office'
   const bias={office:1,school:2,service:3,house:4,dispatch:5,hotel:6}[theme]
   const family=mix32(seed^Math.imul(part.epoch||0,14581097)^Math.imul(bias,4133443))
+  // Layout, condition and contents are separate decisions. Adjacent
+  // rooms share an architectural period without sharing a floor plan.
+  const original=!!(override.classic||override.layout==='original'||(seed===2592&&!part.epoch))
+  const edition=part.edition??(mix32(family^0x4329c358)>>>30)
   const key=mix32(seed^Math.imul(id+17,0x2cab4675)),unit=x=>mix32(x)/4294967296
   const base=n=>unit(family+n),local=n=>unit(key+n)
   const consistency=override.consistency??(.37+.6*base(44))
@@ -57,7 +61,8 @@ export function roomProfile(seed,id,kind,part={},override={}){
     const x=Math.max(0,Math.min(1,(vary(n)-.08)/.84))
     return x*x*(3-2*x)
   }
-  return {seed:key,family,theme,density,consistency,weirdness,mixedness,decoherence,span,step,
+  return {seed:key,family,theme,density,consistency,weirdness,mixedness,decoherence,span,step,original,edition,
+    ...(part.paris?{paris:true,parisIndex:part.parisIndex,parisKey:part.parisKey}:{}),
     ...dyeOrder(override,base,local,weirdness,consistency),
     panic:override.panic??.22,runAt:override.runAt,
     warmth:vary(517),style:base(247),scale:vary(93),zoom:override.zoom??.24,drift:override.drift??(.644+.347*local(1085)),

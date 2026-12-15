@@ -33,7 +33,7 @@ export function locationTime(c,t,offset){
   return {state,tracks,motion}
 }
 
-export function locationDirector(room,send,mild,locate){
+export function locationDirector(room,send,mild,locate,clock){
   const c=room.custom,{events,glances}=c.show
   const arc=(x,y)=>locate(room,{x,y},0).s
   for(const d of events){
@@ -42,6 +42,7 @@ export function locationDirector(room,send,mild,locate){
   }
   for(const q of glances){
     q.s=arc(q.x,q.y)
+    delete q.noticed
     delete q.arrived
     delete q.motor
   }
@@ -64,6 +65,10 @@ export function locationDirector(room,send,mild,locate){
       }
       if(d>3.5)return out
       const wait=q.hold>0
+      if(clock&&!(q.noticed??=clock.take(t,q.type,wait?.92:.24))){
+        next++
+        continue
+      }
       if(wait&&d<=.024)q.arrived??=t
       const elapsed=q.arrived==null?0:t-q.arrived
       const leaving=wait?elapsed>=q.hold:d<=-1.42
